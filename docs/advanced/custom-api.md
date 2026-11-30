@@ -184,7 +184,10 @@ server-side contract; adding those query parameters alone would not provide it.
 Both versions use the same [catalog library](../examples/catalog-server/catalog-lib.xqy).
 It stores JSON documents under `/catalog/`, validates inputs and locks each SKU
 before checking whether a create or update is allowed. Load this module into
-your modules database at `/catalog-example/catalog-lib.xqy`.
+your modules database at `/catalog-example/catalog-lib.xqy`. Load its shared
+[constants](../examples/catalog-server/constants.xqy) at
+`/catalog-example/constants.xqy` as well. Internal results use XQuery maps; the
+adapters serialize only the JSON response body.
 
 ??? example "Shared catalog implementation"
 

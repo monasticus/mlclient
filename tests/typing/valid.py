@@ -10,7 +10,12 @@ from typing_extensions import assert_type
 from mlclient import AsyncMLClient, MLClient, MLClientManager
 from mlclient.models.results import ParsedValue
 from mlclient.search.options import NativeOption, NativeOptions, SearchOptions
-from mlclient.services import AsyncCtsService, CtsService
+from mlclient.services import (
+    AsyncCtsService,
+    AsyncResourcesService,
+    CtsService,
+    ResourcesService,
+)
 from mlclient.xquery import FunctionCall, ModuleFunctionCall, fn
 
 
@@ -24,6 +29,9 @@ def consume(client: MLClient, manager: MLClientManager) -> None:
             connected.invoke.module("/example.xqy", output_type=str),
             str | list[str],
         )
+        resources = ResourcesService(connected.rest)
+        assert_type(resources(database="catalog"), ResourcesService)
+        assert_type(resources.get("catalog", accept="json"), ParsedValue)
         cts = CtsService(connected.rest)
         assert_type(cts.uris(), list[str])
         assert_type(cts.uris(output_type=bytes), list[bytes])
@@ -40,6 +48,9 @@ async def consume_async(client: AsyncMLClient) -> None:
     async with client as connected:
         assert_type(connected, AsyncMLClient)
         assert_type(await connected.eval.xquery("1", output_type=str), str | list[str])
+        resources = AsyncResourcesService(connected.rest)
+        assert_type(resources(database="catalog"), AsyncResourcesService)
+        assert_type(await resources.get("catalog", accept="json"), ParsedValue)
         cts = AsyncCtsService(connected.rest)
         assert_type(await cts.uris(), list[str])
         assert_type(await cts.uris(output_type=bytes), list[bytes])

@@ -32,6 +32,7 @@ import re
 import xml.etree.ElementTree as ElemTree
 from abc import ABCMeta, abstractmethod
 from pathlib import Path
+from types import NotImplementedType
 from typing import Callable, ClassVar, TextIO, cast
 from xml.dom import minidom
 
@@ -78,8 +79,8 @@ class Document(metaclass=ABCMeta):
     def __subclasshook__(
         cls,
         subclass: type,
-    ) -> bool:
-        """Verify if a subclass implements all abstract methods.
+    ) -> bool | NotImplementedType:
+        """Recognize concrete document implementations and the Document base class.
 
         Parameters
         ----------
@@ -88,16 +89,18 @@ class Document(metaclass=ABCMeta):
 
         Returns
         -------
-        bool
-            True if the subclass includes the content property
+        bool | NotImplementedType
+            Whether the class provides concrete Document content properties.
+            The Document base class recognizes itself; concrete document types
+            defer to normal subclass checks.
         """
-        return (
-            "content" in subclass.__dict__
-            and not callable(cast("type[Document]", subclass).content)
-            and "content_bytes" in subclass.__dict__
-            and not callable(cast("type[Document]", subclass).content_bytes)
-            and "content_string" in subclass.__dict__
-            and not callable(cast("type[Document]", subclass).content_string)
+        if cls is not Document:
+            return NotImplemented
+        if subclass is Document:
+            return True
+        return not getattr(subclass, "__abstractmethods__", ()) and all(
+            hasattr(subclass, name) and not callable(getattr(subclass, name))
+            for name in ("content", "content_bytes", "content_string")
         )
 
     @classmethod

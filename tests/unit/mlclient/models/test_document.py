@@ -1,4 +1,12 @@
-from mlclient.models import Document, DocumentType, Metadata, Permission
+from mlclient.models import (
+    Document,
+    DocumentType,
+    JSONDocument,
+    Metadata,
+    MetadataDocument,
+    Permission,
+    XMLDocument,
+)
 
 
 class DocumentTestImpl(Document):
@@ -202,3 +210,37 @@ def test_content_bytes():
 def test_content_string():
     document = DocumentTestImpl()
     assert document.content_string == ""
+
+
+def test_concrete_document_types_keep_their_own_identity():
+    document = JSONDocument({"id": 1})
+
+    assert isinstance(document, Document)
+    assert isinstance(document, JSONDocument)
+    assert not isinstance(document, XMLDocument)
+    assert not isinstance(document, MetadataDocument)
+
+
+def test_document_recognizes_its_base_class():
+    assert issubclass(Document, Document)
+
+
+def test_document_recognizes_inherited_structural_content_properties():
+    class Content:
+        @property
+        def content(self):
+            return "text"
+
+        @property
+        def content_bytes(self):
+            return b"text"
+
+        @property
+        def content_string(self):
+            return "text"
+
+    class InheritedContent(Content):
+        pass
+
+    assert issubclass(Content, Document)
+    assert isinstance(InheritedContent(), Document)

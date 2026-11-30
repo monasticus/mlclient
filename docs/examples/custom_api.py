@@ -1,104 +1,251 @@
-"""A client extension for an application's hypothetical /app/tasks endpoint."""
+"""The same catalog service exposed through a standalone HTTP endpoint."""
 
+# --8<-- [start:calls]
+from __future__ import annotations
+
+import json
 from functools import cached_property
+
+import httpx
 
 from mlclient import AsyncMLClient, MLClient
 from mlclient.api import AsyncRestApi, RestApi
 from mlclient.calls import ApiCall
 from mlclient.clients import ApiClient, AsyncApiClient
-from mlclient.http import UNSET
+from mlclient.http import UNSET, UnsetType
+from mlclient.models import ParsedValue
+from mlclient.responses import MLResponseParser
 
 
-class TasksGetCall(ApiCall):
-    """Describe a request for application tasks; perform no network I/O."""
-
-    def __init__(self, status="open"):
-        super().__init__(params={"status": status}, accept="application/json")
+class _CatalogCall(ApiCall):
+    """The path shared by the catalog's independent HTTP operations."""
 
     @property
-    def endpoint(self):
-        return "/app/tasks"
+    def endpoint(self) -> str:
+        return "/app/catalog"
 
 
-class TasksApi:
-    """Return the application's raw HTTP response, like the built-in REST APIs."""
+class CatalogGetCall(_CatalogCall):
+    """A prepared GET request to the standalone catalog endpoint."""
 
-    def __init__(self, api):
+    def __init__(self, sku: str) -> None:
+        super().__init__(params={"sku": sku}, accept="application/json")
+
+
+class CatalogPostCall(_CatalogCall):
+    """A POST request with an already serialized JSON body."""
+
+    def __init__(self, sku: str, body: str) -> None:
+        super().__init__(
+            method="POST",
+            params={"sku": sku},
+            body=body,
+            accept="application/json",
+            content_type="application/json",
+        )
+
+
+class CatalogPutCall(_CatalogCall):
+    """A PUT request with the same wire parameters and body contract."""
+
+    def __init__(self, sku: str, body: str) -> None:
+        super().__init__(
+            method="PUT",
+            params={"sku": sku},
+            body=body,
+            accept="application/json",
+            content_type="application/json",
+        )
+
+
+# --8<-- [end:calls]
+
+
+# --8<-- [start:sync]
+class CatalogApi:
+    """Send prepared requests and return raw HTTP responses."""
+
+    def __init__(self, api: ApiClient) -> None:
         self._api = api
 
-    def list(self, status="open", *, timeout=UNSET):
-        return self._api.call(TasksGetCall(status), timeout=timeout)
+    def get(
+        self,
+        sku: str,
+        *,
+        timeout: httpx.Timeout | float | UnsetType | None = UNSET,
+    ) -> httpx.Response:
+        return self._api.call(CatalogGetCall(sku), timeout=timeout)
+
+    def post(
+        self,
+        sku: str,
+        body: str,
+        *,
+        timeout: httpx.Timeout | float | UnsetType | None = UNSET,
+    ) -> httpx.Response:
+        return self._api.call(CatalogPostCall(sku, body), timeout=timeout)
+
+    def put(
+        self,
+        sku: str,
+        body: str,
+        *,
+        timeout: httpx.Timeout | float | UnsetType | None = UNSET,
+    ) -> httpx.Response:
+        return self._api.call(CatalogPutCall(sku, body), timeout=timeout)
 
 
 class AppRestApi(RestApi):
-    """The built-in REST APIs plus the application's tasks endpoint."""
+    """The existing API groups plus the application's catalog endpoint."""
 
     @cached_property
-    def tasks(self):
-        return TasksApi(self._api)
+    def catalog(self) -> CatalogApi:
+        return CatalogApi(self._api)
 
 
-class TasksService:
-    """Turn task responses into parsed Python values."""
+class CatalogService:
+    """Expose the same domain operations as the resource-extension service."""
 
-    def __init__(self, rest):
+    def __init__(self, rest: AppRestApi) -> None:
         self._rest = rest
 
-    def open_titles(self, *, timeout=UNSET):
-        response = self._rest.tasks.list(timeout=timeout)
-        response.raise_for_status()
-        return [task["title"] for task in response.json()["tasks"]]
+    def create(
+        self,
+        sku: str,
+        name: str,
+        stock: int,
+        *,
+        timeout: httpx.Timeout | float | UnsetType | None = UNSET,
+    ) -> ParsedValue:
+        body = json.dumps({"name": name, "stock": stock})
+        response = self._rest.catalog.post(sku, body, timeout=timeout)
+        return MLResponseParser.parse(response)
+
+    def update(
+        self,
+        sku: str,
+        name: str,
+        stock: int,
+        *,
+        timeout: httpx.Timeout | float | UnsetType | None = UNSET,
+    ) -> ParsedValue:
+        body = json.dumps({"name": name, "stock": stock})
+        response = self._rest.catalog.put(sku, body, timeout=timeout)
+        return MLResponseParser.parse(response)
+
+    def read(
+        self,
+        sku: str,
+        *,
+        timeout: httpx.Timeout | float | UnsetType | None = UNSET,
+    ) -> ParsedValue:
+        response = self._rest.catalog.get(sku, timeout=timeout)
+        return MLResponseParser.parse(response)
 
 
 class AppClient(MLClient):
-    """Expose tasks as raw HTTP on ``.rest.tasks`` and parsed on ``.tasks``."""
-
     @cached_property
-    def rest(self):
+    def rest(self) -> AppRestApi:
         return AppRestApi(ApiClient(self.http))
 
     @cached_property
-    def tasks(self):
-        return TasksService(self.rest)
+    def catalog(self) -> CatalogService:
+        return CatalogService(self.rest)
 
 
-class AsyncTasksApi:
-    """Return the application's raw response without blocking the event loop."""
+# --8<-- [end:sync]
 
-    def __init__(self, api):
+
+# --8<-- [start:async]
+class AsyncCatalogApi:
+    """Send prepared requests and return raw HTTP responses."""
+
+    def __init__(self, api: AsyncApiClient) -> None:
         self._api = api
 
-    async def list(self, status="open", *, timeout=UNSET):
-        return await self._api.call(TasksGetCall(status), timeout=timeout)
+    async def get(
+        self,
+        sku: str,
+        *,
+        timeout: httpx.Timeout | float | UnsetType | None = UNSET,
+    ) -> httpx.Response:
+        return await self._api.call(CatalogGetCall(sku), timeout=timeout)
+
+    async def post(
+        self,
+        sku: str,
+        body: str,
+        *,
+        timeout: httpx.Timeout | float | UnsetType | None = UNSET,
+    ) -> httpx.Response:
+        return await self._api.call(CatalogPostCall(sku, body), timeout=timeout)
+
+    async def put(
+        self,
+        sku: str,
+        body: str,
+        *,
+        timeout: httpx.Timeout | float | UnsetType | None = UNSET,
+    ) -> httpx.Response:
+        return await self._api.call(CatalogPutCall(sku, body), timeout=timeout)
 
 
 class AsyncAppRestApi(AsyncRestApi):
-    """The built-in async REST APIs plus the application's tasks endpoint."""
+    """The existing API groups plus the application's catalog endpoint."""
 
     @cached_property
-    def tasks(self):
-        return AsyncTasksApi(self._api)
+    def catalog(self) -> AsyncCatalogApi:
+        return AsyncCatalogApi(self._api)
 
 
-class AsyncTasksService:
-    """Turn task responses into parsed Python values without blocking."""
+class AsyncCatalogService:
+    """Expose the same domain operations as the resource-extension service."""
 
-    def __init__(self, rest):
+    def __init__(self, rest: AsyncAppRestApi) -> None:
         self._rest = rest
 
-    async def open_titles(self, *, timeout=UNSET):
-        response = await self._rest.tasks.list(timeout=timeout)
-        response.raise_for_status()
-        return [task["title"] for task in response.json()["tasks"]]
+    async def create(
+        self,
+        sku: str,
+        name: str,
+        stock: int,
+        *,
+        timeout: httpx.Timeout | float | UnsetType | None = UNSET,
+    ) -> ParsedValue:
+        body = json.dumps({"name": name, "stock": stock})
+        response = await self._rest.catalog.post(sku, body, timeout=timeout)
+        return MLResponseParser.parse(response)
+
+    async def update(
+        self,
+        sku: str,
+        name: str,
+        stock: int,
+        *,
+        timeout: httpx.Timeout | float | UnsetType | None = UNSET,
+    ) -> ParsedValue:
+        body = json.dumps({"name": name, "stock": stock})
+        response = await self._rest.catalog.put(sku, body, timeout=timeout)
+        return MLResponseParser.parse(response)
+
+    async def read(
+        self,
+        sku: str,
+        *,
+        timeout: httpx.Timeout | float | UnsetType | None = UNSET,
+    ) -> ParsedValue:
+        response = await self._rest.catalog.get(sku, timeout=timeout)
+        return MLResponseParser.parse(response)
 
 
 class AsyncAppClient(AsyncMLClient):
-    """An async client with the same two-layer application operations."""
-
     @cached_property
-    def rest(self):
+    def rest(self) -> AsyncAppRestApi:
         return AsyncAppRestApi(AsyncApiClient(self.http))
 
     @cached_property
-    def tasks(self):
-        return AsyncTasksService(self.rest)
+    def catalog(self) -> AsyncCatalogService:
+        return AsyncCatalogService(self.rest)
+
+
+# --8<-- [end:async]

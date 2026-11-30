@@ -8,7 +8,8 @@ It exports 1 class:
 from __future__ import annotations
 
 from abc import ABCMeta, abstractmethod
-from typing import TYPE_CHECKING, cast
+from types import NotImplementedType
+from typing import TYPE_CHECKING
 
 from mlclient import _constants as constants
 
@@ -58,8 +59,8 @@ class ApiCall(metaclass=ABCMeta):
     def __subclasshook__(
         cls,
         subclass: type,
-    ) -> bool:
-        """Verify if a subclass implements all abstract methods.
+    ) -> bool | NotImplementedType:
+        """Recognize concrete Calls without confusing unrelated endpoint types.
 
         Parameters
         ----------
@@ -68,11 +69,18 @@ class ApiCall(metaclass=ABCMeta):
 
         Returns
         -------
-        bool
-            True if the subclass includes the endpoint property
+        bool | NotImplementedType
+            Whether a concrete class provides an endpoint property. The ApiCall
+            base recognizes itself; concrete Call types use normal subclass checks.
         """
-        return "endpoint" in subclass.__dict__ and not callable(
-            cast("type[ApiCall]", subclass).endpoint,
+        if cls is not ApiCall:
+            return NotImplemented
+        if subclass is ApiCall:
+            return True
+        return (
+            not getattr(subclass, "__abstractmethods__", ())
+            and hasattr(subclass, "endpoint")
+            and not callable(subclass.endpoint)
         )
 
     @property

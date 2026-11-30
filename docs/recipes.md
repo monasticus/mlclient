@@ -202,7 +202,8 @@ curl http://localhost:8080/product
 
 If scripts repeatedly compose the same raw HTTP calls, give the operation a
 name. The [custom API guide](advanced/custom-api.md) builds
-`ml.rest.tasks.list()` for the raw response and `ml.tasks.open_titles()` for
-parsed Python on a shared connection, with sync and async versions. This keeps
+a catalog service with `create`, `update` and `read` operations, backed either
+by a REST resource extension or by an independent HTTP endpoint. The latter
+also exposes `ml.rest.catalog` for raw responses, with sync and async versions. This keeps
 transport details out of application scripts while retaining access to the raw
 response when needed.

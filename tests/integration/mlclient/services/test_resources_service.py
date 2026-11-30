@@ -24,13 +24,13 @@ def installed_extensions(ml_client: MLClient):
     xquery_extension = TestResourcesService.XQUERY_EXTENSION
     xquery_source = resources_utils.read_test_resource_text(__file__, "echo.xqy")
     javascript_source = resources_utils.read_test_resource_text(__file__, "echo.sjs")
-    _install(
-        ml_client,
-        xquery_extension,
-        xquery_source.replace(XQUERY_SOURCE_NAME, xquery_extension),
-        "application/xquery",
-    )
     try:
+        _install(
+            ml_client,
+            xquery_extension,
+            xquery_source.replace(XQUERY_SOURCE_NAME, xquery_extension),
+            "application/xquery",
+        )
         _install(
             ml_client,
             TestResourcesService.JAVASCRIPT_EXTENSION,
@@ -43,15 +43,9 @@ def installed_extensions(ml_client: MLClient):
             TestResourcesService.XQUERY_EXTENSION,
             TestResourcesService.JAVASCRIPT_EXTENSION,
         ):
-            ml_client.http.delete(f"/v1/config/resources/{name}")
-
-
-def _install(ml: MLClient, name: str, source: str, content_type: str):
-    ml.http.put(
-        f"/v1/config/resources/{name}",
-        source,
-        headers={"Content-Type": content_type},
-    ).raise_for_status()
+            response = ml_client.http.delete(f"/v1/config/resources/{name}")
+            if response.status_code != httpx.codes.NOT_FOUND:
+                response.raise_for_status()
 
 
 @pytest.mark.usefixtures("installed_extensions")
@@ -215,3 +209,11 @@ class TestResourcesService:
             == "REST-UNSUPPORTEDPARAM"
         )
         assert prefixed_resp.status_code == httpx.codes.OK
+
+
+def _install(ml: MLClient, name: str, source: str, content_type: str):
+    ml.http.put(
+        f"/v1/config/resources/{name}",
+        source,
+        headers={"Content-Type": content_type},
+    ).raise_for_status()

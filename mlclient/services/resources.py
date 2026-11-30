@@ -13,6 +13,7 @@ from mlclient import _constants as constants
 from mlclient import _utils as utils
 from mlclient import exceptions
 from mlclient._options import UNSET, UnsetType
+from mlclient.api.rest import AsyncRestApi, RestApi
 from mlclient.models.documents import Document, MetadataDocument
 from mlclient.models.mimetypes import Mimetypes
 from mlclient.models.results import ParsedValue
@@ -34,7 +35,7 @@ _DOCUMENT_TYPE_CONTENT_TYPES = {
 }
 
 
-class ResourcesService(ExecutionService):
+class ResourcesService(ExecutionService[RestApi]):
     """Higher-level service for /v1/resources/{name} endpoints.
 
     Calls resource service extensions installed in the REST API instance of
@@ -88,7 +89,8 @@ class ResourcesService(ExecutionService):
         Raises
         ------
         WrongParametersError
-            If the name is blank.
+            If the name is blank, parameters repeat a name after prefixing,
+            or parameter values contain nested containers.
         MarkLogicError
             If MarkLogic returns an error, including an extension that is not
             installed or does not implement the method.
@@ -168,7 +170,8 @@ class ResourcesService(ExecutionService):
         WrongParametersError
             If the name is blank, the body type is
             not supported, a content_type accompanies Documents, or a Document is a
-            MetadataDocument without content.
+            MetadataDocument without content. Also raised for duplicate parameter
+            names after prefixing or nested parameter containers.
         MarkLogicError
             If MarkLogic returns an error, including an extension that is not
             installed or does not implement the method.
@@ -250,7 +253,8 @@ class ResourcesService(ExecutionService):
         WrongParametersError
             If the name is blank, the body type is
             not supported, a content_type accompanies Documents, or a Document is a
-            MetadataDocument without content.
+            MetadataDocument without content. Also raised for duplicate parameter
+            names after prefixing or nested parameter containers.
         MarkLogicError
             If MarkLogic returns an error, including an extension that is not
             installed or does not implement the method.
@@ -319,7 +323,8 @@ class ResourcesService(ExecutionService):
         Raises
         ------
         WrongParametersError
-            If the name is blank.
+            If the name is blank, parameters repeat a name after prefixing,
+            or parameter values contain nested containers.
         MarkLogicError
             If MarkLogic returns an error, including an extension that is not
             installed or does not implement the method.
@@ -340,7 +345,7 @@ class ResourcesService(ExecutionService):
         return self._parse_result(response, None)
 
 
-class AsyncResourcesService(ExecutionService):
+class AsyncResourcesService(ExecutionService[AsyncRestApi]):
     """Async higher-level service for /v1/resources/{name} endpoints.
 
     Calls resource service extensions installed in the REST API instance of
@@ -394,7 +399,8 @@ class AsyncResourcesService(ExecutionService):
         Raises
         ------
         WrongParametersError
-            If the name is blank.
+            If the name is blank, parameters repeat a name after prefixing,
+            or parameter values contain nested containers.
         MarkLogicError
             If MarkLogic returns an error, including an extension that is not
             installed or does not implement the method.
@@ -474,7 +480,8 @@ class AsyncResourcesService(ExecutionService):
         WrongParametersError
             If the name is blank, the body type is
             not supported, a content_type accompanies Documents, or a Document is a
-            MetadataDocument without content.
+            MetadataDocument without content. Also raised for duplicate parameter
+            names after prefixing or nested parameter containers.
         MarkLogicError
             If MarkLogic returns an error, including an extension that is not
             installed or does not implement the method.
@@ -556,7 +563,8 @@ class AsyncResourcesService(ExecutionService):
         WrongParametersError
             If the name is blank, the body type is
             not supported, a content_type accompanies Documents, or a Document is a
-            MetadataDocument without content.
+            MetadataDocument without content. Also raised for duplicate parameter
+            names after prefixing or nested parameter containers.
         MarkLogicError
             If MarkLogic returns an error, including an extension that is not
             installed or does not implement the method.
@@ -625,7 +633,8 @@ class AsyncResourcesService(ExecutionService):
         Raises
         ------
         WrongParametersError
-            If the name is blank.
+            If the name is blank, parameters repeat a name after prefixing,
+            or parameter values contain nested containers.
         MarkLogicError
             If MarkLogic returns an error, including an extension that is not
             installed or does not implement the method.
@@ -650,7 +659,7 @@ def _encode_body(
     body: ResourceBody,
     content_type: str | None,
 ) -> tuple[str | bytes | None, str | None]:
-    """Encode Documents as a request body; leave other bodies to the endpoint.
+    """Encode resource bodies and resolve their content type.
 
     Parameters
     ----------

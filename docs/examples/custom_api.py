@@ -17,33 +17,45 @@ from mlclient.models import ParsedValue
 from mlclient.responses import MLResponseParser
 
 
-class CatalogGetCall(ApiCall):
-    """A prepared GET request to the standalone catalog endpoint."""
-
-    def __init__(self, sku: str) -> None:
-        super().__init__(params={"sku": sku}, accept="application/json")
+class _CatalogCall(ApiCall):
+    """The path shared by the catalog's independent HTTP operations."""
 
     @property
     def endpoint(self) -> str:
         return "/app/catalog"
 
 
-class CatalogPostCall(CatalogGetCall):
+class CatalogGetCall(_CatalogCall):
+    """A prepared GET request to the standalone catalog endpoint."""
+
+    def __init__(self, sku: str) -> None:
+        super().__init__(params={"sku": sku}, accept="application/json")
+
+
+class CatalogPostCall(_CatalogCall):
     """A POST request with an already serialized JSON body."""
 
     def __init__(self, sku: str, body: str) -> None:
-        super().__init__(sku)
-        self.method = "POST"
-        self.body = body
-        self.add_header("Content-Type", "application/json")
+        super().__init__(
+            method="POST",
+            params={"sku": sku},
+            body=body,
+            accept="application/json",
+            content_type="application/json",
+        )
 
 
-class CatalogPutCall(CatalogPostCall):
+class CatalogPutCall(_CatalogCall):
     """A PUT request with the same wire parameters and body contract."""
 
     def __init__(self, sku: str, body: str) -> None:
-        super().__init__(sku, body)
-        self.method = "PUT"
+        super().__init__(
+            method="PUT",
+            params={"sku": sku},
+            body=body,
+            accept="application/json",
+            content_type="application/json",
+        )
 
 
 # --8<-- [end:calls]

@@ -670,9 +670,11 @@ async def test_delete_resource():
 @pytest.mark.asyncio
 @respx.mock
 async def test_raw_resource_parameters_and_body_are_not_rewritten():
-    route = respx.post("http://localhost:8000/v1/resources/echo").mock(
-        return_value=httpx.Response(200, json={}),
-    )
+    ml_mocker = MLRespXMocker(use_router=False)
+    ml_mocker.with_url("http://localhost:8000/v1/resources/echo")
+    ml_mocker.with_response_code(200)
+    ml_mocker.with_response_body({})
+    route = ml_mocker.mock_post()
     body = ' {"k" : 1} \n'
     async with AsyncMLClient() as ml:
         await ml.rest.resources.post(

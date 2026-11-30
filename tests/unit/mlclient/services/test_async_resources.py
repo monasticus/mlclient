@@ -46,11 +46,13 @@ async def ml() -> AsyncMLClient:
 @pytest.mark.asyncio
 @respx.mock
 async def test_get_sends_params_with_the_rs_prefix(ml):
-    _mock_json_response(
-        "get",
-        b'{"method":"get", "params":{"a":"x"}}',
-        params=[("rs:a", "x")],
-    )
+    ml_mocker = MLRespXMocker(use_router=False)
+    ml_mocker.with_url(URL)
+    ml_mocker.with_request_param("rs:a", "x")
+    ml_mocker.with_response_code(200)
+    ml_mocker.with_response_header("Content-Type", JSON_CONTENT_TYPE)
+    ml_mocker.with_response_body(b'{"method":"get", "params":{"a":"x"}}')
+    ml_mocker.mock_get()
 
     result = await ml.resources.get(NAME, {"a": "x"})
 
@@ -60,38 +62,52 @@ async def test_get_sends_params_with_the_rs_prefix(ml):
 @pytest.mark.asyncio
 @respx.mock
 async def test_get_keeps_params_already_prefixed(ml):
-    route = _mock_json_response("get", b'{"method":"get", "params":{"a":"x"}}')
+    ml_mocker = MLRespXMocker(use_router=False)
+    ml_mocker.with_url(URL)
+    ml_mocker.with_response_code(200)
+    ml_mocker.with_response_header("Content-Type", JSON_CONTENT_TYPE)
+    ml_mocker.with_response_body(b'{"method":"get", "params":{"a":"x"}}')
+    route = ml_mocker.mock_get()
 
     await ml.resources.get(NAME, {"rs:a": "x"})
 
-    assert _sent(route).url.params.multi_items() == [("rs:a", "x")]
+    assert route.calls.last.request.url.params.multi_items() == [("rs:a", "x")]
 
 
 @pytest.mark.asyncio
 @respx.mock
 async def test_get_repeats_list_params(ml):
-    route = _mock_json_response(
-        "get",
-        b'{"method":"get", "params":{"a":["x", "y"]}}',
-    )
+    ml_mocker = MLRespXMocker(use_router=False)
+    ml_mocker.with_url(URL)
+    ml_mocker.with_response_code(200)
+    ml_mocker.with_response_header("Content-Type", JSON_CONTENT_TYPE)
+    ml_mocker.with_response_body(b'{"method":"get", "params":{"a":["x", "y"]}}')
+    route = ml_mocker.mock_get()
 
     result = await ml.resources.get(NAME, {"a": ["x", "y"]})
 
-    assert _sent(route).url.params.multi_items() == [("rs:a", "x"), ("rs:a", "y")]
+    assert route.calls.last.request.url.params.multi_items() == [
+        ("rs:a", "x"),
+        ("rs:a", "y"),
+    ]
     assert result == {"method": "get", "params": {"a": ["x", "y"]}}
 
 
 @pytest.mark.asyncio
 @respx.mock
 async def test_get_serializes_booleans_and_numbers(ml):
-    route = _mock_json_response(
-        "get",
+    ml_mocker = MLRespXMocker(use_router=False)
+    ml_mocker.with_url(URL)
+    ml_mocker.with_response_code(200)
+    ml_mocker.with_response_header("Content-Type", JSON_CONTENT_TYPE)
+    ml_mocker.with_response_body(
         b'{"method":"get", "params":{"n":"3", "flag":"true", "off":"false"}}',
     )
+    route = ml_mocker.mock_get()
 
     await ml.resources.get(NAME, {"flag": True, "off": False, "n": 3})
 
-    assert _sent(route).url.params.multi_items() == [
+    assert route.calls.last.request.url.params.multi_items() == [
         ("rs:flag", "true"),
         ("rs:off", "false"),
         ("rs:n", "3"),
@@ -101,18 +117,23 @@ async def test_get_serializes_booleans_and_numbers(ml):
 @pytest.mark.asyncio
 @respx.mock
 async def test_get_without_params(ml):
-    route = _mock_json_response("get", b'{"method":"get", "params":{}}')
+    ml_mocker = MLRespXMocker(use_router=False)
+    ml_mocker.with_url(URL)
+    ml_mocker.with_response_code(200)
+    ml_mocker.with_response_header("Content-Type", JSON_CONTENT_TYPE)
+    ml_mocker.with_response_body(b'{"method":"get", "params":{}}')
+    route = ml_mocker.mock_get()
 
     result = await ml.resources.get(NAME)
 
-    assert _sent(route).url.params.multi_items() == []
+    assert route.calls.last.request.url.params.multi_items() == []
     assert result == {"method": "get", "params": {}}
 
 
 @pytest.mark.asyncio
 async def test_blank_name_is_rejected_before_any_request(ml):
     with (
-        respx.mock(assert_all_called=False) as router,
+        MLRespXMocker().router as router,
         pytest.raises(WrongParametersError) as err,
     ):
         await ml.resources.get(" ")
@@ -178,85 +199,110 @@ async def test_delete_with_empty_result(ml):
 @pytest.mark.asyncio
 @respx.mock
 async def test_post_without_body(ml):
-    route = _mock_json_response("post", b'{"method":"post", "input-count":1}')
+    ml_mocker = MLRespXMocker(use_router=False)
+    ml_mocker.with_url(URL)
+    ml_mocker.with_response_code(200)
+    ml_mocker.with_response_header("Content-Type", JSON_CONTENT_TYPE)
+    ml_mocker.with_response_body(b'{"method":"post", "input-count":1}')
+    route = ml_mocker.mock_post()
 
     result = await ml.resources.post(NAME)
 
-    assert _sent(route).content == b""
-    assert "content-type" not in _sent(route).headers
+    assert route.calls.last.request.content == b""
+    assert "content-type" not in route.calls.last.request.headers
     assert result == {"method": "post", "input-count": 1}
 
 
 @pytest.mark.asyncio
 @respx.mock
 async def test_post_sends_a_dict_as_json(ml):
-    route = _mock_json_response(
-        "post",
+    ml_mocker = MLRespXMocker(use_router=False)
+    ml_mocker.with_url(URL)
+    ml_mocker.with_request_param("rs:a", "x")
+    ml_mocker.with_request_content_type("application/json")
+    ml_mocker.with_response_code(200)
+    ml_mocker.with_response_header("Content-Type", JSON_CONTENT_TYPE)
+    ml_mocker.with_response_body(
         b'{"method":"post", "input-types":["application/json"]}',
-        params=[("rs:a", "x")],
-        content_type="application/json",
     )
+    route = ml_mocker.mock_post()
 
     result = await ml.resources.post(NAME, {"k": 1}, {"a": "x"})
 
-    assert _sent(route).content == b'{"k": 1}'
+    assert route.calls.last.request.content == b'{"k": 1}'
     assert result == {"method": "post", "input-types": ["application/json"]}
 
 
 @pytest.mark.asyncio
 @respx.mock
 async def test_post_sends_a_list_as_json(ml):
-    route = _mock_json_response(
-        "post",
+    ml_mocker = MLRespXMocker(use_router=False)
+    ml_mocker.with_url(URL)
+    ml_mocker.with_request_content_type("application/json")
+    ml_mocker.with_response_code(200)
+    ml_mocker.with_response_header("Content-Type", JSON_CONTENT_TYPE)
+    ml_mocker.with_response_body(
         b'{"method":"post", "input-types":["application/json"]}',
-        content_type="application/json",
     )
+    route = ml_mocker.mock_post()
 
     await ml.resources.post(NAME, [1, {"k": 2}])
 
-    assert _sent(route).content == b'[1, {"k": 2}]'
+    assert route.calls.last.request.content == b'[1, {"k": 2}]'
 
 
 @pytest.mark.asyncio
 @respx.mock
 async def test_post_sends_an_empty_list_as_json(ml):
-    route = _mock_json_response(
-        "post",
+    ml_mocker = MLRespXMocker(use_router=False)
+    ml_mocker.with_url(URL)
+    ml_mocker.with_request_content_type("application/json")
+    ml_mocker.with_response_code(200)
+    ml_mocker.with_response_header("Content-Type", JSON_CONTENT_TYPE)
+    ml_mocker.with_response_body(
         b'{"method":"post", "input-types":["application/json"]}',
-        content_type="application/json",
     )
+    route = ml_mocker.mock_post()
 
     await ml.resources.post(NAME, [])
 
-    assert _sent(route).content == b"[]"
+    assert route.calls.last.request.content == b"[]"
 
 
 @pytest.mark.asyncio
 @respx.mock
 async def test_post_sends_a_str_with_its_content_type(ml):
-    route = _mock_json_response(
-        "post",
+    ml_mocker = MLRespXMocker(use_router=False)
+    ml_mocker.with_url(URL)
+    ml_mocker.with_request_content_type("application/xml")
+    ml_mocker.with_response_code(200)
+    ml_mocker.with_response_header("Content-Type", JSON_CONTENT_TYPE)
+    ml_mocker.with_response_body(
         b'{"method":"post", "input-types":["application/xml"]}',
-        content_type="application/xml",
     )
+    route = ml_mocker.mock_post()
 
     await ml.resources.post(NAME, "<a/>", content_type="application/xml")
 
-    assert _sent(route).content == b"<a/>"
+    assert route.calls.last.request.content == b"<a/>"
 
 
 @pytest.mark.asyncio
 @respx.mock
 async def test_post_sends_bytes_with_their_content_type(ml):
-    route = _mock_json_response(
-        "post",
+    ml_mocker = MLRespXMocker(use_router=False)
+    ml_mocker.with_url(URL)
+    ml_mocker.with_request_content_type("application/octet-stream")
+    ml_mocker.with_response_code(200)
+    ml_mocker.with_response_header("Content-Type", JSON_CONTENT_TYPE)
+    ml_mocker.with_response_body(
         b'{"method":"post", "input-types":["application/octet-stream"]}',
-        content_type="application/octet-stream",
     )
+    route = ml_mocker.mock_post()
 
     await ml.resources.post(NAME, b"\x00\x01", content_type="application/octet-stream")
 
-    assert _sent(route).content == b"\x00\x01"
+    assert route.calls.last.request.content == b"\x00\x01"
 
 
 @pytest.mark.parametrize(
@@ -275,7 +321,12 @@ async def test_post_sends_bytes_with_their_content_type(ml):
 @pytest.mark.asyncio
 @respx.mock
 async def test_body_type_is_inferred_without_changing_content(ml, body, media_type):
-    route = respx.post(URL).mock(return_value=httpx.Response(200, json={}))
+    ml_mocker = MLRespXMocker(use_router=False)
+    ml_mocker.with_url(URL)
+    ml_mocker.with_response_code(200)
+    ml_mocker.with_response_header("Content-Type", JSON_CONTENT_TYPE)
+    ml_mocker.with_response_body(b"{}")
+    route = ml_mocker.mock_post()
     await ml.resources.post(NAME, body)
     sent = route.calls.last.request
     assert sent.headers["Content-Type"] == media_type
@@ -315,15 +366,17 @@ async def test_post_sends_a_document_with_the_content_type_of_its_uri(
     content_type,
     content,
 ):
-    route = _mock_json_response(
-        "post",
-        b'{"method":"post", "input-count":1}',
-        content_type=content_type,
-    )
+    ml_mocker = MLRespXMocker(use_router=False)
+    ml_mocker.with_url(URL)
+    ml_mocker.with_request_content_type(content_type)
+    ml_mocker.with_response_code(200)
+    ml_mocker.with_response_header("Content-Type", JSON_CONTENT_TYPE)
+    ml_mocker.with_response_body(b'{"method":"post", "input-count":1}')
+    route = ml_mocker.mock_post()
 
     await ml.resources.post(NAME, document)
 
-    assert _sent(route).content == content
+    assert route.calls.last.request.content == content
 
 
 @pytest.mark.parametrize(
@@ -342,11 +395,13 @@ async def test_post_sends_a_document_without_a_known_uri_by_document_type(
     document,
     content_type,
 ):
-    _mock_json_response(
-        "post",
-        b'{"method":"post", "input-count":1}',
-        content_type=content_type,
-    )
+    ml_mocker = MLRespXMocker(use_router=False)
+    ml_mocker.with_url(URL)
+    ml_mocker.with_request_content_type(content_type)
+    ml_mocker.with_response_code(200)
+    ml_mocker.with_response_header("Content-Type", JSON_CONTENT_TYPE)
+    ml_mocker.with_response_body(b'{"method":"post", "input-count":1}')
+    ml_mocker.mock_post()
 
     assert await ml.resources.post(NAME, document) == {
         "method": "post",
@@ -360,30 +415,39 @@ async def test_post_accepts_a_document_subclass(ml):
     class ProductDocument(JSONDocument):
         """A domain document inheriting its JSON content implementation."""
 
-    route = _mock_json_response("post", b'{"method":"post"}')
+    ml_mocker = MLRespXMocker(use_router=False)
+    ml_mocker.with_url(URL)
+    ml_mocker.with_response_code(200)
+    ml_mocker.with_response_header("Content-Type", JSON_CONTENT_TYPE)
+    ml_mocker.with_response_body(b'{"method":"post"}')
+    route = ml_mocker.mock_post()
 
     result = await ml.resources.post(NAME, ProductDocument({"k": 1}))
 
-    assert _sent(route).content == b'{"k": 1}'
-    assert _sent(route).headers["Content-Type"] == "application/json"
+    assert route.calls.last.request.content == b'{"k": 1}'
+    assert route.calls.last.request.headers["Content-Type"] == "application/json"
     assert result == {"method": "post"}
 
 
 @pytest.mark.asyncio
 @respx.mock
 async def test_post_sends_documents_as_multipart(ml):
-    route = _mock_json_response(
-        "post",
+    ml_mocker = MLRespXMocker(use_router=False)
+    ml_mocker.with_url(URL)
+    ml_mocker.with_response_code(200)
+    ml_mocker.with_response_header("Content-Type", JSON_CONTENT_TYPE)
+    ml_mocker.with_response_body(
         b'{"method":"post", "input-count":2, '
         b'"input-types":["application/json", "application/xml"]}',
     )
+    route = ml_mocker.mock_post()
 
     await ml.resources.post(
         NAME,
         [JSONDocument({"k": 1}, "/a.json"), XMLDocument("<a/>")],
     )
 
-    request = _sent(route)
+    request = route.calls.last.request
     parts = decode_multipart_mixed(request.content, request.headers["Content-Type"])
     assert request.headers["Content-Type"].startswith("multipart/mixed; boundary=")
     assert [(part.headers, part.content) for part in parts] == [
@@ -414,27 +478,36 @@ async def test_post_metadata_document_is_rejected(ml, metadata_type):
 @pytest.mark.asyncio
 @respx.mock
 async def test_put_sends_a_dict_as_json(ml):
-    route = _mock_json_response(
-        "put",
+    ml_mocker = MLRespXMocker(use_router=False)
+    ml_mocker.with_url(URL)
+    ml_mocker.with_request_param("rs:a", "x")
+    ml_mocker.with_request_content_type("application/json")
+    ml_mocker.with_response_code(200)
+    ml_mocker.with_response_header("Content-Type", JSON_CONTENT_TYPE)
+    ml_mocker.with_response_body(
         b'{"method":"put", "input-types":["application/json"]}',
-        params=[("rs:a", "x")],
-        content_type="application/json",
     )
+    route = ml_mocker.mock_put()
 
     result = await ml.resources.put(NAME, {"k": 1}, {"a": "x"})
 
-    assert _sent(route).content == b'{"k": 1}'
+    assert route.calls.last.request.content == b'{"k": 1}'
     assert result == {"method": "put", "input-types": ["application/json"]}
 
 
 @pytest.mark.asyncio
 @respx.mock
 async def test_put_sends_documents_as_multipart(ml):
-    route = _mock_json_response("put", b'{"method":"put", "input-count":2}')
+    ml_mocker = MLRespXMocker(use_router=False)
+    ml_mocker.with_url(URL)
+    ml_mocker.with_response_code(200)
+    ml_mocker.with_response_header("Content-Type", JSON_CONTENT_TYPE)
+    ml_mocker.with_response_body(b'{"method":"put", "input-count":2}')
+    route = ml_mocker.mock_put()
 
     await ml.resources.put(NAME, [TextDocument("a"), TextDocument("b")])
 
-    request = _sent(route)
+    request = route.calls.last.request
     parts = decode_multipart_mixed(request.content, request.headers["Content-Type"])
     assert [part.content for part in parts] == [b"a", b"b"]
 
@@ -446,11 +519,17 @@ async def test_put_sends_documents_as_multipart(ml):
 @respx.mock
 @pytest.mark.parametrize("method", ["get", "post", "put", "delete"])
 async def test_format_is_sent_as_the_accept_header(ml, method):
-    route = _mock_json_response(method, b'{"method":"%s"}' % method.encode())
+    ml_mocker = MLRespXMocker(use_router=False)
+    ml_mocker.with_url(URL)
+    ml_mocker.with_response_code(200)
+    ml_mocker.with_response_header("Content-Type", JSON_CONTENT_TYPE)
+    ml_mocker.with_response_body(b'{"method":"%s"}' % method.encode())
+    ml_mocker.with_method(method.upper())
+    route = ml_mocker.mock_response()
 
     await getattr(ml.resources, method)(NAME, accept="xml")
 
-    assert _sent(route).headers["Accept"] == "application/xml"
+    assert route.calls.last.request.headers["Accept"] == "application/xml"
 
 
 @pytest.mark.asyncio
@@ -486,9 +565,15 @@ async def test_accept_supports_short_names_and_full_headers(
     accept,
     expected,
 ):
-    route = _mock_json_response(method, b'{"ok":true}')
+    ml_mocker = MLRespXMocker(use_router=False)
+    ml_mocker.with_url(URL)
+    ml_mocker.with_response_code(200)
+    ml_mocker.with_response_header("Content-Type", JSON_CONTENT_TYPE)
+    ml_mocker.with_response_body(b'{"ok":true}')
+    ml_mocker.with_method(method.upper())
+    route = ml_mocker.mock_response()
     await getattr(ml.resources, method)(NAME, accept=accept)
-    assert _sent(route).headers["Accept"] == expected
+    assert route.calls.last.request.headers["Accept"] == expected
 
 
 # --- database and transaction scope ---
@@ -683,23 +768,6 @@ async def test_bodyless_http_failure_is_raised_with_its_response(ml):
     assert raised.value.response.status_code == 403
 
 
-def _mock_json_response(method: str, body: bytes, **request) -> respx.Route:
-    ml_mocker = MLRespXMocker(use_router=False)
-    ml_mocker.with_url(URL)
-    for name, value in request.get("params", []):
-        ml_mocker.with_request_param(name, value)
-    if "content_type" in request:
-        ml_mocker.with_request_content_type(request["content_type"])
-    ml_mocker.with_response_code(200)
-    ml_mocker.with_response_header("Content-Type", JSON_CONTENT_TYPE)
-    ml_mocker.with_response_body(body)
-    return getattr(ml_mocker, f"mock_{method}")()
-
-
-def _sent(route: respx.Route) -> httpx.Request:
-    return route.calls.last.request
-
-
 @pytest.mark.parametrize(
     ("value", "type_name"),
     [({"k": 1}, "dict"), ({1}, "set"), ([["x"]], "list"), ([("x",)], "tuple")],
@@ -724,7 +792,12 @@ async def test_service_rejects_duplicate_prefixed_parameters(ml):
 @pytest.mark.asyncio
 @respx.mock
 async def test_service_omits_none_and_serializes_tuple_parameters(ml):
-    route = respx.get(URL).mock(return_value=httpx.Response(200, json={}))
+    ml_mocker = MLRespXMocker(use_router=False)
+    ml_mocker.with_url(URL)
+    ml_mocker.with_response_code(200)
+    ml_mocker.with_response_header("Content-Type", JSON_CONTENT_TYPE)
+    ml_mocker.with_response_body(b"{}")
+    route = ml_mocker.mock_get()
     await ml.resources.get(NAME, {"a": None, "b": ("x", None, False, 0, "")})
     assert route.calls.last.request.url.params.multi_items() == [
         ("rs:b", "x"),

@@ -80,7 +80,7 @@ class Document(metaclass=ABCMeta):
         cls,
         subclass: type,
     ) -> bool | NotImplementedType:
-        """Verify if a subclass implements all abstract methods.
+        """Recognize concrete document implementations and the Document base class.
 
         Parameters
         ----------
@@ -90,11 +90,14 @@ class Document(metaclass=ABCMeta):
         Returns
         -------
         bool | NotImplementedType
-            Whether a concrete class implements the Document content properties.
-            Concrete document types defer to ordinary subclass checks.
+            Whether the class provides concrete Document content properties.
+            The Document base class recognizes itself; concrete document types
+            defer to normal subclass checks.
         """
         if cls is not Document:
             return NotImplemented
+        if subclass is Document:
+            return True
         return not getattr(subclass, "__abstractmethods__", ()) and all(
             hasattr(subclass, name) and not callable(getattr(subclass, name))
             for name in ("content", "content_bytes", "content_string")

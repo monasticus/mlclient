@@ -1,131 +1,272 @@
 # Extend the client for your application
 
-Most application endpoints installed as REST resource extensions already use
-`/v1/resources/{name}`. Start with the existing resource service; a custom Call
-and API wrapper are only needed for other routes.
+Give application operations a Python interface while keeping authentication,
+connections, retries and timeouts in MLClient. This page exposes the same product
+catalog in two ways:
+
+- A [REST resource extension](#installed-resource-extensions) at
+  `/v1/resources/catalog`, using the existing ResourcesService.
+- An [independent HTTP endpoint](#custom-http-routes) at `/app/catalog`, using
+  custom Calls, an API wrapper and a service.
+
+Resource extensions have a fixed `/v1/resources/{name}` route. MarkLogic also
+supports ordinary XQuery or server-side JavaScript endpoints on an HTTP App
+Server, including POST and PUT; a URL rewriter can give those modules application
+URLs. See MarkLogic's [HTTP App Server routing guide](https://docs.progress.com/bundle/marklogic-server-develop-server-side-apps-12/page/topics/appserver-control.html)
+and [HTTP method handling](https://docs.progress.com/bundle/marklogic-server-develop-server-side-apps-12/page/topics/rest.html#id_40993).
+These are two deployment choices for the same catalog operations.
+
+## The catalog contract
+
+A product is `{"sku": "A-1", "name": "Coffee", "stock": 10}`. Both deployments
+store products and implement this contract:
+
+| Python operation | HTTP method | Query argument | JSON body | Success |
+| --- | --- | --- | --- | --- |
+| `create(sku, name, stock)` | POST | product SKU | `name`, `stock` | 201, created product |
+| `update(sku, name, stock)` | PUT | product SKU | `name`, `stock` | 200, replaced product |
+| `read(sku)` | GET | product SKU | none | 200, stored product |
+
+The resource extension receives `rs:sku`; the independent endpoint receives
+`sku`. The SKU selects the product, while `name` and `stock` go into the request
+body. `create` rejects an existing SKU with 409; `update` replaces both fields
+and requires an existing product. Missing products return 404; invalid SKU, name or stock
+returns 400. The example requires a non-empty name and non-negative integer stock.
+
+These operations belong to the example application. MLClient does not install
+the catalog; the [server implementation](#run-the-catalog-on-marklogic) below makes
+both deployments runnable.
 
 ## Installed resource extensions
 
-Suppose an installed `catalog` extension takes a `sku` and returns a JSON object
-with an integer `stock` field. This is an application contract, not an extension
-installed by mlclient. Subclass [`ResourcesService`][mlclient.services.ResourcesService]
-to add domain-specific operations and inherit its database/transaction scoping:
+Subclass [`ResourcesService`][mlclient.services.ResourcesService] and give the
+extension's operations domain names. `create` prepares the query and JSON body
+and calls `post`; `update` calls `put`; `read` calls `get`. The inherited service
+adds `rs:`, encodes JSON, checks errors and parses responses:
 
 ```python
---8<-- "examples/custom_resources.py"
+--8<-- "examples/custom_resources.py:sync"
 ```
 
-Save this as `custom_resources.py` in your application:
+Save the [complete example](../examples/custom_resources.py) as
+`custom_resources.py`, then use domain operations without constructing HTTP
+requests at each call site:
 
 ```python
 from custom_resources import AppClient
 
 with AppClient() as ml:
-    available = ml.catalog.stock("A-1")
-    catalog = ml.catalog(database="catalog")
-    available = catalog.stock("A-1")
-    with ml.transaction(database="catalog") as txn:
-        available = catalog(**txn).stock("A-1")
-    available = catalog(database=None).stock("A-1")
+    created = ml.catalog.create("A-1", "Coffee", 10)
+    updated = ml.catalog.update("A-1", "Coffee", 7, timeout=5)
+    product = ml.catalog.read("A-1")
 ```
 
-`CatalogService` inherits its constructor and `__call__` from ResourcesService.
-Calling `ml.catalog(database="catalog")` returns a new `CatalogService` with the
-same REST connection and a merged scope, without I/O. Omitted values inherit;
-explicit `None` clears a value. The original service remains unchanged. Custom
-operations call `self.get`, `self.post`, `self.put` or `self.delete`, which apply
-that scope. A subclass with its own constructor must retain the `rest, scope`
-constructor contract used to create scoped copies.
+`CatalogService` inherits its constructor and `__call__`. Calling the service
+returns a new **CatalogService** with the same REST connection and merged scope,
+without I/O. Its domain methods automatically use that scope:
 
-The client owns the connection and cleanup; the service does not open its own
-session. The async pattern subclasses AsyncResourcesService, inherits the same
-scoping behavior and awaits its operations.
+```python
+with AppClient() as ml:
+    catalog = ml.catalog(database="catalog")
+    catalog.create("B-1", "Tea", 5)
+    catalog.update("B-1", "Tea", 3)
 
-See [REST extensions](../guides/rest-extensions.md) for bodies, parameters and
-response handling. If a separate application API returning raw responses is
-useful, wrap [`ResourcesApi`][mlclient.api.ResourcesApi] and expose it from a
-RestApi subclass through its public `resources` property. An async raw wrapper uses AsyncResourcesApi and awaits operations.
+    with ml.transaction(database="catalog") as txn:
+        catalog(**txn).update("B-1", "Tea", 2)
+
+    default_catalog = catalog(database=None, txid=None)
+```
+
+Omitted scope values inherit; `None` clears them; the original service remains
+unchanged. A subclass with its own constructor must retain the `rest, scope`
+constructor contract used to create scoped copies. See [REST extensions](../guides/rest-extensions.md)
+for body types, parameters and scope details.
+
+For a raw HTTP response, the existing API is already sufficient:
+
+```python
+with AppClient() as ml:
+    response = ml.rest.resources.post(
+        "catalog",
+        params={"rs:sku": "C-1"},
+        body='{"name": "Cocoa", "stock": 4}',
+        content_type="application/json",
+    )
+    response.raise_for_status()
+```
+
+??? example "Async resource-extension service"
+
+    The same example file includes AsyncAppClient. AsyncCatalogService inherits
+    from AsyncResourcesService; scoping remains synchronous and its HTTP
+    operations are awaited.
+
+    ```python
+    --8<-- "examples/custom_resources.py:async"
+    ```
 
 ## Custom HTTP routes
 
-Suppose your MarkLogic HTTP App Server exposes `GET /app/tasks?status=open`
-and returns `{"tasks": [{"title": "Review imports"}]}`. This is an example
-application contract, not an endpoint installed by MLClient.
+Now expose the **same catalog** at `/app/catalog?sku=A-1` on a separate HTTP App
+Server listening on port 8100. Its module reads the request method and body and
+calls the same server-side catalog functions as the resource extension. It is
+not registered under `/v1/config/resources` and has no `rs:` parameter convention.
 
-You can call it immediately with `ml.http.get("/app/tasks", params={"status": "open"})`.
-For repeated use, extend the same two layers MLClient already gives you: add the
-endpoint to the REST API so `ml.rest.tasks` returns the raw HTTP response, and
-add a service so `ml.tasks` returns parsed Python. The existing public
-interfaces already support this; no library internals or global registration
-are needed.
+A caller can use `ml.http.post` or `ml.http.put` directly for an occasional
+request. To expose reusable raw and domain interfaces, extend the existing
+layers:
 
-## Follow the request through the layers
+1. Calls describe each HTTP request, including a prepared JSON body.
+2. CatalogApi sends those Calls and returns raw `httpx.Response` objects.
+3. AppRestApi groups the custom API beside the existing API groups.
+4. CatalogService maps domain arguments to query/body values and parses responses.
+5. AppClient exposes `.rest.catalog` and `.catalog`, sharing `self.http`.
 
-1. `TasksGetCall` describes the path, query and accepted response type.
-2. `TasksApi` exposes a named method returning the raw response.
-3. `AppRestApi` subclasses [`RestApi`][mlclient.api.RestApi], adding `tasks` beside the built-in
-   `eval`, `documents` and `transactions` - so `ml.rest.tasks` joins them.
-4. `TasksService` calls `rest.tasks`, checks the status and parses the body -
-   it builds on the API tier, just as the built-in `ml.eval` service builds on
-   `ml.rest.eval`.
-5. `AppClient` overrides `rest` to build `AppRestApi` and adds `tasks` as the
-   parsed service on top of it - both sharing the client's connection and
-   lifecycle.
+The Calls perform no I/O and are shared by sync and async clients:
 
 ```python
---8<-- "examples/custom_api.py"
+--8<-- "examples/custom_api.py:calls"
 ```
 
-Save this as `custom_api.py` in your application, then use it just like MLClient.
-The API layer speaks HTTP; the service layer returns Python:
+The API and service keep their responsibilities separate. Raw `post` and `put`
+receive an already serialized body; `create` and `update` prepare that body from
+the application's arguments:
+
+```python
+--8<-- "examples/custom_api.py:sync"
+```
+
+Save the [complete example](../examples/custom_api.py) as `custom_api.py`.
+Application code then uses the same domain operations as in the extension
+example, with a different configured connection:
 
 ```python
 from custom_api import AppClient
 
 with AppClient(port=8100) as ml:
-    response = ml.rest.tasks.list(timeout=5)  # raw httpx.Response
-    response.raise_for_status()
+    created = ml.catalog.create("A-1", "Coffee", 10)
+    updated = ml.catalog.update("A-1", "Coffee", 7, timeout=5)
+    product = ml.catalog.read("A-1")
 
-    print(ml.tasks.open_titles(timeout=5))    # parsed list of titles
+    response = ml.rest.catalog.get("A-1", timeout=5)
+    response.raise_for_status()
 ```
 
-`ml.rest.tasks.list()` returns an [`httpx.Response`](https://www.python-httpx.org/api/#response)
-with the status code, headers and body to handle
-yourself - the same contract as `ml.rest.eval` or `ml.rest.documents`.
-`ml.tasks.open_titles()` sits above it, doing the parsing and error handling for
-you. Reach for the service by default; drop to `ml.rest.tasks` when you need the
-raw response.
+Adding AppRestApi is useful when callers need a named raw API as well as the
+parsed service. It does not install `/v1/*` routes on the server. The built-in
+API groups only work if the selected App Server exposes those routes.
 
-Port 8100 must serve your application endpoint. Built-in REST services only work
-if that App Server also exposes their `/v1/*` routes. A custom route does not
-make an arbitrary HTTP server a MarkLogic REST App Server.
+The independent endpoint uses its App Server's content database. It does not
+implement REST API `database`/`txid` handling, so this CatalogService does not
+offer the resource service's scoping syntax. Such behavior would need an explicit
+server-side contract; adding those query parameters alone would not provide it.
+
+??? example "Async independent-endpoint client"
+
+    Reuse the Calls above. Sending and service methods become async; the complete
+    example includes this counterpart:
+
+    ```python
+    --8<-- "examples/custom_api.py:async"
+    ```
+
+    ```python
+    from custom_api import AsyncAppClient
+
+    async def add_product():
+        async with AsyncAppClient(port=8100) as ml:
+            await ml.catalog.create("A-2", "Tea", 5)
+            return await ml.catalog.read("A-2")
+    ```
+
+## Run the catalog on MarkLogic
+
+Both versions use the same [catalog library](../examples/catalog-server/catalog-lib.xqy).
+It stores JSON documents under `/catalog/`, validates inputs and locks each SKU
+before checking whether a create or update is allowed. Load this module into
+your modules database at `/catalog-example/catalog-lib.xqy`.
+
+??? example "Shared catalog implementation"
+
+    ```xquery
+    --8<-- "examples/catalog-server/catalog-lib.xqy"
+    ```
+
+### Deploy as a resource extension
+
+Install [catalog-extension.xqy](../examples/catalog-server/catalog-extension.xqy)
+as the `catalog` resource extension on your REST App Server. With the source
+file in your current directory and credentials in `ML_USER`/`ML_PASSWORD`:
+
+```sh
+curl --digest --user "$ML_USER:$ML_PASSWORD" \
+  -X PUT -H 'Content-Type: application/xquery' \
+  --data-binary @catalog-extension.xqy \
+  http://localhost:8000/v1/config/resources/catalog
+```
+
+The adapter exports GET, POST and PUT, with an explicit update transaction mode
+for POST. It delegates persistence to the shared library and returns its status
+and JSON body. See [MarkLogic's extension interface](https://docs.progress.com/bundle/marklogic-server-develop-rest-api-12/page/topics/extensions.html)
+for installation and transaction-mode details.
+
+??? example "Resource-extension adapter"
+
+    ```xquery
+    --8<-- "examples/catalog-server/catalog-extension.xqy"
+    ```
+
+### Deploy as an independent endpoint
+
+Load [catalog.xqy](../examples/catalog-server/catalog.xqy) into the modules
+database at `/catalog-example/catalog.xqy`. Create a separate HTTP App Server
+with these settings:
+
+| Setting | Example value |
+| --- | --- |
+| Port | `8100` |
+| Root | `/` |
+| Modules database | the database containing the catalog modules |
+| Content database | the database in which to store products |
+| Authentication | `digest` |
+
+The module is directly callable at
+`http://localhost:8100/catalog-example/catalog.xqy?sku=A-1` with GET, POST or PUT.
+It uses [`xdmp:get-request-method`](https://docs.marklogic.com/xdmp:get-request-method)
+and [`xdmp:get-request-body`](https://docs.marklogic.com/xdmp:get-request-body)
+to dispatch requests. It runs in an update transaction so create and update can
+write documents; GET only reads. Other methods return 405.
+
+??? example "Independent endpoint module"
+
+    ```xquery
+    --8<-- "examples/catalog-server/catalog.xqy"
+    ```
+
+For the friendly `/app/catalog` URL used by the Python client, also load
+[rewriter.xqy](../examples/catalog-server/rewriter.xqy) at
+`/catalog-example/rewriter.xqy` and set this App Server's **URL rewriter** to that
+path:
+
+```xquery
+--8<-- "examples/catalog-server/rewriter.xqy"
+```
+
+This is an internal rewrite: it preserves the original HTTP method, query
+arguments and body. It does not redirect the caller to another URL. This small
+rewriter only exposes the catalog route. Module and document permissions must
+allow the authenticated application user to execute the code and access its
+products. Configure it on the separate App Server; the REST App Server keeps
+its existing rewriter.
 
 ## Keep transport configuration in one place
 
-The extension wraps public `self.http`, so authentication, TLS, retry, timeout,
-connection limits and cleanup remain owned by the parent client. A per-request
-`timeout` is forwarded as an execution option, not a query parameter. Use a
-separate configured client when the application lives on another host or needs
-different credentials.
+Both client extensions share the parent client's HTTP transport, authentication,
+TLS, retries, limits and cleanup. Per-request `timeout` is forwarded to HTTP and
+never added to URL parameters: `UNSET` retains the configured timeout, `None`
+disables it. All examples use public library interfaces.
 
-`timeout=UNSET` keeps the client's configured timeout, while `timeout=None`
-disables it. To type the forwarding parameter, import
-[`UnsetType`][mlclient.http.UnsetType] together with `UNSET` from `mlclient.http`
-and annotate it as `timeout: httpx.Timeout | float | UnsetType | None = UNSET`.
-
-The async version shares the same Call, since a Call performs no I/O. Only the
-sending and service methods become async. Inside a coroutine:
-
-```python
-from custom_api import AsyncAppClient
-
-async def titles(password):
-    async with AsyncAppClient(port=8100, username="my-user", password=password) as ml:
-        return await ml.tasks.open_titles()
-```
-
-The two layers mirror MLClient itself: the API tier returns HTTP responses and
-the service tier returns parsed values. See [Services](services.md) for how the
-built-in services build on the API tiers. The example is exercised against
-mocked HTTP responses by the documentation-example tests, including timeout
-forwarding and server failures.
+The default retry policy may repeat PUT, while POST is not retried. The example's
+PUT replaces the product with the supplied values, so repeating it is safe;
+POST is create-only. Custom 400/404/409 responses raise `httpx.HTTPStatusError`;
+recognized MarkLogic errors retain the library's `MarkLogicError` handling.

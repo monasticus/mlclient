@@ -13,7 +13,6 @@ It exports 4 classes:
 
 from __future__ import annotations
 
-import json
 from typing import ClassVar
 from urllib.parse import quote
 
@@ -25,7 +24,7 @@ from mlclient.calls.base import ApiCall
 
 
 class _ResourceCall(ApiCall):
-    """Endpoint, parameters and body encoding shared by /v1/resources/{name}."""
+    """Endpoint and request validation shared by /v1/resources/{name}."""
 
     _API_VERSION: int = 1
 
@@ -44,7 +43,7 @@ class _ResourceCall(ApiCall):
         database: str | None,
         txid: str | None,
         data_format: str | None,
-        body: str | bytes | dict | list | None = None,
+        body: str | bytes | None = None,
         content_type: str | None = None,
     ) -> None:
         """Initialize the shared part of a /v1/resources/{name} call.
@@ -56,7 +55,7 @@ class _ResourceCall(ApiCall):
         method : str
             The HTTP method.
         params : dict | None
-            Extension parameters; see ``extension_params`` in the calls utilities.
+            Ready-to-send URL parameter names and values, including rs: prefixes.
         database : str | None
             The content database to perform the operation on.
         txid : str | None
@@ -64,7 +63,7 @@ class _ResourceCall(ApiCall):
         data_format : str | None
             The response format to ask the extension for: json, xml, html, text
             or csv, sent as the Accept header. None sends no Accept header.
-        body : str | bytes | dict | list | None
+        body : str | bytes | None
             The request body.
         content_type : str | None
             The type of the request body.
@@ -77,7 +76,7 @@ class _ResourceCall(ApiCall):
         """
         self._validate_name(name)
         call_utils.validate_supported(data_format, self._SUPPORTED_FORMATS, "formats")
-        body, content_type = self._encode_body(body, content_type)
+        body, content_type = self._validate_body(body, content_type)
         super().__init__(
             method=method,
             body=body,
@@ -88,7 +87,7 @@ class _ResourceCall(ApiCall):
         )
         self._name = name
         self._params = {
-            **call_utils.extension_params(params),
+            **(params or {}),
             **call_utils.query_params(
                 {self._DATABASE_PARAM: database, self._TXID_PARAM: txid},
                 None,
@@ -132,40 +131,33 @@ class _ResourceCall(ApiCall):
             raise exceptions.WrongParametersError(msg)
 
     @staticmethod
-    def _encode_body(
-        body: str | bytes | dict | list | None,
+    def _validate_body(
+        body: str | bytes | None,
         content_type: str | None,
     ) -> tuple[str | bytes | None, str | None]:
-        """Return the body as sent and its Content-Type header value.
+        """Validate a pre-encoded body and preserve it and its declared type.
 
         Parameters
         ----------
-        body : str | bytes | dict | list | None
-            A JSON dict or list, or a str or bytes body of any type.
+        body : str | bytes | None
+            The body to send unchanged.
         content_type : str | None
-            The type of the body; a JSON body defaults to application/json.
+            Explicit body media type.
 
         Returns
         -------
         tuple[str | bytes | None, str | None]
-            A dict or list is serialized to a JSON string; other bodies are
-            unchanged.
+            The original body and content type.
 
         Raises
         ------
         WrongParametersError
-            If a str or bytes body has no content type, or the body is of
-            another type.
+            If the body is not str/bytes, or a non-None body lacks a type.
         """
         if body is None:
             return None, content_type
-        if isinstance(body, (dict, list)):
-            return json.dumps(body), content_type or constants.HEADER_JSON
         if not isinstance(body, (str, bytes)):
-            msg = (
-                "The body must be a dict, list, str or bytes, "
-                f"got {type(body).__name__}"
-            )
+            msg = f"The body must be a str or bytes, got {type(body).__name__}"
             raise exceptions.WrongParametersError(msg)
         if not content_type:
             msg = "A str or bytes body requires a content_type!"
@@ -199,10 +191,9 @@ class ResourceGetCall(_ResourceCall):
             The name of a resource service extension installed in the REST API
             instance.
         params : dict | None
-            Service-specific parameters, sent with the ``rs:`` prefix (a name
-            already starting with ``rs:`` is sent unchanged). A list or tuple
-            value is repeated, booleans are sent as ``true`` / ``false`` and
-            other values as strings; None is omitted.
+            URL parameters exactly as supplied, with the ``rs:`` prefix already
+            present for extension arguments. No prefixing or value conversion
+            is performed by this layer.
         database : str | None
             Perform this operation on the named content database
             instead of the default content database associated with the REST API
@@ -247,7 +238,7 @@ class ResourcePostCall(_ResourceCall):
         self,
         name: str,
         params: dict | None = None,
-        body: str | bytes | dict | list | None = None,
+        body: str | bytes | None = None,
         content_type: str | None = None,
         database: str | None = None,
         txid: str | None = None,
@@ -261,18 +252,17 @@ class ResourcePostCall(_ResourceCall):
             The name of a resource service extension installed in the REST API
             instance.
         params : dict | None
-            Service-specific parameters, sent with the ``rs:`` prefix (a name
-            already starting with ``rs:`` is sent unchanged). A list or tuple
-            value is repeated, booleans are sent as ``true`` / ``false`` and
-            other values as strings; None is omitted.
-        body : str | bytes | dict | list | None
-            The request body. A dict or list is sent as JSON; a str or bytes
-            body requires a content_type. Without a body the extension still
-            runs.
+            URL parameters exactly as supplied, with the ``rs:`` prefix already
+            present for extension arguments. No prefixing or value conversion
+            is performed by this layer.
+        body : str | bytes | None
+            Pre-encoded request body, sent unchanged. A non-None body requires
+            an explicit content_type; use the service for JSON serialization.
+            Without a body the extension still runs.
         content_type : str | None
             The type of the request body. The accepted values are service
-            dependent. Defaults to application/json for a dict or list body;
-            ``multipart/mixed`` with a boundary sends several documents.
+            dependent. No type is inferred. ``multipart/mixed`` with a boundary
+            sends several documents.
         database : str | None
             Perform this operation on the named content database
             instead of the default content database associated with the REST API
@@ -319,7 +309,7 @@ class ResourcePutCall(_ResourceCall):
         self,
         name: str,
         params: dict | None = None,
-        body: str | bytes | dict | list | None = None,
+        body: str | bytes | None = None,
         content_type: str | None = None,
         database: str | None = None,
         txid: str | None = None,
@@ -333,17 +323,16 @@ class ResourcePutCall(_ResourceCall):
             The name of a resource service extension installed in the REST API
             instance.
         params : dict | None
-            Service-specific parameters, sent with the ``rs:`` prefix (a name
-            already starting with ``rs:`` is sent unchanged). A list or tuple
-            value is repeated, booleans are sent as ``true`` / ``false`` and
-            other values as strings; None is omitted.
-        body : str | bytes | dict | list | None
-            The request body. A dict or list is sent as JSON; a str or bytes
-            body requires a content_type.
+            URL parameters exactly as supplied, with the ``rs:`` prefix already
+            present for extension arguments. No prefixing or value conversion
+            is performed by this layer.
+        body : str | bytes | None
+            Pre-encoded request body, sent unchanged. A non-None body requires
+            an explicit content_type; use the service for JSON serialization.
         content_type : str | None
             The type of the request body. The accepted values are service
-            dependent. Defaults to application/json for a dict or list body;
-            ``multipart/mixed`` with a boundary sends several documents.
+            dependent. No type is inferred. ``multipart/mixed`` with a boundary
+            sends several documents.
         database : str | None
             Perform this operation on the named content database
             instead of the default content database associated with the REST API
@@ -402,10 +391,9 @@ class ResourceDeleteCall(_ResourceCall):
             The name of a resource service extension installed in the REST API
             instance.
         params : dict | None
-            Service-specific parameters, sent with the ``rs:`` prefix (a name
-            already starting with ``rs:`` is sent unchanged). A list or tuple
-            value is repeated, booleans are sent as ``true`` / ``false`` and
-            other values as strings; None is omitted.
+            URL parameters exactly as supplied, with the ``rs:`` prefix already
+            present for extension arguments. No prefixing or value conversion
+            is performed by this layer.
         database : str | None
             Perform this operation on the named content database
             instead of the default content database associated with the REST API

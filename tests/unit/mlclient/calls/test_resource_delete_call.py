@@ -37,19 +37,16 @@ def test_parameters(default_resource_delete_call):
     assert default_resource_delete_call.params == {}
 
 
-def test_extension_parameters_are_prefixed():
-    call = ResourceDeleteCall(
-        name="echo",
-        params={"a": "x", "rs:b": "y", "c": ["1", "2"], "flag": True, "n": 3},
-    )
-
-    assert call.params == {
-        "rs:a": "x",
-        "rs:b": "y",
-        "rs:c": ["1", "2"],
-        "rs:flag": "true",
-        "rs:n": "3",
+def test_extension_parameters_are_not_modified():
+    params = {
+        "a": ["x", "y"],
+        "rs:b": False,
+        "rs:n": 0,
+        "rs:empty": "",
+        "rs:omit": None,
     }
+    call = ResourceDeleteCall(name="echo", params=params)
+    assert call.params == params
 
 
 def test_headers(default_resource_delete_call):
@@ -72,7 +69,7 @@ def test_fully_parametrized_call():
     assert call.endpoint == "/v1/resources/echo"
     assert call.headers == {"Accept": "application/json"}
     assert call.params == {
-        "rs:a": "x",
+        "a": "x",
         "database": "Documents",
         "txid": "12345",
     }

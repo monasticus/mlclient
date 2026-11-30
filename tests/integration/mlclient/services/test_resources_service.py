@@ -137,15 +137,27 @@ class TestResourcesService:
         assert result == [{"k": 1}, "hi"]
 
     @pytest.mark.ml_access
-    def test_put_sends_a_str_body(self, ml_client: MLClient):
+    @pytest.mark.parametrize(
+        ("body", "media_type"),
+        [
+            ("<a/>", "application/xml"),
+            (b"<a/>", "application/xml"),
+            ('{"k": 1}', "application/json"),
+            (b'{"k": 1}', "application/json"),
+            ("hello", "text/plain"),
+            (b"\x00\xff", "application/octet-stream"),
+        ],
+    )
+    def test_put_infers_the_body_content_type(
+        self, ml_client: MLClient, body, media_type,
+    ):
         result = ml_client.resources.put(
             self.XQUERY_EXTENSION,
-            "<a/>",
-            content_type="application/xml",
+            body,
         )
 
         assert result["method"] == "put"
-        assert result["input-types"] == ["application/xml"]
+        assert result["input-types"] == [media_type]
 
     @pytest.mark.ml_access
     def test_delete_receives_params(self, ml_client: MLClient):
@@ -183,11 +195,20 @@ class TestResourcesService:
             f"/v1/resources/{self.XQUERY_EXTENSION}",
             params={"a": "x"},
         )
-        prefixed_resp = ml_client.rest.resources.get(
+        raw_api_resp = ml_client.rest.resources.get(
             self.XQUERY_EXTENSION,
             params={"a": "x"},
+        )
+        prefixed_resp = ml_client.rest.resources.get(
+            self.XQUERY_EXTENSION,
+            params={"rs:a": "x"},
         )
 
         assert resp.status_code == httpx.codes.BAD_REQUEST
         assert resp.json()["errorResponse"]["messageCode"] == "REST-UNSUPPORTEDPARAM"
+        assert raw_api_resp.status_code == httpx.codes.BAD_REQUEST
+        assert (
+            raw_api_resp.json()["errorResponse"]["messageCode"]
+            == "REST-UNSUPPORTEDPARAM"
+        )
         assert prefixed_resp.status_code == httpx.codes.OK

@@ -508,7 +508,7 @@ def test_get_resource():
     with MLClient() as ml:
         resp = ml.rest.resources.get(
             "mlclient-echo",
-            params={"a": ["x", "y"], "flag": True},
+            params={"rs:a": ["x", "y"], "rs:flag": "true"},
             data_format="json",
             database="Documents",
         )
@@ -551,8 +551,9 @@ def test_post_resource():
     with MLClient() as ml:
         resp = ml.rest.resources.post(
             "mlclient-echo",
-            params={"a": "x"},
-            body={"k": 1},
+            params={"rs:a": "x"},
+            body='{"k": 1}',
+            content_type="application/json",
             txid="12345",
         )
 
@@ -578,7 +579,7 @@ def test_put_resource():
     with MLClient() as ml:
         resp = ml.rest.resources.put(
             "mlclient-echo",
-            params={"a": "x"},
+            params={"rs:a": "x"},
             body="<a/>",
             content_type="application/xml",
         )
@@ -615,7 +616,26 @@ def test_delete_resource():
     ml_mocker.mock_delete()
 
     with MLClient() as ml:
-        resp = ml.rest.resources.delete("mlclient-echo", params={"a": "x"})
+        resp = ml.rest.resources.delete("mlclient-echo", params={"rs:a": "x"})
 
     assert resp.status_code == httpx.codes.OK
     assert resp.json()["method"] == "delete"
+
+
+@respx.mock
+def test_raw_resource_parameters_and_body_are_not_rewritten():
+    route = respx.post("http://localhost:8000/v1/resources/echo").mock(
+        return_value=httpx.Response(200, json={}),
+    )
+    body = ' {"k" : 1} \n'
+    with MLClient() as ml:
+        ml.rest.resources.post(
+            "echo",
+            params={"a": "x", "rs:a": "y"},
+            body=body,
+            content_type="application/custom+json",
+        )
+    request = route.calls.last.request
+    assert request.url.params.multi_items() == [("a", "x"), ("rs:a", "y")]
+    assert request.content == body.encode()
+    assert request.headers["Content-Type"] == "application/custom+json"

@@ -5,6 +5,8 @@ Calls resource service extensions (REST extensions) and parses their results.
 
 from __future__ import annotations
 
+import json
+import xml.etree.ElementTree as ElemTree
 from typing import TYPE_CHECKING, cast
 
 from mlclient import _constants as constants
@@ -27,7 +29,7 @@ _DOCUMENT_TYPE_CONTENT_TYPES = {
     DocumentType.JSON: constants.HEADER_JSON,
     DocumentType.XML: constants.HEADER_XML,
     DocumentType.TEXT: constants.HEADER_PLAIN_TEXT,
-    DocumentType.BINARY: "application/octet-stream",
+    DocumentType.BINARY: constants.HEADER_BINARY,
 }
 
 
@@ -100,7 +102,7 @@ class ResourcesService(ExecutionService):
         """
         response = self._rest.resources.get(
             name,
-            params=params,
+            params=_extension_params(params),
             data_format=data_format,
             **self._request_scope(database, txid),
             timeout=timeout,
@@ -127,7 +129,8 @@ class ResourcesService(ExecutionService):
             The name of the installed resource extension.
         body : dict | list | str | bytes | Document | list[Document] | None
             The extension's input. A dict or list is sent as JSON; str or bytes
-            need a content_type; a Document is sent with the content type of
+            are detected as JSON/XML, otherwise str is text and bytes binary;
+            a Document is sent with the content type of
             its URI extension or document type; a list of Documents is sent as
             ``multipart/mixed``, one part each. Without a body the extension
             still runs.
@@ -137,8 +140,8 @@ class ResourcesService(ExecutionService):
             so the extension receives a sequence. Booleans are sent as
             ``true`` / ``false``, other values as strings; None is omitted.
         content_type : str | None, default None
-            The type of a str or bytes body, or a replacement for
-            application/json for a dict or list body. Documents carry their own.
+            Override automatic body type detection. An explicit type avoids
+            parsing str/bytes for detection. Documents carry their own type.
         data_format : str | None, default None
             The response format to ask the extension for: json, xml, html, text
             or csv. The endpoint has no format parameter, so the value is sent
@@ -167,8 +170,7 @@ class ResourcesService(ExecutionService):
         ------
         WrongParametersError
             If the name is blank, the format is not supported, the body type is
-            not supported, a str or bytes body has no content_type, a
-            content_type accompanies Documents, or a Document is a
+            not supported, a content_type accompanies Documents, or a Document is a
             MetadataDocument without content.
         MarkLogicError
             If MarkLogic returns an error, including an extension that is not
@@ -183,7 +185,7 @@ class ResourcesService(ExecutionService):
         body, content_type = _encode_body(body, content_type)
         response = self._rest.resources.post(
             name,
-            params=params,
+            params=_extension_params(params),
             body=body,
             content_type=content_type,
             data_format=data_format,
@@ -212,7 +214,8 @@ class ResourcesService(ExecutionService):
             The name of the installed resource extension.
         body : dict | list | str | bytes | Document | list[Document] | None
             The extension's input. A dict or list is sent as JSON; str or bytes
-            need a content_type; a Document is sent with the content type of
+            are detected as JSON/XML, otherwise str is text and bytes binary;
+            a Document is sent with the content type of
             its URI extension or document type; a list of Documents is sent as
             ``multipart/mixed``, one part each.
         params : dict | None, default None
@@ -221,8 +224,8 @@ class ResourcesService(ExecutionService):
             so the extension receives a sequence. Booleans are sent as
             ``true`` / ``false``, other values as strings; None is omitted.
         content_type : str | None, default None
-            The type of a str or bytes body, or a replacement for
-            application/json for a dict or list body. Documents carry their own.
+            Override automatic body type detection. An explicit type avoids
+            parsing str/bytes for detection. Documents carry their own type.
         data_format : str | None, default None
             The response format to ask the extension for: json, xml, html, text
             or csv. The endpoint has no format parameter, so the value is sent
@@ -251,8 +254,7 @@ class ResourcesService(ExecutionService):
         ------
         WrongParametersError
             If the name is blank, the format is not supported, the body type is
-            not supported, a str or bytes body has no content_type, a
-            content_type accompanies Documents, or a Document is a
+            not supported, a content_type accompanies Documents, or a Document is a
             MetadataDocument without content.
         MarkLogicError
             If MarkLogic returns an error, including an extension that is not
@@ -267,7 +269,7 @@ class ResourcesService(ExecutionService):
         body, content_type = _encode_body(body, content_type)
         response = self._rest.resources.put(
             name,
-            params=params,
+            params=_extension_params(params),
             body=body,
             content_type=content_type,
             data_format=data_format,
@@ -337,7 +339,7 @@ class ResourcesService(ExecutionService):
         """
         response = self._rest.resources.delete(
             name,
-            params=params,
+            params=_extension_params(params),
             data_format=data_format,
             **self._request_scope(database, txid),
             timeout=timeout,
@@ -414,7 +416,7 @@ class AsyncResourcesService(ExecutionService):
         """
         response = await self._rest.resources.get(
             name,
-            params=params,
+            params=_extension_params(params),
             data_format=data_format,
             **self._request_scope(database, txid),
             timeout=timeout,
@@ -441,7 +443,8 @@ class AsyncResourcesService(ExecutionService):
             The name of the installed resource extension.
         body : dict | list | str | bytes | Document | list[Document] | None
             The extension's input. A dict or list is sent as JSON; str or bytes
-            need a content_type; a Document is sent with the content type of
+            are detected as JSON/XML, otherwise str is text and bytes binary;
+            a Document is sent with the content type of
             its URI extension or document type; a list of Documents is sent as
             ``multipart/mixed``, one part each. Without a body the extension
             still runs.
@@ -451,8 +454,8 @@ class AsyncResourcesService(ExecutionService):
             so the extension receives a sequence. Booleans are sent as
             ``true`` / ``false``, other values as strings; None is omitted.
         content_type : str | None, default None
-            The type of a str or bytes body, or a replacement for
-            application/json for a dict or list body. Documents carry their own.
+            Override automatic body type detection. An explicit type avoids
+            parsing str/bytes for detection. Documents carry their own type.
         data_format : str | None, default None
             The response format to ask the extension for: json, xml, html, text
             or csv. The endpoint has no format parameter, so the value is sent
@@ -481,8 +484,7 @@ class AsyncResourcesService(ExecutionService):
         ------
         WrongParametersError
             If the name is blank, the format is not supported, the body type is
-            not supported, a str or bytes body has no content_type, a
-            content_type accompanies Documents, or a Document is a
+            not supported, a content_type accompanies Documents, or a Document is a
             MetadataDocument without content.
         MarkLogicError
             If MarkLogic returns an error, including an extension that is not
@@ -497,7 +499,7 @@ class AsyncResourcesService(ExecutionService):
         body, content_type = _encode_body(body, content_type)
         response = await self._rest.resources.post(
             name,
-            params=params,
+            params=_extension_params(params),
             body=body,
             content_type=content_type,
             data_format=data_format,
@@ -526,7 +528,8 @@ class AsyncResourcesService(ExecutionService):
             The name of the installed resource extension.
         body : dict | list | str | bytes | Document | list[Document] | None
             The extension's input. A dict or list is sent as JSON; str or bytes
-            need a content_type; a Document is sent with the content type of
+            are detected as JSON/XML, otherwise str is text and bytes binary;
+            a Document is sent with the content type of
             its URI extension or document type; a list of Documents is sent as
             ``multipart/mixed``, one part each.
         params : dict | None, default None
@@ -535,8 +538,8 @@ class AsyncResourcesService(ExecutionService):
             so the extension receives a sequence. Booleans are sent as
             ``true`` / ``false``, other values as strings; None is omitted.
         content_type : str | None, default None
-            The type of a str or bytes body, or a replacement for
-            application/json for a dict or list body. Documents carry their own.
+            Override automatic body type detection. An explicit type avoids
+            parsing str/bytes for detection. Documents carry their own type.
         data_format : str | None, default None
             The response format to ask the extension for: json, xml, html, text
             or csv. The endpoint has no format parameter, so the value is sent
@@ -565,8 +568,7 @@ class AsyncResourcesService(ExecutionService):
         ------
         WrongParametersError
             If the name is blank, the format is not supported, the body type is
-            not supported, a str or bytes body has no content_type, a
-            content_type accompanies Documents, or a Document is a
+            not supported, a content_type accompanies Documents, or a Document is a
             MetadataDocument without content.
         MarkLogicError
             If MarkLogic returns an error, including an extension that is not
@@ -581,7 +583,7 @@ class AsyncResourcesService(ExecutionService):
         body, content_type = _encode_body(body, content_type)
         response = await self._rest.resources.put(
             name,
-            params=params,
+            params=_extension_params(params),
             body=body,
             content_type=content_type,
             data_format=data_format,
@@ -651,7 +653,7 @@ class AsyncResourcesService(ExecutionService):
         """
         response = await self._rest.resources.delete(
             name,
-            params=params,
+            params=_extension_params(params),
             data_format=data_format,
             **self._request_scope(database, txid),
             timeout=timeout,
@@ -662,7 +664,7 @@ class AsyncResourcesService(ExecutionService):
 def _encode_body(
     body: ResourceBody,
     content_type: str | None,
-) -> tuple[dict | list | str | bytes | None, str | None]:
+) -> tuple[str | bytes | None, str | None]:
     """Encode Documents as a request body; leave other bodies to the endpoint.
 
     Parameters
@@ -674,19 +676,33 @@ def _encode_body(
 
     Returns
     -------
-    tuple[dict | list | str | bytes | None, str | None]
+    tuple[str | bytes | None, str | None]
         A Document becomes its content bytes and content type; a nonempty list
-        of Documents a ``multipart/mixed`` body with its boundary. Other bodies
-        and the content type are returned unchanged.
+        of Documents a ``multipart/mixed`` body with its boundary. Dictionaries
+        and lists are serialized as JSON. Strings/bytes remain unchanged; their
+        type is inferred only when content_type is None.
 
     Raises
     ------
     WrongParametersError
-        If a content type accompanies Documents, or a Document has no content.
+        If a content type accompanies Documents, the body type is unsupported,
+        or a Document has no content.
     """
     documents = _documents(body)
     if documents is None:
-        return cast("dict | list | str | bytes | None", body), content_type
+        if body is None:
+            return None, content_type
+        if isinstance(body, (dict, list)):
+            return json.dumps(body), content_type or constants.HEADER_JSON
+        if not isinstance(body, (str, bytes)):
+            msg = (
+                "The body must be a dict, list, str or bytes, "
+                f"got {type(body).__name__}"
+            )
+            raise exceptions.WrongParametersError(msg)
+        return body, content_type if content_type is not None else _body_content_type(
+            body,
+        )
     if content_type is not None:
         msg = "A Document body carries its own content type; omit content_type!"
         raise exceptions.WrongParametersError(msg)
@@ -768,3 +784,138 @@ def _document_content_type(document: Document) -> str:
         mimetype
         or _DOCUMENT_TYPE_CONTENT_TYPES[cast("DocumentType", document.doc_type)]
     )
+
+
+def _extension_params(params: dict | None) -> dict:
+    """Return resource extension parameters as URL parameters with the ``rs:`` prefix.
+
+    Parameters
+    ----------
+    params : dict | None
+        Parameter names, with or without the ``rs:`` prefix, mapped to values.
+        A list or tuple is sent as repeated values, so the extension receives
+        a sequence. None is omitted, also inside a list.
+
+    Returns
+    -------
+    dict
+        Prefixed names mapped to the string values MarkLogic receives:
+        booleans as ``true`` / ``false``, other values through ``str``.
+
+    Raises
+    ------
+    WrongParametersError
+        If a name is given both with and without the ``rs:`` prefix, or a value
+        is a dict, a set or a nested list.
+    """
+    prefixed_params = {}
+    for name, value in (params or {}).items():
+        if value is None:
+            continue
+        prefixed_name = _with_extension_prefix(name)
+        if prefixed_name in prefixed_params:
+            msg = f"The parameter {prefixed_name} is given twice!"
+            raise exceptions.WrongParametersError(msg)
+        prefixed_params[prefixed_name] = _extension_param_value(value)
+    return prefixed_params
+
+
+def _with_extension_prefix(name: str) -> str:
+    """Return a parameter name with the ``rs:`` prefix, adding it when missing.
+
+    Parameters
+    ----------
+    name : str
+        A resource extension parameter name.
+
+    Returns
+    -------
+    str
+        The prefixed name.
+    """
+    return name if name.startswith("rs:") else f"rs:{name}"
+
+
+def _extension_param_value(value: object) -> str | list[str]:
+    """Serialize one resource extension parameter value.
+
+    Parameters
+    ----------
+    value : object
+        A single value, or a list or tuple of single values.
+
+    Returns
+    -------
+    str | list[str]
+        The serialized value; a list or tuple becomes a list without None items.
+
+    Raises
+    ------
+    WrongParametersError
+        If the value, or an item of a list or tuple, is a dict, a set, a list
+        or a tuple.
+    """
+    if isinstance(value, (list, tuple)):
+        return [_extension_param_item(item) for item in value if item is not None]
+    return _extension_param_item(value)
+
+
+def _extension_param_item(value: object) -> str:
+    """Serialize a single resource extension parameter value.
+
+    Parameters
+    ----------
+    value : object
+        A str, number, boolean or other value with a meaningful ``str``.
+
+    Returns
+    -------
+    str
+        Booleans as ``true`` / ``false``, other values through ``str``.
+
+    Raises
+    ------
+    WrongParametersError
+        If the value is a dict, a set, a list or a tuple: MarkLogic receives
+        each parameter value as one string.
+    """
+    if isinstance(value, (dict, set, frozenset, list, tuple)):
+        msg = (
+            "A resource extension parameter value must be a single value "
+            f"or a list of single values, got {type(value).__name__}"
+        )
+        raise exceptions.WrongParametersError(msg)
+    if isinstance(value, bool):
+        return "true" if value else "false"
+    return str(value)
+
+
+def _body_content_type(body: str | bytes) -> str:
+    """Infer JSON/XML locally, then fall back to text or binary.
+
+    Parameters
+    ----------
+    body : str | bytes
+        The unmodified request body.
+
+    Returns
+    -------
+    str
+        A detected JSON/XML media type, otherwise text/plain for strings or
+        application/octet-stream for bytes. An explicit type bypasses detection.
+    """
+    try:
+        json.loads(body)
+    except (ValueError, RecursionError):
+        pass
+    else:
+        return constants.HEADER_JSON
+    try:
+        ElemTree.fromstring(body)
+    except (ElemTree.ParseError, ValueError):
+        return (
+            constants.HEADER_PLAIN_TEXT
+            if isinstance(body, str)
+            else constants.HEADER_BINARY
+        )
+    return constants.HEADER_XML

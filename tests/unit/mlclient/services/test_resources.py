@@ -243,12 +243,26 @@ def test_post_sends_bytes_with_their_content_type(ml):
     assert _sent(route).content == b"\x00\x01"
 
 
-@pytest.mark.parametrize("body", ["<a/>", b"\x00\x01"])
-def test_post_str_or_bytes_without_content_type_is_rejected(ml, body):
-    with pytest.raises(WrongParametersError) as err:
-        ml.resources.post(NAME, body)
-
-    assert str(err.value) == "A str or bytes body requires a content_type!"
+@pytest.mark.parametrize(
+    ("body", "media_type"),
+    [
+        ("<a/>", "application/xml"),
+        (b"<a/>", "application/xml"),
+        ('{"k":1}', "application/json"),
+        (b'{"k":1}', "application/json"),
+        ("hello", "text/plain"),
+        (b"\x00\xff", "application/octet-stream"),
+        ("", "text/plain"),
+        (b"", "application/octet-stream"),
+    ],
+)
+@respx.mock
+def test_body_type_is_inferred_without_changing_content(ml, body, media_type):
+    route = respx.post(URL).mock(return_value=httpx.Response(200, json={}))
+    ml.resources.post(NAME, body)
+    sent = route.calls.last.request
+    assert sent.headers["Content-Type"] == media_type
+    assert sent.content == (body.encode() if isinstance(body, str) else body)
 
 
 def test_post_unsupported_body_is_rejected(ml):
@@ -627,3 +641,34 @@ def _mock_json_response(method: str, body: bytes, **request) -> respx.Route:
 
 def _sent(route: respx.Route) -> httpx.Request:
     return route.calls.last.request
+
+
+@pytest.mark.parametrize(
+    ("value", "type_name"),
+    [({"k": 1}, "dict"), ({1}, "set"), ([["x"]], "list"), ([("x",)], "tuple")],
+)
+def test_service_rejects_nested_extension_parameter_values(ml, value, type_name):
+    with pytest.raises(WrongParametersError) as error:
+        ml.resources.get(NAME, {"a": value})
+    assert str(error.value) == (
+        "A resource extension parameter value must be a single value "
+        f"or a list of single values, got {type_name}"
+    )
+
+
+def test_service_rejects_duplicate_prefixed_parameters(ml):
+    with pytest.raises(WrongParametersError) as error:
+        ml.resources.get(NAME, {"a": 1, "rs:a": 2})
+    assert str(error.value) == "The parameter rs:a is given twice!"
+
+
+@respx.mock
+def test_service_omits_none_and_serializes_tuple_parameters(ml):
+    route = respx.get(URL).mock(return_value=httpx.Response(200, json={}))
+    ml.resources.get(NAME, {"a": None, "b": ("x", None, False, 0, "")})
+    assert route.calls.last.request.url.params.multi_items() == [
+        ("rs:b", "x"),
+        ("rs:b", "false"),
+        ("rs:b", "0"),
+        ("rs:b", ""),
+    ]

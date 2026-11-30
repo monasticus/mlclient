@@ -25,6 +25,7 @@ HEADER_ZIP = "application/zip"
 HEADER_HTML = "text/html"
 HEADER_PLAIN_TEXT = "text/plain"
 HEADER_CSV = "text/csv"
+HEADER_BINARY = "application/octet-stream"
 
 HEADER_PRIMITIVE_STRING = "string"
 HEADER_PRIMITIVE_INTEGER = "integer"

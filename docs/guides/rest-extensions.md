@@ -31,7 +31,7 @@ Calling requires the `rest-reader` privilege, and `rest-writer` for `post`,
 ## Pass parameters
 
 Pass the extension's parameters as a dict, by the names the extension reads.
-MarkLogic expects them with the `rs:` prefix, which mlclient adds; a name that
+MarkLogic expects them with the `rs:` prefix, which the service adds; a name that
 already starts with `rs:`, for example copied from a URL, is sent unchanged.
 
 | Python value | Sent as | The extension receives |
@@ -61,7 +61,7 @@ third:
 | Body | Sent as |
 | --- | --- |
 | `dict` or `list` | JSON (`application/json`, or the given `content_type`) |
-| `str` or `bytes` | as is, with the required `content_type` |
+| `str` or `bytes` | unchanged; JSON/XML is detected locally, otherwise `str` is text/plain and `bytes` application/octet-stream |
 | a [`Document`][mlclient.models.Document] | its content, with the content type of its URI extension, or of its document type when the URI is missing |
 | a list of `Document`s | `multipart/mixed`, one part per document |
 | `None` (default) | no body; the extension still runs |
@@ -74,7 +74,7 @@ A list holds either `Document`s or JSON values, not both.
 
 >>> with MLClient() as ml:
 ...     ml.resources.post("orders", {"sku": "A-1", "quantity": 2}, {"notify": True})
-...     ml.resources.put("catalog", "<item id='A-1'/>", content_type="application/xml")
+...     ml.resources.put("catalog", "<item id='A-1'/>")
 ...     ml.resources.post(
 ...         "import",
 ...         [JSONDocument({"sku": "A-1"}), XMLDocument("<item id='A-2'/>")],
@@ -82,6 +82,11 @@ A list holds either `Document`s or JSON values, not both.
 ```
 
 The extension receives each part of a multipart body as one input document.
+
+`content_type` overrides automatic detection. Detection parses the local body;
+it adds no HTTP request, but its CPU cost grows with the body size. Pass an
+explicit type for large payloads or ambiguous text to skip detection. Documents
+already carry a type and do not need this detection.
 
 ## Ask for a format
 
@@ -126,7 +131,7 @@ A failure MarkLogic describes raises
 [`MarkLogicError`][mlclient.exceptions.MarkLogicError] with its message, for
 example for an extension that is not installed (`RESTAPI-INVALIDREQ`) or a
 method it does not implement. Invalid input that mlclient can see before
-sending, such as a `str` body without `content_type`, raises
+sending, such as a nested extension parameter value, raises
 [`WrongParametersError`][mlclient.exceptions.WrongParametersError] and sends
 no request.
 
@@ -154,19 +159,69 @@ credentials. Call `xdmp:get-current-user()` from inside the extension to check.
 
 ## Raw responses
 
-[`ml.rest.resources`][mlclient.api.ResourcesApi] sends the same requests and
-returns the raw [`httpx.Response`](https://www.python-httpx.org/api/#response).
-It takes the same `data_format`, adds the `rs:` prefix in the same way and
-accepts `dict`, `list`, `str` and `bytes` bodies:
+[`ml.rest.resources`][mlclient.api.ResourcesApi] returns a raw
+[`httpx.Response`](https://www.python-httpx.org/api/#response). Its parameters
+are already prepared for HTTP: include `rs:` in extension parameter names, and
+serialize the body yourself. Calls and raw APIs do not prefix parameters, infer
+Content-Type or encode JSON. A non-None input body requires an explicit type.
+`data_format` still selects the Accept header.
 
 ```python
 with MLClient() as ml:
-    response = ml.rest.resources.get(
-        "sales-report",
-        params={"year": 2026},
-        data_format="xml",
+    response = ml.rest.resources.post(
+        "orders",
+        params={"rs:notify": "true"},
+        body='{"sku": "A-1"}',
+        content_type="application/json",
     )
 ```
 
-See [ResourcesService][mlclient.services.ResourcesService] for the full
-signatures.
+## Build an application-specific client
+
+Reuse the same API/service split as [custom endpoints](../advanced/custom-api.md).
+The generic resource Calls and APIs already cover `/v1/resources/{name}`, so a
+new Call is usually unnecessary. A small application API can accept a
+[`ResourcesApi`][mlclient.api.ResourcesApi], bind the extension name and expose
+named operations returning raw responses. A domain service can parse those
+responses, or wrap the existing ResourcesService when its parsing and body
+conveniences are sufficient.
+
+For example, suppose an installed `catalog` extension accepts a `sku` parameter
+and returns a JSON object with an integer `stock` field. This is an application
+contract, not an extension installed by mlclient:
+
+```python
+from functools import cached_property
+
+from mlclient import MLClient
+from mlclient.services import ResourcesService
+
+
+class CatalogService:
+    def __init__(self, resources: ResourcesService):
+        self.resources = resources
+
+    def stock(self, sku: str) -> int:
+        result = self.resources.get("catalog", {"sku": sku})
+        if not isinstance(result, dict):
+            raise TypeError("The catalog extension must return a JSON object")
+        return int(result["stock"])
+
+
+class AppClient(MLClient):
+    @cached_property
+    def catalog(self) -> CatalogService:
+        return CatalogService(self.resources)
+
+
+with AppClient() as ml:
+    available = ml.catalog.stock("A-1")
+```
+
+Injecting `ml.resources(database="catalog")` instead reuses its scope. Neither
+wrapper opens its own connection or closes the supplied service; the client
+owns its lifecycle. For a raw application API on `ml.rest.catalog`, add a
+property to your RestApi subclass that wraps `self.resources`, following the
+custom-endpoint guide. The async pattern uses AsyncResourcesApi or
+AsyncResourcesService and awaits the operation. No global registration or
+resource-specific plugin framework is required.

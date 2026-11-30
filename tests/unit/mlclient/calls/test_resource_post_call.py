@@ -32,7 +32,7 @@ def test_validation_unsupported_body_type():
     with pytest.raises(exceptions.WrongParametersError) as err:
         ResourcePostCall(name="echo", body=42)
 
-    expected_msg = "The body must be a dict, list, str or bytes, got int"
+    expected_msg = "The body must be a str or bytes, got int"
     assert str(err.value) == expected_msg
 
 
@@ -48,10 +48,16 @@ def test_parameters(default_resource_post_call):
     assert default_resource_post_call.params == {}
 
 
-def test_extension_parameters_are_prefixed():
-    call = ResourcePostCall(name="echo", params={"a": ["x", "y"], "rs:b": False})
-
-    assert call.params == {"rs:a": ["x", "y"], "rs:b": "false"}
+def test_extension_parameters_are_not_modified():
+    params = {
+        "a": ["x", "y"],
+        "rs:b": False,
+        "rs:n": 0,
+        "rs:empty": "",
+        "rs:omit": None,
+    }
+    call = ResourcePostCall(name="echo", params=params)
+    assert call.params == params
 
 
 def test_headers(default_resource_post_call):
@@ -63,28 +69,25 @@ def test_body(default_resource_post_call):
 
 
 def test_dict_body():
-    call = ResourcePostCall(name="echo", body={"k": 1})
-
-    assert call.headers == {"Content-Type": "application/json"}
-    assert call.body == '{"k": 1}'
+    with pytest.raises(exceptions.WrongParametersError) as error:
+        ResourcePostCall(name="echo", body={"k": 1}, content_type="application/json")
+    assert str(error.value) == "The body must be a str or bytes, got dict"
 
 
 def test_list_body():
-    call = ResourcePostCall(name="echo", body=[{"k": 1}, 2])
-
-    assert call.headers == {"Content-Type": "application/json"}
-    assert call.body == '[{"k": 1}, 2]'
+    with pytest.raises(exceptions.WrongParametersError) as error:
+        ResourcePostCall(
+            name="echo",
+            body=[{"k": 1}, 2],
+            content_type="application/json",
+        )
+    assert str(error.value) == "The body must be a str or bytes, got list"
 
 
 def test_dict_body_with_explicit_content_type():
-    call = ResourcePostCall(
-        name="echo",
-        body={"k": 1},
-        content_type="application/vnd.example+json",
-    )
-
-    assert call.headers == {"Content-Type": "application/vnd.example+json"}
-    assert call.body == '{"k": 1}'
+    with pytest.raises(exceptions.WrongParametersError) as error:
+        ResourcePostCall(name="echo", body={"k": 1}, content_type="application/json")
+    assert str(error.value) == "The body must be a str or bytes, got dict"
 
 
 def test_str_body():
@@ -122,7 +125,7 @@ def test_fully_parametrized_call():
         "Content-Type": "text/plain",
     }
     assert call.params == {
-        "rs:a": "x",
+        "a": "x",
         "database": "Documents",
         "txid": "12345",
     }

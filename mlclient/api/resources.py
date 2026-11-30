@@ -59,10 +59,9 @@ class ResourcesApi:
             The name of a resource service extension installed in the REST API
             instance.
         params : dict | None
-            Service-specific parameters, sent with the ``rs:`` prefix (a name
-            already starting with ``rs:`` is sent unchanged). A list or tuple
-            value is repeated, booleans are sent as ``true`` / ``false`` and
-            other values as strings; None is omitted.
+            URL parameters exactly as supplied, with the ``rs:`` prefix already
+            present for extension arguments. No prefixing or value conversion
+            is performed by this layer.
         data_format : str | None
             The response format to ask the extension for: json, xml, html, text
             or csv. The endpoint has no format parameter, so the value is sent
@@ -111,7 +110,7 @@ class ResourcesApi:
         name: str,
         *,
         params: dict | None = None,
-        body: str | bytes | dict | list | None = None,
+        body: str | bytes | None = None,
         content_type: str | None = None,
         data_format: str | None = None,
         database: str | None = None,
@@ -128,17 +127,16 @@ class ResourcesApi:
             The name of a resource service extension installed in the REST API
             instance.
         params : dict | None
-            Service-specific parameters, sent with the ``rs:`` prefix (a name
-            already starting with ``rs:`` is sent unchanged). A list or tuple
-            value is repeated, booleans are sent as ``true`` / ``false`` and
-            other values as strings; None is omitted.
-        body : str | bytes | dict | list | None
-            The request body. A dict or list is sent as JSON; a str or bytes
-            body requires a content_type.
+            URL parameters exactly as supplied, with the ``rs:`` prefix already
+            present for extension arguments. No prefixing or value conversion
+            is performed by this layer.
+        body : str | bytes | None
+            Pre-encoded request body, sent unchanged. A non-None body requires
+            an explicit content_type; use the service for JSON serialization.
         content_type : str | None
             The type of the request body. The accepted values are service
-            dependent. Defaults to application/json for a dict or list body;
-            ``multipart/mixed`` with a boundary sends several documents.
+            dependent. No type is inferred. ``multipart/mixed`` with a boundary
+            sends several documents.
         data_format : str | None
             The response format to ask the extension for: json, xml, html, text
             or csv. The endpoint has no format parameter, so the value is sent
@@ -168,8 +166,7 @@ class ResourcesApi:
         ------
         WrongParametersError
             If the name is blank, the format is not supported, the body is not
-            a dict, list, str or bytes, or a str or bytes body has no
-            content_type.
+            a str or bytes, or a body has no content_type.
         httpx.TimeoutException
             If an HTTP connect, read, write or pool timeout expires on the last
             attempt the retry policy allows. The default policy does not retry
@@ -191,7 +188,7 @@ class ResourcesApi:
         name: str,
         *,
         params: dict | None = None,
-        body: str | bytes | dict | list | None = None,
+        body: str | bytes | None = None,
         content_type: str | None = None,
         data_format: str | None = None,
         database: str | None = None,
@@ -208,17 +205,16 @@ class ResourcesApi:
             The name of a resource service extension installed in the REST API
             instance.
         params : dict | None
-            Service-specific parameters, sent with the ``rs:`` prefix (a name
-            already starting with ``rs:`` is sent unchanged). A list or tuple
-            value is repeated, booleans are sent as ``true`` / ``false`` and
-            other values as strings; None is omitted.
-        body : str | bytes | dict | list | None
-            The request body. A dict or list is sent as JSON; a str or bytes
-            body requires a content_type.
+            URL parameters exactly as supplied, with the ``rs:`` prefix already
+            present for extension arguments. No prefixing or value conversion
+            is performed by this layer.
+        body : str | bytes | None
+            Pre-encoded request body, sent unchanged. A non-None body requires
+            an explicit content_type; use the service for JSON serialization.
         content_type : str | None
             The type of the request body. The accepted values are service
-            dependent. Defaults to application/json for a dict or list body;
-            ``multipart/mixed`` with a boundary sends several documents.
+            dependent. No type is inferred. ``multipart/mixed`` with a boundary
+            sends several documents.
         data_format : str | None
             The response format to ask the extension for: json, xml, html, text
             or csv. The endpoint has no format parameter, so the value is sent
@@ -248,8 +244,7 @@ class ResourcesApi:
         ------
         WrongParametersError
             If the name is blank, the format is not supported, the body is not
-            a dict, list, str or bytes, or a str or bytes body has no
-            content_type.
+            a str or bytes, or a body has no content_type.
         httpx.TimeoutException
             If an HTTP connect, read, write or pool timeout expires on the last
             attempt the retry policy allows. The default policy does not retry
@@ -286,10 +281,9 @@ class ResourcesApi:
             The name of a resource service extension installed in the REST API
             instance.
         params : dict | None
-            Service-specific parameters, sent with the ``rs:`` prefix (a name
-            already starting with ``rs:`` is sent unchanged). A list or tuple
-            value is repeated, booleans are sent as ``true`` / ``false`` and
-            other values as strings; None is omitted.
+            URL parameters exactly as supplied, with the ``rs:`` prefix already
+            present for extension arguments. No prefixing or value conversion
+            is performed by this layer.
         data_format : str | None
             The response format to ask the extension for: json, xml, html, text
             or csv. The endpoint has no format parameter, so the value is sent
@@ -373,10 +367,9 @@ class AsyncResourcesApi:
             The name of a resource service extension installed in the REST API
             instance.
         params : dict | None
-            Service-specific parameters, sent with the ``rs:`` prefix (a name
-            already starting with ``rs:`` is sent unchanged). A list or tuple
-            value is repeated, booleans are sent as ``true`` / ``false`` and
-            other values as strings; None is omitted.
+            URL parameters exactly as supplied, with the ``rs:`` prefix already
+            present for extension arguments. No prefixing or value conversion
+            is performed by this layer.
         data_format : str | None
             The response format to ask the extension for: json, xml, html, text
             or csv. The endpoint has no format parameter, so the value is sent
@@ -425,7 +418,7 @@ class AsyncResourcesApi:
         name: str,
         *,
         params: dict | None = None,
-        body: str | bytes | dict | list | None = None,
+        body: str | bytes | None = None,
         content_type: str | None = None,
         data_format: str | None = None,
         database: str | None = None,
@@ -442,17 +435,16 @@ class AsyncResourcesApi:
             The name of a resource service extension installed in the REST API
             instance.
         params : dict | None
-            Service-specific parameters, sent with the ``rs:`` prefix (a name
-            already starting with ``rs:`` is sent unchanged). A list or tuple
-            value is repeated, booleans are sent as ``true`` / ``false`` and
-            other values as strings; None is omitted.
-        body : str | bytes | dict | list | None
-            The request body. A dict or list is sent as JSON; a str or bytes
-            body requires a content_type.
+            URL parameters exactly as supplied, with the ``rs:`` prefix already
+            present for extension arguments. No prefixing or value conversion
+            is performed by this layer.
+        body : str | bytes | None
+            Pre-encoded request body, sent unchanged. A non-None body requires
+            an explicit content_type; use the service for JSON serialization.
         content_type : str | None
             The type of the request body. The accepted values are service
-            dependent. Defaults to application/json for a dict or list body;
-            ``multipart/mixed`` with a boundary sends several documents.
+            dependent. No type is inferred. ``multipart/mixed`` with a boundary
+            sends several documents.
         data_format : str | None
             The response format to ask the extension for: json, xml, html, text
             or csv. The endpoint has no format parameter, so the value is sent
@@ -482,8 +474,7 @@ class AsyncResourcesApi:
         ------
         WrongParametersError
             If the name is blank, the format is not supported, the body is not
-            a dict, list, str or bytes, or a str or bytes body has no
-            content_type.
+            a str or bytes, or a body has no content_type.
         httpx.TimeoutException
             If an HTTP connect, read, write or pool timeout expires on the last
             attempt the retry policy allows. The default policy does not retry
@@ -505,7 +496,7 @@ class AsyncResourcesApi:
         name: str,
         *,
         params: dict | None = None,
-        body: str | bytes | dict | list | None = None,
+        body: str | bytes | None = None,
         content_type: str | None = None,
         data_format: str | None = None,
         database: str | None = None,
@@ -522,17 +513,16 @@ class AsyncResourcesApi:
             The name of a resource service extension installed in the REST API
             instance.
         params : dict | None
-            Service-specific parameters, sent with the ``rs:`` prefix (a name
-            already starting with ``rs:`` is sent unchanged). A list or tuple
-            value is repeated, booleans are sent as ``true`` / ``false`` and
-            other values as strings; None is omitted.
-        body : str | bytes | dict | list | None
-            The request body. A dict or list is sent as JSON; a str or bytes
-            body requires a content_type.
+            URL parameters exactly as supplied, with the ``rs:`` prefix already
+            present for extension arguments. No prefixing or value conversion
+            is performed by this layer.
+        body : str | bytes | None
+            Pre-encoded request body, sent unchanged. A non-None body requires
+            an explicit content_type; use the service for JSON serialization.
         content_type : str | None
             The type of the request body. The accepted values are service
-            dependent. Defaults to application/json for a dict or list body;
-            ``multipart/mixed`` with a boundary sends several documents.
+            dependent. No type is inferred. ``multipart/mixed`` with a boundary
+            sends several documents.
         data_format : str | None
             The response format to ask the extension for: json, xml, html, text
             or csv. The endpoint has no format parameter, so the value is sent
@@ -562,8 +552,7 @@ class AsyncResourcesApi:
         ------
         WrongParametersError
             If the name is blank, the format is not supported, the body is not
-            a dict, list, str or bytes, or a str or bytes body has no
-            content_type.
+            a str or bytes, or a body has no content_type.
         httpx.TimeoutException
             If an HTTP connect, read, write or pool timeout expires on the last
             attempt the retry policy allows. The default policy does not retry
@@ -600,10 +589,9 @@ class AsyncResourcesApi:
             The name of a resource service extension installed in the REST API
             instance.
         params : dict | None
-            Service-specific parameters, sent with the ``rs:`` prefix (a name
-            already starting with ``rs:`` is sent unchanged). A list or tuple
-            value is repeated, booleans are sent as ``true`` / ``false`` and
-            other values as strings; None is omitted.
+            URL parameters exactly as supplied, with the ``rs:`` prefix already
+            present for extension arguments. No prefixing or value conversion
+            is performed by this layer.
         data_format : str | None
             The response format to ask the extension for: json, xml, html, text
             or csv. The endpoint has no format parameter, so the value is sent

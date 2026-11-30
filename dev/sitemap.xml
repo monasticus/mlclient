@@ -181,6 +181,10 @@
          <lastmod>2026-11-30</lastmod>
     </url>
     <url>
+         <loc>https://monasticus.github.io/mlclient/dev/guides/rest-extensions/</loc>
+         <lastmod>2026-11-30</lastmod>
+    </url>
+    <url>
          <loc>https://monasticus.github.io/mlclient/dev/guides/search/</loc>
          <lastmod>2026-11-30</lastmod>
     </url>
@@ -265,6 +269,10 @@
          <lastmod>2026-11-30</lastmod>
     </url>
     <url>
+         <loc>https://monasticus.github.io/mlclient/dev/reference/mlclient/api/AsyncResourcesApi/</loc>
+         <lastmod>2026-11-30</lastmod>
+    </url>
+    <url>
          <loc>https://monasticus.github.io/mlclient/dev/reference/mlclient/api/AsyncRestApi/</loc>
          <lastmod>2026-11-30</lastmod>
     </url>
@@ -330,6 +338,10 @@
     </url>
     <url>
          <loc>https://monasticus.github.io/mlclient/dev/reference/mlclient/api/RequestsApi/</loc>
+         <lastmod>2026-11-30</lastmod>
+    </url>
+    <url>
+         <loc>https://monasticus.github.io/mlclient/dev/reference/mlclient/api/ResourcesApi/</loc>
          <lastmod>2026-11-30</lastmod>
     </url>
     <url>
@@ -546,6 +558,22 @@
     </url>
     <url>
          <loc>https://monasticus.github.io/mlclient/dev/reference/mlclient/calls/RequestsGetCall/</loc>
+         <lastmod>2026-11-30</lastmod>
+    </url>
+    <url>
+         <loc>https://monasticus.github.io/mlclient/dev/reference/mlclient/calls/ResourceDeleteCall/</loc>
+         <lastmod>2026-11-30</lastmod>
+    </url>
+    <url>
+         <loc>https://monasticus.github.io/mlclient/dev/reference/mlclient/calls/ResourceGetCall/</loc>
+         <lastmod>2026-11-30</lastmod>
+    </url>
+    <url>
+         <loc>https://monasticus.github.io/mlclient/dev/reference/mlclient/calls/ResourcePostCall/</loc>
+         <lastmod>2026-11-30</lastmod>
+    </url>
+    <url>
+         <loc>https://monasticus.github.io/mlclient/dev/reference/mlclient/calls/ResourcePutCall/</loc>
          <lastmod>2026-11-30</lastmod>
     </url>
     <url>
@@ -1557,6 +1585,10 @@
          <lastmod>2026-11-30</lastmod>
     </url>
     <url>
+         <loc>https://monasticus.github.io/mlclient/dev/reference/mlclient/services/AsyncResourcesService/</loc>
+         <lastmod>2026-11-30</lastmod>
+    </url>
+    <url>
          <loc>https://monasticus.github.io/mlclient/dev/reference/mlclient/services/AsyncSearchService/</loc>
          <lastmod>2026-11-30</lastmod>
     </url>
@@ -1578,6 +1610,10 @@
     </url>
     <url>
          <loc>https://monasticus.github.io/mlclient/dev/reference/mlclient/services/InvokeService/</loc>
+         <lastmod>2026-11-30</lastmod>
+    </url>
+    <url>
+         <loc>https://monasticus.github.io/mlclient/dev/reference/mlclient/services/ResourcesService/</loc>
          <lastmod>2026-11-30</lastmod>
     </url>
     <url>

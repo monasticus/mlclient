@@ -342,6 +342,8 @@
       
         
       
+        
+      
     
     
     
@@ -481,6 +483,34 @@
     
   
     Invoke modules
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../guides/rest-extensions/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    REST extensions
   
 
     
@@ -10501,6 +10531,10 @@
       
         
       
+        
+      
+        
+      
     
     
     
@@ -10864,6 +10898,34 @@
     
   
     AsyncRequestsApi
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../reference/mlclient/api/AsyncResourcesApi/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    AsyncResourcesApi
   
 
     
@@ -11360,6 +11422,34 @@
   
   
     <li class="md-nav__item">
+      <a href="../reference/mlclient/api/ResourcesApi/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    ResourcesApi
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
       <a href="../reference/mlclient/api/RestApi/" class="md-nav__link">
         
   
@@ -11565,6 +11655,14 @@
   
     
     
+      
+        
+      
+        
+      
+        
+      
+        
       
         
       
@@ -12903,6 +13001,118 @@
   
   
     <li class="md-nav__item">
+      <a href="../reference/mlclient/calls/ResourceDeleteCall/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    ResourceDeleteCall
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../reference/mlclient/calls/ResourceGetCall/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    ResourceGetCall
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../reference/mlclient/calls/ResourcePostCall/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    ResourcePostCall
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../reference/mlclient/calls/ResourcePutCall/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    ResourcePutCall
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
       <a href="../reference/mlclient/calls/RoleDeleteCall/" class="md-nav__link">
         
   
@@ -13785,6 +13995,10 @@
       
         
       
+        
+      
+        
+      
     
     
     
@@ -13924,6 +14138,34 @@
     
   
     AsyncInvokeService
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../reference/mlclient/services/AsyncResourcesService/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    AsyncResourcesService
   
 
     
@@ -14092,6 +14334,34 @@
     
   
     InvokeService
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../reference/mlclient/services/ResourcesService/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    ResourcesService
   
 
     
@@ -16452,8 +16722,9 @@ the current document. The lock makes concurrent misses share one refresh.</p>
 <h2 id="extend-mlclient-with-custom-apis">Extend MLClient with custom APIs<a class="headerlink" href="#extend-mlclient-with-custom-apis" title="Permanent link">&para;</a></h2>
 <p>If scripts repeatedly compose the same raw HTTP calls, give the operation a
 name. The <a href="../advanced/custom-api/">custom API guide</a> builds
-<code>ml.rest.tasks.list()</code> for the raw response and <code>ml.tasks.open_titles()</code> for
-parsed Python on a shared connection, with sync and async versions. This keeps
+a catalog service with <code>create</code>, <code>update</code> and <code>read</code> operations, backed either
+by a REST resource extension or by an independent HTTP endpoint. The latter
+also exposes <code>ml.rest.catalog</code> for raw responses, with sync and async versions. This keeps
 transport details out of application scripts while retaining access to the raw
 response when needed.</p>
 

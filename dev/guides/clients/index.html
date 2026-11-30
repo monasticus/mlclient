@@ -344,6 +344,8 @@
       
         
       
+        
+      
     
     
     
@@ -629,6 +631,34 @@
     
   
     Invoke modules
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../rest-extensions/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    REST extensions
   
 
     
@@ -10536,6 +10566,10 @@
       
         
       
+        
+      
+        
+      
     
     
     
@@ -10899,6 +10933,34 @@
     
   
     AsyncRequestsApi
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../reference/mlclient/api/AsyncResourcesApi/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    AsyncResourcesApi
   
 
     
@@ -11395,6 +11457,34 @@
   
   
     <li class="md-nav__item">
+      <a href="../../reference/mlclient/api/ResourcesApi/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    ResourcesApi
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
       <a href="../../reference/mlclient/api/RestApi/" class="md-nav__link">
         
   
@@ -11600,6 +11690,14 @@
   
     
     
+      
+        
+      
+        
+      
+        
+      
+        
       
         
       
@@ -12938,6 +13036,118 @@
   
   
     <li class="md-nav__item">
+      <a href="../../reference/mlclient/calls/ResourceDeleteCall/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    ResourceDeleteCall
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../reference/mlclient/calls/ResourceGetCall/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    ResourceGetCall
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../reference/mlclient/calls/ResourcePostCall/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    ResourcePostCall
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../reference/mlclient/calls/ResourcePutCall/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    ResourcePutCall
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
       <a href="../../reference/mlclient/calls/RoleDeleteCall/" class="md-nav__link">
         
   
@@ -13820,6 +14030,10 @@
       
         
       
+        
+      
+        
+      
     
     
     
@@ -13959,6 +14173,34 @@
     
   
     AsyncInvokeService
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../reference/mlclient/services/AsyncResourcesService/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    AsyncResourcesService
   
 
     
@@ -14127,6 +14369,34 @@
     
   
     InvokeService
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../reference/mlclient/services/ResourcesService/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    ResourcesService
   
 
     
@@ -16199,7 +16469,7 @@ each axis.</p>
 </thead>
 <tbody>
 <tr>
-<td><code>ml.documents</code>, <code>ml.eval</code>, <code>ml.invoke</code></td>
+<td><code>ml.documents</code>, <code>ml.eval</code>, <code>ml.invoke</code>, <code>ml.resources</code></td>
 <td>Parsed values and models</td>
 <td>REST (main)</td>
 <td>You want Python values without handling HTTP yourself</td>
@@ -16255,7 +16525,7 @@ one. See <a href="../transactions/">Transactions</a>.</p>
 <p>The client works at three levels of abstraction. Use the highest one that fits
 the task; you can mix them in one application.</p>
 <ul>
-<li><strong>Services</strong> (<code>ml.documents</code>, <code>ml.eval</code>, <code>ml.invoke</code>, <code>ml.search</code>) parse the response into
+<li><strong>Services</strong> (<code>ml.documents</code>, <code>ml.eval</code>, <code>ml.invoke</code>, <code>ml.resources</code>, <code>ml.search</code>) parse the response into
   Python values and document models.</li>
 <li><strong>Wrappers</strong> (<code>ml.rest</code>, <code>ml.manage</code>, <code>ml.admin</code>) build the request for a named
   endpoint and return the raw <a href="https://www.python-httpx.org/api/#response"><code>httpx.Response</code></a>.</li>

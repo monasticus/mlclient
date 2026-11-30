@@ -14,19 +14,12 @@ from mlclient.models import (
     XMLDocument,
 )
 from mlclient.multipart import decode_multipart_mixed
+from tests.utils import resources as resources_utils
 from tests.utils.ml_mockers import MLRespXMocker
 
 NAME = "mlclient-echo"
 URL = f"http://localhost:8000/v1/resources/{NAME}"
 JSON_CONTENT_TYPE = "application/json; charset=UTF-8"
-NOT_INSTALLED_ERROR = (
-    b'{"errorResponse":{"statusCode":500, "status":"Internal Server Error", '
-    b'"messageCode":"INTERNAL ERROR", "message":"RESTAPI-INVALIDREQ: '
-    b"(err:FOER0000) Invalid request:  reason: Extension mlclient-echo or a "
-    b"dependency does not exist: XDMP-MODNOTFOUND: (err:XQST0059) Module "
-    b"/marklogic.rest.resource/mlclient-echo/assets/resource.xqy not found . "
-    b'See the MarkLogic server error log for further detail."}}'
-)
 
 
 class CustomMetadataDocument(MetadataDocument):
@@ -44,7 +37,7 @@ def ml() -> MLClient:
 
 @respx.mock
 def test_get_sends_params_with_the_rs_prefix(ml):
-    ml_mocker = MLRespXMocker(use_router=False)
+    ml_mocker = MLRespXMocker(use_router=False, strict_params=True)
     ml_mocker.with_url(URL)
     ml_mocker.with_request_param("rs:a", "x")
     ml_mocker.with_response_code(200)
@@ -59,68 +52,61 @@ def test_get_sends_params_with_the_rs_prefix(ml):
 
 @respx.mock
 def test_get_keeps_params_already_prefixed(ml):
-    ml_mocker = MLRespXMocker(use_router=False)
+    ml_mocker = MLRespXMocker(use_router=False, strict_params=True)
     ml_mocker.with_url(URL)
+    ml_mocker.with_request_param("rs:a", "x")
     ml_mocker.with_response_code(200)
     ml_mocker.with_response_header("Content-Type", JSON_CONTENT_TYPE)
     ml_mocker.with_response_body(b'{"method":"get", "params":{"a":"x"}}')
-    route = ml_mocker.mock_get()
+    ml_mocker.mock_get()
 
     ml.resources.get(NAME, {"rs:a": "x"})
-
-    assert route.calls.last.request.url.params.multi_items() == [("rs:a", "x")]
 
 
 @respx.mock
 def test_get_repeats_list_params(ml):
-    ml_mocker = MLRespXMocker(use_router=False)
+    ml_mocker = MLRespXMocker(use_router=False, strict_params=True)
     ml_mocker.with_url(URL)
+    ml_mocker.with_request_param("rs:a", "x")
+    ml_mocker.with_request_param("rs:a", "y")
     ml_mocker.with_response_code(200)
     ml_mocker.with_response_header("Content-Type", JSON_CONTENT_TYPE)
     ml_mocker.with_response_body(b'{"method":"get", "params":{"a":["x", "y"]}}')
-    route = ml_mocker.mock_get()
+    ml_mocker.mock_get()
 
     result = ml.resources.get(NAME, {"a": ["x", "y"]})
 
-    assert route.calls.last.request.url.params.multi_items() == [
-        ("rs:a", "x"),
-        ("rs:a", "y"),
-    ]
     assert result == {"method": "get", "params": {"a": ["x", "y"]}}
 
 
 @respx.mock
 def test_get_serializes_booleans_and_numbers(ml):
-    ml_mocker = MLRespXMocker(use_router=False)
+    ml_mocker = MLRespXMocker(use_router=False, strict_params=True)
     ml_mocker.with_url(URL)
+    ml_mocker.with_request_param("rs:flag", "true")
+    ml_mocker.with_request_param("rs:off", "false")
+    ml_mocker.with_request_param("rs:n", "3")
     ml_mocker.with_response_code(200)
     ml_mocker.with_response_header("Content-Type", JSON_CONTENT_TYPE)
     ml_mocker.with_response_body(
         b'{"method":"get", "params":{"n":"3", "flag":"true", "off":"false"}}',
     )
-    route = ml_mocker.mock_get()
+    ml_mocker.mock_get()
 
     ml.resources.get(NAME, {"flag": True, "off": False, "n": 3})
-
-    assert route.calls.last.request.url.params.multi_items() == [
-        ("rs:flag", "true"),
-        ("rs:off", "false"),
-        ("rs:n", "3"),
-    ]
 
 
 @respx.mock
 def test_get_without_params(ml):
-    ml_mocker = MLRespXMocker(use_router=False)
+    ml_mocker = MLRespXMocker(use_router=False, strict_params=True)
     ml_mocker.with_url(URL)
     ml_mocker.with_response_code(200)
     ml_mocker.with_response_header("Content-Type", JSON_CONTENT_TYPE)
     ml_mocker.with_response_body(b'{"method":"get", "params":{}}')
-    route = ml_mocker.mock_get()
+    ml_mocker.mock_get()
 
     result = ml.resources.get(NAME)
 
-    assert route.calls.last.request.url.params.multi_items() == []
     assert result == {"method": "get", "params": {}}
 
 
@@ -685,7 +671,11 @@ def test_marklogic_error_is_raised(ml):
     ml_mocker.with_url(URL)
     ml_mocker.with_response_code(500)
     ml_mocker.with_response_header("Content-Type", JSON_CONTENT_TYPE)
-    ml_mocker.with_response_body(NOT_INSTALLED_ERROR)
+    ml_mocker.with_response_body(
+        resources_utils.read_test_resource_bytes(
+            __file__, "resource-not-installed-error.json",
+        ),
+    )
     ml_mocker.mock_get()
 
     with pytest.raises(MarkLogicError) as err:
@@ -739,16 +729,14 @@ def test_service_rejects_duplicate_prefixed_parameters(ml):
 
 @respx.mock
 def test_service_omits_none_and_serializes_tuple_parameters(ml):
-    ml_mocker = MLRespXMocker(use_router=False)
+    ml_mocker = MLRespXMocker(use_router=False, strict_params=True)
     ml_mocker.with_url(URL)
+    ml_mocker.with_request_param("rs:b", "x")
+    ml_mocker.with_request_param("rs:b", "false")
+    ml_mocker.with_request_param("rs:b", "0")
+    ml_mocker.with_request_param("rs:b", "")
     ml_mocker.with_response_code(200)
     ml_mocker.with_response_header("Content-Type", JSON_CONTENT_TYPE)
     ml_mocker.with_response_body(b"{}")
-    route = ml_mocker.mock_get()
+    ml_mocker.mock_get()
     ml.resources.get(NAME, {"a": None, "b": ("x", None, False, 0, "")})
-    assert route.calls.last.request.url.params.multi_items() == [
-        ("rs:b", "x"),
-        ("rs:b", "false"),
-        ("rs:b", "0"),
-        ("rs:b", ""),
-    ]

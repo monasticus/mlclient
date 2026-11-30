@@ -414,7 +414,7 @@ def test_put_sends_documents_as_multipart(ml):
 def test_format_is_sent_as_the_accept_header(ml, method):
     route = _mock_json_response(method, b'{"method":"%s"}' % method.encode())
 
-    getattr(ml.resources, method)(NAME, data_format="xml")
+    getattr(ml.resources, method)(NAME, accept="xml")
 
     assert _sent(route).headers["Accept"] == "application/xml"
 
@@ -429,18 +429,25 @@ def test_get_parses_a_csv_result(ml):
     ml_mocker.with_response_body(b"a,b\n1,2")
     ml_mocker.mock_get()
 
-    assert ml.resources.get(NAME, data_format="csv") == "a,b\n1,2"
+    assert ml.resources.get(NAME, accept="csv") == "a,b\n1,2"
 
 
 @respx.mock
-def test_unsupported_format_is_rejected_before_any_request(ml):
-    router = respx.route(url__startswith=URL)
-
-    with pytest.raises(WrongParametersError) as err:
-        ml.resources.get(NAME, data_format="yaml")
-
-    assert str(err.value) == "The supported formats are: json, xml, html, text, csv"
-    assert router.calls.call_count == 0
+@pytest.mark.parametrize("method", ["get", "post", "put", "delete"])
+@pytest.mark.parametrize(
+    ("accept", "expected"),
+    [
+        ("JSON", "application/json"),
+        ("html", "text/html"),
+        ("text", "text/plain"),
+        ("application/vnd.catalog+json", "application/vnd.catalog+json"),
+        ("text/csv;q=0.9, */*;q=0.1", "text/csv;q=0.9, */*;q=0.1"),
+    ],
+)
+def test_accept_supports_short_names_and_full_headers(ml, method, accept, expected):
+    route = _mock_json_response(method, b'{"ok":true}')
+    getattr(ml.resources, method)(NAME, accept=accept)
+    assert _sent(route).headers["Accept"] == expected
 
 
 # --- database and transaction scope ---

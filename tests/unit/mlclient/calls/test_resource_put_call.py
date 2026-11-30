@@ -116,7 +116,7 @@ def test_fully_parametrized_call():
         content_type="text/plain",
         database="Documents",
         txid="12345",
-        data_format="json",
+        accept="application/json",
     )
     assert call.method == "PUT"
     assert call.endpoint == "/v1/resources/echo"

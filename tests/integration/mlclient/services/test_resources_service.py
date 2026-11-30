@@ -69,7 +69,7 @@ class TestResourcesService:
 
     @pytest.mark.ml_access
     def test_get_asks_for_the_requested_format(self, ml_client: MLClient):
-        result = ml_client.resources.get(self.XQUERY_EXTENSION, data_format="csv")
+        result = ml_client.resources.get(self.XQUERY_EXTENSION, accept="csv")
 
         assert result["accept-types"] == ["text/csv"]
 
@@ -149,7 +149,10 @@ class TestResourcesService:
         ],
     )
     def test_put_infers_the_body_content_type(
-        self, ml_client: MLClient, body, media_type,
+        self,
+        ml_client: MLClient,
+        body,
+        media_type,
     ):
         result = ml_client.resources.put(
             self.XQUERY_EXTENSION,

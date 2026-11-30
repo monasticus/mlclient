@@ -548,7 +548,7 @@ async def test_get_resource():
         resp = await ml.rest.resources.get(
             "mlclient-echo",
             params={"rs:a": ["x", "y"], "rs:flag": "true"},
-            data_format="json",
+            accept="application/json",
             database="Documents",
         )
 

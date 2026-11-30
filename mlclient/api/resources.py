@@ -44,7 +44,7 @@ class ResourcesApi:
         name: str,
         *,
         params: dict | None = None,
-        data_format: str | None = None,
+        accept: str | None = None,
         database: str | None = None,
         txid: str | None = None,
         timeout: httpx.Timeout | float | UnsetType | None = UNSET,
@@ -62,12 +62,8 @@ class ResourcesApi:
             URL parameters exactly as supplied, with the ``rs:`` prefix already
             present for extension arguments. No prefixing or value conversion
             is performed by this layer.
-        data_format : str | None
-            The response format to ask the extension for: json, xml, html, text
-            or csv. The endpoint has no format parameter, so the value is sent
-            only as the Accept header. The extension reads it from its context
-            (``accept-types``) and may still return another type. None sends no
-            Accept header.
+        accept : str | None
+            The literal Accept header, sent unchanged. None sends no header.
         database : str | None
             Perform this operation on the named content database
             instead of the default content database associated with the REST API
@@ -90,7 +86,7 @@ class ResourcesApi:
         Raises
         ------
         WrongParametersError
-            If the name is blank or the format is not supported.
+            If the name is blank.
         httpx.TimeoutException
             If an HTTP connect, read, write or pool timeout expires on the last
             attempt the retry policy allows. The default policy does not retry
@@ -101,7 +97,7 @@ class ResourcesApi:
             params=params,
             database=database,
             txid=txid,
-            data_format=data_format,
+            accept=accept,
         )
         return self._api.call(call, timeout=timeout)
 
@@ -112,7 +108,7 @@ class ResourcesApi:
         params: dict | None = None,
         body: str | bytes | None = None,
         content_type: str | None = None,
-        data_format: str | None = None,
+        accept: str | None = None,
         database: str | None = None,
         txid: str | None = None,
         timeout: httpx.Timeout | float | UnsetType | None = UNSET,
@@ -137,12 +133,8 @@ class ResourcesApi:
             The type of the request body. The accepted values are service
             dependent. No type is inferred. ``multipart/mixed`` with a boundary
             sends several documents.
-        data_format : str | None
-            The response format to ask the extension for: json, xml, html, text
-            or csv. The endpoint has no format parameter, so the value is sent
-            only as the Accept header. The extension reads it from its context
-            (``accept-types``) and may still return another type. None sends no
-            Accept header.
+        accept : str | None
+            The literal Accept header, sent unchanged. None sends no header.
         database : str | None
             Perform this operation on the named content database
             instead of the default content database associated with the REST API
@@ -165,7 +157,7 @@ class ResourcesApi:
         Raises
         ------
         WrongParametersError
-            If the name is blank, the format is not supported, the body is not
+            If the name is blank, the body is not
             a str or bytes, or a body has no content_type.
         httpx.TimeoutException
             If an HTTP connect, read, write or pool timeout expires on the last
@@ -179,7 +171,7 @@ class ResourcesApi:
             content_type=content_type,
             database=database,
             txid=txid,
-            data_format=data_format,
+            accept=accept,
         )
         return self._api.call(call, timeout=timeout)
 
@@ -190,7 +182,7 @@ class ResourcesApi:
         params: dict | None = None,
         body: str | bytes | None = None,
         content_type: str | None = None,
-        data_format: str | None = None,
+        accept: str | None = None,
         database: str | None = None,
         txid: str | None = None,
         timeout: httpx.Timeout | float | UnsetType | None = UNSET,
@@ -215,12 +207,8 @@ class ResourcesApi:
             The type of the request body. The accepted values are service
             dependent. No type is inferred. ``multipart/mixed`` with a boundary
             sends several documents.
-        data_format : str | None
-            The response format to ask the extension for: json, xml, html, text
-            or csv. The endpoint has no format parameter, so the value is sent
-            only as the Accept header. The extension reads it from its context
-            (``accept-types``) and may still return another type. None sends no
-            Accept header.
+        accept : str | None
+            The literal Accept header, sent unchanged. None sends no header.
         database : str | None
             Perform this operation on the named content database
             instead of the default content database associated with the REST API
@@ -243,7 +231,7 @@ class ResourcesApi:
         Raises
         ------
         WrongParametersError
-            If the name is blank, the format is not supported, the body is not
+            If the name is blank, the body is not
             a str or bytes, or a body has no content_type.
         httpx.TimeoutException
             If an HTTP connect, read, write or pool timeout expires on the last
@@ -257,7 +245,7 @@ class ResourcesApi:
             content_type=content_type,
             database=database,
             txid=txid,
-            data_format=data_format,
+            accept=accept,
         )
         return self._api.call(call, timeout=timeout)
 
@@ -266,7 +254,7 @@ class ResourcesApi:
         name: str,
         *,
         params: dict | None = None,
-        data_format: str | None = None,
+        accept: str | None = None,
         database: str | None = None,
         txid: str | None = None,
         timeout: httpx.Timeout | float | UnsetType | None = UNSET,
@@ -284,12 +272,8 @@ class ResourcesApi:
             URL parameters exactly as supplied, with the ``rs:`` prefix already
             present for extension arguments. No prefixing or value conversion
             is performed by this layer.
-        data_format : str | None
-            The response format to ask the extension for: json, xml, html, text
-            or csv. The endpoint has no format parameter, so the value is sent
-            only as the Accept header. The extension reads it from its context
-            (``accept-types``) and may still return another type. None sends no
-            Accept header.
+        accept : str | None
+            The literal Accept header, sent unchanged. None sends no header.
         database : str | None
             Perform this operation on the named content database
             instead of the default content database associated with the REST API
@@ -312,7 +296,7 @@ class ResourcesApi:
         Raises
         ------
         WrongParametersError
-            If the name is blank or the format is not supported.
+            If the name is blank.
         httpx.TimeoutException
             If an HTTP connect, read, write or pool timeout expires on the last
             attempt the retry policy allows. The default policy does not retry
@@ -323,7 +307,7 @@ class ResourcesApi:
             params=params,
             database=database,
             txid=txid,
-            data_format=data_format,
+            accept=accept,
         )
         return self._api.call(call, timeout=timeout)
 
@@ -352,7 +336,7 @@ class AsyncResourcesApi:
         name: str,
         *,
         params: dict | None = None,
-        data_format: str | None = None,
+        accept: str | None = None,
         database: str | None = None,
         txid: str | None = None,
         timeout: httpx.Timeout | float | UnsetType | None = UNSET,
@@ -370,12 +354,8 @@ class AsyncResourcesApi:
             URL parameters exactly as supplied, with the ``rs:`` prefix already
             present for extension arguments. No prefixing or value conversion
             is performed by this layer.
-        data_format : str | None
-            The response format to ask the extension for: json, xml, html, text
-            or csv. The endpoint has no format parameter, so the value is sent
-            only as the Accept header. The extension reads it from its context
-            (``accept-types``) and may still return another type. None sends no
-            Accept header.
+        accept : str | None
+            The literal Accept header, sent unchanged. None sends no header.
         database : str | None
             Perform this operation on the named content database
             instead of the default content database associated with the REST API
@@ -398,7 +378,7 @@ class AsyncResourcesApi:
         Raises
         ------
         WrongParametersError
-            If the name is blank or the format is not supported.
+            If the name is blank.
         httpx.TimeoutException
             If an HTTP connect, read, write or pool timeout expires on the last
             attempt the retry policy allows. The default policy does not retry
@@ -409,7 +389,7 @@ class AsyncResourcesApi:
             params=params,
             database=database,
             txid=txid,
-            data_format=data_format,
+            accept=accept,
         )
         return await self._api.call(call, timeout=timeout)
 
@@ -420,7 +400,7 @@ class AsyncResourcesApi:
         params: dict | None = None,
         body: str | bytes | None = None,
         content_type: str | None = None,
-        data_format: str | None = None,
+        accept: str | None = None,
         database: str | None = None,
         txid: str | None = None,
         timeout: httpx.Timeout | float | UnsetType | None = UNSET,
@@ -445,12 +425,8 @@ class AsyncResourcesApi:
             The type of the request body. The accepted values are service
             dependent. No type is inferred. ``multipart/mixed`` with a boundary
             sends several documents.
-        data_format : str | None
-            The response format to ask the extension for: json, xml, html, text
-            or csv. The endpoint has no format parameter, so the value is sent
-            only as the Accept header. The extension reads it from its context
-            (``accept-types``) and may still return another type. None sends no
-            Accept header.
+        accept : str | None
+            The literal Accept header, sent unchanged. None sends no header.
         database : str | None
             Perform this operation on the named content database
             instead of the default content database associated with the REST API
@@ -473,7 +449,7 @@ class AsyncResourcesApi:
         Raises
         ------
         WrongParametersError
-            If the name is blank, the format is not supported, the body is not
+            If the name is blank, the body is not
             a str or bytes, or a body has no content_type.
         httpx.TimeoutException
             If an HTTP connect, read, write or pool timeout expires on the last
@@ -487,7 +463,7 @@ class AsyncResourcesApi:
             content_type=content_type,
             database=database,
             txid=txid,
-            data_format=data_format,
+            accept=accept,
         )
         return await self._api.call(call, timeout=timeout)
 
@@ -498,7 +474,7 @@ class AsyncResourcesApi:
         params: dict | None = None,
         body: str | bytes | None = None,
         content_type: str | None = None,
-        data_format: str | None = None,
+        accept: str | None = None,
         database: str | None = None,
         txid: str | None = None,
         timeout: httpx.Timeout | float | UnsetType | None = UNSET,
@@ -523,12 +499,8 @@ class AsyncResourcesApi:
             The type of the request body. The accepted values are service
             dependent. No type is inferred. ``multipart/mixed`` with a boundary
             sends several documents.
-        data_format : str | None
-            The response format to ask the extension for: json, xml, html, text
-            or csv. The endpoint has no format parameter, so the value is sent
-            only as the Accept header. The extension reads it from its context
-            (``accept-types``) and may still return another type. None sends no
-            Accept header.
+        accept : str | None
+            The literal Accept header, sent unchanged. None sends no header.
         database : str | None
             Perform this operation on the named content database
             instead of the default content database associated with the REST API
@@ -551,7 +523,7 @@ class AsyncResourcesApi:
         Raises
         ------
         WrongParametersError
-            If the name is blank, the format is not supported, the body is not
+            If the name is blank, the body is not
             a str or bytes, or a body has no content_type.
         httpx.TimeoutException
             If an HTTP connect, read, write or pool timeout expires on the last
@@ -565,7 +537,7 @@ class AsyncResourcesApi:
             content_type=content_type,
             database=database,
             txid=txid,
-            data_format=data_format,
+            accept=accept,
         )
         return await self._api.call(call, timeout=timeout)
 
@@ -574,7 +546,7 @@ class AsyncResourcesApi:
         name: str,
         *,
         params: dict | None = None,
-        data_format: str | None = None,
+        accept: str | None = None,
         database: str | None = None,
         txid: str | None = None,
         timeout: httpx.Timeout | float | UnsetType | None = UNSET,
@@ -592,12 +564,8 @@ class AsyncResourcesApi:
             URL parameters exactly as supplied, with the ``rs:`` prefix already
             present for extension arguments. No prefixing or value conversion
             is performed by this layer.
-        data_format : str | None
-            The response format to ask the extension for: json, xml, html, text
-            or csv. The endpoint has no format parameter, so the value is sent
-            only as the Accept header. The extension reads it from its context
-            (``accept-types``) and may still return another type. None sends no
-            Accept header.
+        accept : str | None
+            The literal Accept header, sent unchanged. None sends no header.
         database : str | None
             Perform this operation on the named content database
             instead of the default content database associated with the REST API
@@ -620,7 +588,7 @@ class AsyncResourcesApi:
         Raises
         ------
         WrongParametersError
-            If the name is blank or the format is not supported.
+            If the name is blank.
         httpx.TimeoutException
             If an HTTP connect, read, write or pool timeout expires on the last
             attempt the retry policy allows. The default policy does not retry
@@ -631,6 +599,6 @@ class AsyncResourcesApi:
             params=params,
             database=database,
             txid=txid,
-            data_format=data_format,
+            accept=accept,
         )
         return await self._api.call(call, timeout=timeout)

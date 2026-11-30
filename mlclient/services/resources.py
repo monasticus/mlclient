@@ -10,6 +10,7 @@ import xml.etree.ElementTree as ElemTree
 from typing import TYPE_CHECKING, cast
 
 from mlclient import _constants as constants
+from mlclient import _utils as utils
 from mlclient import exceptions
 from mlclient._options import UNSET, UnsetType
 from mlclient.models.documents import Document, MetadataDocument
@@ -46,7 +47,7 @@ class ResourcesService(ExecutionService):
         name: str,
         params: dict | None = None,
         *,
-        data_format: str | None = None,
+        accept: str | None = None,
         database: str | UnsetType | None = UNSET,
         txid: str | UnsetType | None = UNSET,
         timeout: httpx.Timeout | float | UnsetType | None = UNSET,
@@ -62,12 +63,10 @@ class ResourcesService(ExecutionService):
             that already has it is sent unchanged. A list value is repeated,
             so the extension receives a sequence. Booleans are sent as
             ``true`` / ``false``, other values as strings; None is omitted.
-        data_format : str | None, default None
-            The response format to ask the extension for: json, xml, html, text
-            or csv. The endpoint has no format parameter, so the value is sent
-            only as the Accept header. The extension reads it from its context
-            (``accept-types``) and may still return another type; the result is
-            parsed by the type it returns. None sends no Accept header.
+        accept : str | None, default None
+            Accepted response media types. Short names json, xml, html, text
+            and csv are expanded; a full Accept header is sent unchanged.
+            None sends no Accept header. The extension chooses its response.
         database : str | None, default unset
             Content database name or id; unset inherits the service scope and
             None clears it.
@@ -89,7 +88,7 @@ class ResourcesService(ExecutionService):
         Raises
         ------
         WrongParametersError
-            If the name is blank or the format is not supported.
+            If the name is blank.
         MarkLogicError
             If MarkLogic returns an error, including an extension that is not
             installed or does not implement the method.
@@ -103,7 +102,7 @@ class ResourcesService(ExecutionService):
         response = self._rest.resources.get(
             name,
             params=_extension_params(params),
-            data_format=data_format,
+            accept=_accept_header(accept),
             **self._request_scope(database, txid),
             timeout=timeout,
         )
@@ -116,7 +115,7 @@ class ResourcesService(ExecutionService):
         params: dict | None = None,
         *,
         content_type: str | None = None,
-        data_format: str | None = None,
+        accept: str | None = None,
         database: str | UnsetType | None = UNSET,
         txid: str | UnsetType | None = UNSET,
         timeout: httpx.Timeout | float | UnsetType | None = UNSET,
@@ -142,12 +141,10 @@ class ResourcesService(ExecutionService):
         content_type : str | None, default None
             Override automatic body type detection. An explicit type avoids
             parsing str/bytes for detection. Documents carry their own type.
-        data_format : str | None, default None
-            The response format to ask the extension for: json, xml, html, text
-            or csv. The endpoint has no format parameter, so the value is sent
-            only as the Accept header. The extension reads it from its context
-            (``accept-types``) and may still return another type; the result is
-            parsed by the type it returns. None sends no Accept header.
+        accept : str | None, default None
+            Accepted response media types. Short names json, xml, html, text
+            and csv are expanded; a full Accept header is sent unchanged.
+            None sends no Accept header. The extension chooses its response.
         database : str | None, default unset
             Content database name or id; unset inherits the service scope and
             None clears it.
@@ -169,7 +166,7 @@ class ResourcesService(ExecutionService):
         Raises
         ------
         WrongParametersError
-            If the name is blank, the format is not supported, the body type is
+            If the name is blank, the body type is
             not supported, a content_type accompanies Documents, or a Document is a
             MetadataDocument without content.
         MarkLogicError
@@ -188,7 +185,7 @@ class ResourcesService(ExecutionService):
             params=_extension_params(params),
             body=body,
             content_type=content_type,
-            data_format=data_format,
+            accept=_accept_header(accept),
             **self._request_scope(database, txid),
             timeout=timeout,
         )
@@ -201,7 +198,7 @@ class ResourcesService(ExecutionService):
         params: dict | None = None,
         *,
         content_type: str | None = None,
-        data_format: str | None = None,
+        accept: str | None = None,
         database: str | UnsetType | None = UNSET,
         txid: str | UnsetType | None = UNSET,
         timeout: httpx.Timeout | float | UnsetType | None = UNSET,
@@ -226,12 +223,10 @@ class ResourcesService(ExecutionService):
         content_type : str | None, default None
             Override automatic body type detection. An explicit type avoids
             parsing str/bytes for detection. Documents carry their own type.
-        data_format : str | None, default None
-            The response format to ask the extension for: json, xml, html, text
-            or csv. The endpoint has no format parameter, so the value is sent
-            only as the Accept header. The extension reads it from its context
-            (``accept-types``) and may still return another type; the result is
-            parsed by the type it returns. None sends no Accept header.
+        accept : str | None, default None
+            Accepted response media types. Short names json, xml, html, text
+            and csv are expanded; a full Accept header is sent unchanged.
+            None sends no Accept header. The extension chooses its response.
         database : str | None, default unset
             Content database name or id; unset inherits the service scope and
             None clears it.
@@ -253,7 +248,7 @@ class ResourcesService(ExecutionService):
         Raises
         ------
         WrongParametersError
-            If the name is blank, the format is not supported, the body type is
+            If the name is blank, the body type is
             not supported, a content_type accompanies Documents, or a Document is a
             MetadataDocument without content.
         MarkLogicError
@@ -272,7 +267,7 @@ class ResourcesService(ExecutionService):
             params=_extension_params(params),
             body=body,
             content_type=content_type,
-            data_format=data_format,
+            accept=_accept_header(accept),
             **self._request_scope(database, txid),
             timeout=timeout,
         )
@@ -283,7 +278,7 @@ class ResourcesService(ExecutionService):
         name: str,
         params: dict | None = None,
         *,
-        data_format: str | None = None,
+        accept: str | None = None,
         database: str | UnsetType | None = UNSET,
         txid: str | UnsetType | None = UNSET,
         timeout: httpx.Timeout | float | UnsetType | None = UNSET,
@@ -299,12 +294,10 @@ class ResourcesService(ExecutionService):
             that already has it is sent unchanged. A list value is repeated,
             so the extension receives a sequence. Booleans are sent as
             ``true`` / ``false``, other values as strings; None is omitted.
-        data_format : str | None, default None
-            The response format to ask the extension for: json, xml, html, text
-            or csv. The endpoint has no format parameter, so the value is sent
-            only as the Accept header. The extension reads it from its context
-            (``accept-types``) and may still return another type; the result is
-            parsed by the type it returns. None sends no Accept header.
+        accept : str | None, default None
+            Accepted response media types. Short names json, xml, html, text
+            and csv are expanded; a full Accept header is sent unchanged.
+            None sends no Accept header. The extension chooses its response.
         database : str | None, default unset
             Content database name or id; unset inherits the service scope and
             None clears it.
@@ -326,7 +319,7 @@ class ResourcesService(ExecutionService):
         Raises
         ------
         WrongParametersError
-            If the name is blank or the format is not supported.
+            If the name is blank.
         MarkLogicError
             If MarkLogic returns an error, including an extension that is not
             installed or does not implement the method.
@@ -340,7 +333,7 @@ class ResourcesService(ExecutionService):
         response = self._rest.resources.delete(
             name,
             params=_extension_params(params),
-            data_format=data_format,
+            accept=_accept_header(accept),
             **self._request_scope(database, txid),
             timeout=timeout,
         )
@@ -360,7 +353,7 @@ class AsyncResourcesService(ExecutionService):
         name: str,
         params: dict | None = None,
         *,
-        data_format: str | None = None,
+        accept: str | None = None,
         database: str | UnsetType | None = UNSET,
         txid: str | UnsetType | None = UNSET,
         timeout: httpx.Timeout | float | UnsetType | None = UNSET,
@@ -376,12 +369,10 @@ class AsyncResourcesService(ExecutionService):
             that already has it is sent unchanged. A list value is repeated,
             so the extension receives a sequence. Booleans are sent as
             ``true`` / ``false``, other values as strings; None is omitted.
-        data_format : str | None, default None
-            The response format to ask the extension for: json, xml, html, text
-            or csv. The endpoint has no format parameter, so the value is sent
-            only as the Accept header. The extension reads it from its context
-            (``accept-types``) and may still return another type; the result is
-            parsed by the type it returns. None sends no Accept header.
+        accept : str | None, default None
+            Accepted response media types. Short names json, xml, html, text
+            and csv are expanded; a full Accept header is sent unchanged.
+            None sends no Accept header. The extension chooses its response.
         database : str | None, default unset
             Content database name or id; unset inherits the service scope and
             None clears it.
@@ -403,7 +394,7 @@ class AsyncResourcesService(ExecutionService):
         Raises
         ------
         WrongParametersError
-            If the name is blank or the format is not supported.
+            If the name is blank.
         MarkLogicError
             If MarkLogic returns an error, including an extension that is not
             installed or does not implement the method.
@@ -417,7 +408,7 @@ class AsyncResourcesService(ExecutionService):
         response = await self._rest.resources.get(
             name,
             params=_extension_params(params),
-            data_format=data_format,
+            accept=_accept_header(accept),
             **self._request_scope(database, txid),
             timeout=timeout,
         )
@@ -430,7 +421,7 @@ class AsyncResourcesService(ExecutionService):
         params: dict | None = None,
         *,
         content_type: str | None = None,
-        data_format: str | None = None,
+        accept: str | None = None,
         database: str | UnsetType | None = UNSET,
         txid: str | UnsetType | None = UNSET,
         timeout: httpx.Timeout | float | UnsetType | None = UNSET,
@@ -456,12 +447,10 @@ class AsyncResourcesService(ExecutionService):
         content_type : str | None, default None
             Override automatic body type detection. An explicit type avoids
             parsing str/bytes for detection. Documents carry their own type.
-        data_format : str | None, default None
-            The response format to ask the extension for: json, xml, html, text
-            or csv. The endpoint has no format parameter, so the value is sent
-            only as the Accept header. The extension reads it from its context
-            (``accept-types``) and may still return another type; the result is
-            parsed by the type it returns. None sends no Accept header.
+        accept : str | None, default None
+            Accepted response media types. Short names json, xml, html, text
+            and csv are expanded; a full Accept header is sent unchanged.
+            None sends no Accept header. The extension chooses its response.
         database : str | None, default unset
             Content database name or id; unset inherits the service scope and
             None clears it.
@@ -483,7 +472,7 @@ class AsyncResourcesService(ExecutionService):
         Raises
         ------
         WrongParametersError
-            If the name is blank, the format is not supported, the body type is
+            If the name is blank, the body type is
             not supported, a content_type accompanies Documents, or a Document is a
             MetadataDocument without content.
         MarkLogicError
@@ -502,7 +491,7 @@ class AsyncResourcesService(ExecutionService):
             params=_extension_params(params),
             body=body,
             content_type=content_type,
-            data_format=data_format,
+            accept=_accept_header(accept),
             **self._request_scope(database, txid),
             timeout=timeout,
         )
@@ -515,7 +504,7 @@ class AsyncResourcesService(ExecutionService):
         params: dict | None = None,
         *,
         content_type: str | None = None,
-        data_format: str | None = None,
+        accept: str | None = None,
         database: str | UnsetType | None = UNSET,
         txid: str | UnsetType | None = UNSET,
         timeout: httpx.Timeout | float | UnsetType | None = UNSET,
@@ -540,12 +529,10 @@ class AsyncResourcesService(ExecutionService):
         content_type : str | None, default None
             Override automatic body type detection. An explicit type avoids
             parsing str/bytes for detection. Documents carry their own type.
-        data_format : str | None, default None
-            The response format to ask the extension for: json, xml, html, text
-            or csv. The endpoint has no format parameter, so the value is sent
-            only as the Accept header. The extension reads it from its context
-            (``accept-types``) and may still return another type; the result is
-            parsed by the type it returns. None sends no Accept header.
+        accept : str | None, default None
+            Accepted response media types. Short names json, xml, html, text
+            and csv are expanded; a full Accept header is sent unchanged.
+            None sends no Accept header. The extension chooses its response.
         database : str | None, default unset
             Content database name or id; unset inherits the service scope and
             None clears it.
@@ -567,7 +554,7 @@ class AsyncResourcesService(ExecutionService):
         Raises
         ------
         WrongParametersError
-            If the name is blank, the format is not supported, the body type is
+            If the name is blank, the body type is
             not supported, a content_type accompanies Documents, or a Document is a
             MetadataDocument without content.
         MarkLogicError
@@ -586,7 +573,7 @@ class AsyncResourcesService(ExecutionService):
             params=_extension_params(params),
             body=body,
             content_type=content_type,
-            data_format=data_format,
+            accept=_accept_header(accept),
             **self._request_scope(database, txid),
             timeout=timeout,
         )
@@ -597,7 +584,7 @@ class AsyncResourcesService(ExecutionService):
         name: str,
         params: dict | None = None,
         *,
-        data_format: str | None = None,
+        accept: str | None = None,
         database: str | UnsetType | None = UNSET,
         txid: str | UnsetType | None = UNSET,
         timeout: httpx.Timeout | float | UnsetType | None = UNSET,
@@ -613,12 +600,10 @@ class AsyncResourcesService(ExecutionService):
             that already has it is sent unchanged. A list value is repeated,
             so the extension receives a sequence. Booleans are sent as
             ``true`` / ``false``, other values as strings; None is omitted.
-        data_format : str | None, default None
-            The response format to ask the extension for: json, xml, html, text
-            or csv. The endpoint has no format parameter, so the value is sent
-            only as the Accept header. The extension reads it from its context
-            (``accept-types``) and may still return another type; the result is
-            parsed by the type it returns. None sends no Accept header.
+        accept : str | None, default None
+            Accepted response media types. Short names json, xml, html, text
+            and csv are expanded; a full Accept header is sent unchanged.
+            None sends no Accept header. The extension chooses its response.
         database : str | None, default unset
             Content database name or id; unset inherits the service scope and
             None clears it.
@@ -640,7 +625,7 @@ class AsyncResourcesService(ExecutionService):
         Raises
         ------
         WrongParametersError
-            If the name is blank or the format is not supported.
+            If the name is blank.
         MarkLogicError
             If MarkLogic returns an error, including an extension that is not
             installed or does not implement the method.
@@ -654,7 +639,7 @@ class AsyncResourcesService(ExecutionService):
         response = await self._rest.resources.delete(
             name,
             params=_extension_params(params),
-            data_format=data_format,
+            accept=_accept_header(accept),
             **self._request_scope(database, txid),
             timeout=timeout,
         )
@@ -919,3 +904,21 @@ def _body_content_type(body: str | bytes) -> str:
             else constants.HEADER_BINARY
         )
     return constants.HEADER_XML
+
+
+def _accept_header(accept: str | None) -> str | None:
+    """Expand a service shorthand or preserve a full Accept header.
+
+    Parameters
+    ----------
+    accept : str | None
+        A short format name or literal HTTP Accept value.
+
+    Returns
+    -------
+    str | None
+        The media type for a known shorthand, otherwise the original value.
+    """
+    if accept is not None and accept.lower() in ("json", "xml", "html", "text", "csv"):
+        return utils.get_accept_header_for_format(accept.lower())
+    return accept

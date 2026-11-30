@@ -63,7 +63,7 @@ def test_fully_parametrized_call():
         params={"a": "x"},
         database="Documents",
         txid="12345",
-        data_format="json",
+        accept="application/json",
     )
     assert call.method == "DELETE"
     assert call.endpoint == "/v1/resources/echo"

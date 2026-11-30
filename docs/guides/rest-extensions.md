@@ -91,17 +91,18 @@ already carry a type and do not need this detection.
 ## Ask for a format
 
 An extension that answers in several formats reads the requested types from its
-context (`accept-types` in XQuery). Pass `data_format` to ask for one: `json`,
-`xml`, `html`, `text` or `csv`. The resource endpoint has no `format` parameter,
+context (`accept-types` in XQuery). Pass `accept` as a short name (`json`,
+`xml`, `html`, `text` or `csv`, case-insensitive) or a full Accept header such
+as `application/vnd.catalog+json` or `text/csv;q=0.9, */*;q=0.1`. The resource endpoint has no `format` parameter,
 so the value is sent only as the `Accept` header. The extension decides what it
 returns, and the result is parsed by the type it returns:
 
 ```python
 with MLClient() as ml:
-    report = ml.resources.get("sales-report", {"year": 2026}, data_format="csv")
+    report = ml.resources.get("sales-report", {"year": 2026}, accept="csv")
 ```
 
-Without `data_format` no `Accept` header is sent, and the extension's
+Without `accept` no `Accept` header is sent, and the extension's
 `accept-types` is empty.
 
 ## Reuse database and transaction settings
@@ -148,15 +149,6 @@ retried after a `429`, `502` or `503` response or a dropped connection; `post`
 runs once. An extension whose `PUT` or `DELETE` must not run twice needs a client
 created with `retry=0`.
 
-## Who the extension runs as
-
-The user an extension runs as depends on the MarkLogic version. MarkLogic
-12.0.2 runs extensions as the internal `rest-transform-user`, which lacks
-privileges such as `rest-reader` and `unprotected-uri`; MarkLogic 12.0.1 and
-12.1.0 run them as the authenticated caller. An extension that reads protected
-documents may therefore work on one version and fail on another with the same
-credentials. Call `xdmp:get-current-user()` from inside the extension to check.
-
 ## Raw responses
 
 [`ml.rest.resources`][mlclient.api.ResourcesApi] returns a raw
@@ -164,7 +156,7 @@ credentials. Call `xdmp:get-current-user()` from inside the extension to check.
 are already prepared for HTTP: include `rs:` in extension parameter names, and
 serialize the body yourself. Calls and raw APIs do not prefix parameters, infer
 Content-Type or encode JSON. A non-None input body requires an explicit type.
-`data_format` still selects the Accept header.
+`accept` is the literal Accept header here, without expanding short names.
 
 ```python
 with MLClient() as ml:
@@ -178,50 +170,7 @@ with MLClient() as ml:
 
 ## Build an application-specific client
 
-Reuse the same API/service split as [custom endpoints](../advanced/custom-api.md).
-The generic resource Calls and APIs already cover `/v1/resources/{name}`, so a
-new Call is usually unnecessary. A small application API can accept a
-[`ResourcesApi`][mlclient.api.ResourcesApi], bind the extension name and expose
-named operations returning raw responses. A domain service can parse those
-responses, or wrap the existing ResourcesService when its parsing and body
-conveniences are sufficient.
-
-For example, suppose an installed `catalog` extension accepts a `sku` parameter
-and returns a JSON object with an integer `stock` field. This is an application
-contract, not an extension installed by mlclient:
-
-```python
-from functools import cached_property
-
-from mlclient import MLClient
-from mlclient.services import ResourcesService
-
-
-class CatalogService:
-    def __init__(self, resources: ResourcesService):
-        self.resources = resources
-
-    def stock(self, sku: str) -> int:
-        result = self.resources.get("catalog", {"sku": sku})
-        if not isinstance(result, dict):
-            raise TypeError("The catalog extension must return a JSON object")
-        return int(result["stock"])
-
-
-class AppClient(MLClient):
-    @cached_property
-    def catalog(self) -> CatalogService:
-        return CatalogService(self.resources)
-
-
-with AppClient() as ml:
-    available = ml.catalog.stock("A-1")
-```
-
-Injecting `ml.resources(database="catalog")` instead reuses its scope. Neither
-wrapper opens its own connection or closes the supplied service; the client
-owns its lifecycle. For a raw application API on `ml.rest.catalog`, add a
-property to your RestApi subclass that wraps `self.resources`, following the
-custom-endpoint guide. The async pattern uses AsyncResourcesApi or
-AsyncResourcesService and awaits the operation. No global registration or
-resource-specific plugin framework is required.
+The [custom-endpoint guide](../advanced/custom-api.md#installed-resource-extensions)
+starts with a named application service wrapping ResourcesService, including
+forwarding database and transaction scope. Resource extensions already have
+Calls and raw APIs, so a custom Call is usually unnecessary.

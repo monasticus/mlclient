@@ -1,5 +1,48 @@
 # Extend the client for your application
 
+Most application endpoints installed as REST resource extensions already use
+`/v1/resources/{name}`. Start with the existing resource service; a custom Call
+and API wrapper are only needed for other routes.
+
+## Installed resource extensions
+
+Suppose an installed `catalog` extension takes a `sku` and returns a JSON object
+with an integer `stock` field. This is an application contract, not an extension
+installed by mlclient. Wrap [`ResourcesService`][mlclient.services.ResourcesService]
+to give it domain-specific operations:
+
+```python
+--8<-- "examples/custom_resources.py"
+```
+
+Save this as `custom_resources.py` in your application:
+
+```python
+from custom_resources import AppClient
+
+with AppClient() as ml:
+    available = ml.catalog.stock("A-1")
+    catalog = ml.catalog(database="catalog")
+    available = catalog.stock("A-1")
+    with ml.transaction(database="catalog") as txn:
+        available = catalog(**txn).stock("A-1")
+    available = catalog(database=None).stock("A-1")
+```
+
+The custom service forwards its scope to a copy of the injected resource
+service. Omitted values inherit; explicit `None` clears a value. The original
+service remains unchanged, and creating a scoped copy performs no I/O. An
+already scoped `ResourcesService` can also be injected directly. The client
+owns the connection and cleanup; the wrapper does not open its own session.
+
+See [REST extensions](../guides/rest-extensions.md) for bodies, parameters and
+response handling. If a separate application API returning raw responses is
+useful, wrap [`ResourcesApi`][mlclient.api.ResourcesApi] and expose it from a
+RestApi subclass through its public `resources` property. The async equivalent
+wraps AsyncResourcesService or AsyncResourcesApi and awaits operations.
+
+## Custom HTTP routes
+
 Suppose your MarkLogic HTTP App Server exposes `GET /app/tasks?status=open`
 and returns `{"tasks": [{"title": "Review imports"}]}`. This is an example
 application contract, not an endpoint installed by MLClient.

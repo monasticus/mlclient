@@ -307,3 +307,21 @@ def test_add_header_when_exists():
 
     call.add_header("custom-header", "custom-value-2")
     assert call.headers == {"custom-header": "custom-value-2"}
+
+
+def test_base_and_inherited_endpoint_are_recognized():
+    class InheritedCall(ApiCallTestImpl):
+        pass
+
+    assert issubclass(ApiCall, ApiCall)
+    assert isinstance(InheritedCall(), ApiCall)
+
+
+def test_concrete_call_types_keep_their_own_identity():
+    class OtherCall(ApiCall):
+        @property
+        def endpoint(self):
+            return "/other-endpoint"
+
+    assert not isinstance(OtherCall(), ApiCallTestImpl)
+    assert not isinstance(ApiCallTestImpl(), OtherCall)

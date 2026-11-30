@@ -171,6 +171,6 @@ with MLClient() as ml:
 ## Build an application-specific client
 
 The [custom-endpoint guide](../advanced/custom-api.md#installed-resource-extensions)
-starts with a named application service wrapping ResourcesService, including
-forwarding database and transaction scope. Resource extensions already have
+starts with a named application service subclassing ResourcesService and
+inheriting its database and transaction scoping. Resource extensions already have
 Calls and raw APIs, so a custom Call is usually unnecessary.

@@ -8,8 +8,8 @@ and API wrapper are only needed for other routes.
 
 Suppose an installed `catalog` extension takes a `sku` and returns a JSON object
 with an integer `stock` field. This is an application contract, not an extension
-installed by mlclient. Wrap [`ResourcesService`][mlclient.services.ResourcesService]
-to give it domain-specific operations:
+installed by mlclient. Subclass [`ResourcesService`][mlclient.services.ResourcesService]
+to add domain-specific operations and inherit its database/transaction scoping:
 
 ```python
 --8<-- "examples/custom_resources.py"
@@ -29,17 +29,22 @@ with AppClient() as ml:
     available = catalog(database=None).stock("A-1")
 ```
 
-The custom service forwards its scope to a copy of the injected resource
-service. Omitted values inherit; explicit `None` clears a value. The original
-service remains unchanged, and creating a scoped copy performs no I/O. An
-already scoped `ResourcesService` can also be injected directly. The client
-owns the connection and cleanup; the wrapper does not open its own session.
+`CatalogService` inherits its constructor and `__call__` from ResourcesService.
+Calling `ml.catalog(database="catalog")` returns a new `CatalogService` with the
+same REST connection and a merged scope, without I/O. Omitted values inherit;
+explicit `None` clears a value. The original service remains unchanged. Custom
+operations call `self.get`, `self.post`, `self.put` or `self.delete`, which apply
+that scope. A subclass with its own constructor must retain the `rest, scope`
+constructor contract used to create scoped copies.
+
+The client owns the connection and cleanup; the service does not open its own
+session. The async pattern subclasses AsyncResourcesService, inherits the same
+scoping behavior and awaits its operations.
 
 See [REST extensions](../guides/rest-extensions.md) for bodies, parameters and
 response handling. If a separate application API returning raw responses is
 useful, wrap [`ResourcesApi`][mlclient.api.ResourcesApi] and expose it from a
-RestApi subclass through its public `resources` property. The async equivalent
-wraps AsyncResourcesService or AsyncResourcesApi and awaits operations.
+RestApi subclass through its public `resources` property. An async raw wrapper uses AsyncResourcesApi and awaits operations.
 
 ## Custom HTTP routes
 

@@ -52,8 +52,12 @@ class DocumentsWriter:
         Raises
         ------
         ValueError
-            If a document URI maps to a path outside ``output_path`` or to the
-            output directory itself. Documents before it are already written.
+            If a document URI maps to a path outside ``output_path``, also
+            through a symbolic link, or to the output directory itself.
+            Documents before it are already written.
+        RuntimeError
+            On Python versions before 3.13, if the output directory or a
+            document path contains a symbolic link loop.
         """
         for document in documents:
             await cls.write_document(document, output_path)
@@ -82,8 +86,12 @@ class DocumentsWriter:
         Raises
         ------
         ValueError
-            If the document URI maps to a path outside ``output_path`` or to the
-            output directory itself. Nothing is written then.
+            If the document URI maps to a path outside ``output_path``, also
+            through a symbolic link, or to the output directory itself. Nothing
+            is written then.
+        RuntimeError
+            On Python versions before 3.13, if the output directory or the
+            document path contains a symbolic link loop.
         """
         doc_path = cls._document_path(cast("str", document.uri), Path(output_path))
         doc_path.parent.mkdir(parents=True, exist_ok=True)
@@ -108,8 +116,9 @@ class DocumentsWriter:
         directory. Resolves the output directory first, preserving the meaning
         of symbolic links followed by ``..``. URI segments are then normalized
         lexically against that absolute directory, so ``..`` segments that stay
-        inside it are allowed. Symbolic links in the URI path are not resolved
-        by this validation.
+        inside it are allowed. Finally the document file and both possible
+        metadata sidecars are resolved through existing symbolic links, which
+        must lead inside the output directory too.
 
         Parameters
         ----------
@@ -126,21 +135,31 @@ class DocumentsWriter:
         Raises
         ------
         ValueError
-            If the path is outside the output directory (``..`` segments or a
-            URI starting with ``//``) or is the output directory itself.
+            If the path is outside the output directory (``..`` segments, a
+            URI starting with ``//`` or a symbolic link leading outside) or is
+            the output directory itself.
+        RuntimeError
+            On Python versions before 3.13, if the output directory or the
+            document path contains a symbolic link loop.
         """
         output_dir = output_path.resolve()
         doc_path = Path(os.path.normpath(output_dir / uri.removeprefix("/")))
-        if not doc_path.is_relative_to(output_dir):
-            msg = (
-                f"Document URI [{uri}] maps to a path outside the output directory "
-                f"[{output_path}]"
-            )
-            raise ValueError(msg)
         if doc_path == output_dir:
             msg = (
                 f"Document URI [{uri}] does not name a file under the output "
                 f"directory [{output_path}]"
+            )
+            raise ValueError(msg)
+        written_paths = (
+            doc_path,
+            doc_path.with_suffix(cls._JSON_METADATA_SUFFIX),
+            doc_path.with_suffix(cls._XML_METADATA_SUFFIX),
+        )
+        # ponytail: checked before writing, a symlink created meanwhile is missed
+        if not all(path.resolve().is_relative_to(output_dir) for path in written_paths):
+            msg = (
+                f"Document URI [{uri}] maps to a path outside the output directory "
+                f"[{output_path}]"
             )
             raise ValueError(msg)
         return doc_path

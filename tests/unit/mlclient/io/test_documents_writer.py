@@ -269,3 +269,63 @@ async def test_writer_and_loader_preserve_output_directory_with_symlink_and_pare
     assert loaded[0].uri == "/nested/data.bin"
     assert loaded[0].content_bytes == b"\x00\xff"
     assert loaded[0].metadata.collections() == ["export"]
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize(
+    ("link", "uri"),
+    [
+        ("link", "/link/new/doc-1.xml"),
+        ("doc-1.xml", "/doc-1.xml"),
+        ("doc-1.metadata.json", "/doc-1.xml"),
+    ],
+)
+async def test_write_document_rejects_symlink_leaving_output_directory(
+    tmp_path,
+    link,
+    uri,
+):
+    output_path = tmp_path / "out"
+    output_path.mkdir()
+    outside = tmp_path / "outside"
+    outside.mkdir()
+    victim = outside / "victim.xml"
+    victim.write_bytes(b"KEEP")
+    link_target = outside if link == "link" else victim
+    (output_path / link).symlink_to(link_target)
+    doc = Document.xml(uri, "<changed/>", metadata=Metadata(collections=["export"]))
+
+    with pytest.raises(ValueError, match="outside the output directory") as error:
+        await DocumentsWriter.write_document(doc, output_path)
+
+    assert str(error.value) == (
+        f"Document URI [{uri}] maps to a path outside the output directory "
+        f"[{output_path}]"
+    )
+    assert sorted(path.name for path in outside.iterdir()) == ["victim.xml"]
+    assert victim.read_bytes() == b"KEEP"
+
+
+@pytest.mark.asyncio
+async def test_write_document_follows_symlink_staying_inside_output_directory(
+    tmp_path,
+):
+    output_path = tmp_path / "out"
+    (output_path / "real").mkdir(parents=True)
+    (output_path / "alias").symlink_to(output_path / "real")
+    doc = Document.create("/alias/doc-1.xml", "<root/>")
+
+    await DocumentsWriter.write_document(doc, output_path)
+
+    assert (output_path / "real" / "doc-1.xml").read_bytes() == b"<root/>"
+
+
+@pytest.mark.asyncio
+async def test_write_document_into_symlinked_output_directory(tmp_path):
+    (tmp_path / "real").mkdir()
+    (tmp_path / "out").symlink_to(tmp_path / "real")
+    doc = Document.create("/dir/doc-1.xml", "<root/>")
+
+    await DocumentsWriter.write_document(doc, tmp_path / "out")
+
+    assert (tmp_path / "real" / "dir" / "doc-1.xml").read_bytes() == b"<root/>"

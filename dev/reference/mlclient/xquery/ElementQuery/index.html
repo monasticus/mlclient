@@ -16301,6 +16301,11 @@
 
         <p>Compile and serialize native <code>cts:element-query</code> queries.</p>
 
+
+<details class="note" open>
+  <summary>Notes</summary>
+  <p>Native reference: https://docs.marklogic.com/cts:element-query</p>
+</details>
         <p>Snapshot native constructor arguments.</p>
 
 
@@ -16324,8 +16329,7 @@
             </td>
             <td>
               <div class="doc-md-description">
-                <p>One or more element QNames to match. When multiple QNames are specified, the
-query matches if any QName matches.</p>
+                <p>Element QNames to match; any one of them may match.</p>
               </div>
             </td>
             <td>
@@ -16341,8 +16345,8 @@ query matches if any QName matches.</p>
             </td>
             <td>
               <div class="doc-md-description">
-                <p>A query for the element to match. If a string is entered, the string is
-treated as a cts:word-query of the specified string.</p>
+                <p>Query the element's content must satisfy; a plain string is run as a word
+query.</p>
               </div>
             </td>
             <td>
@@ -16361,45 +16365,43 @@ treated as a cts:word-query of the specified string.</p>
 
                   <details class="mkdocstrings-source">
                     <summary>Source code in <code>mlclient/xquery/_cts_query.py</code></summary>
-                    <div class="highlight"><table class="highlighttable"><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal"><a href="#__codelineno-0-2337">2337</a></span>
-<span class="normal"><a href="#__codelineno-0-2338">2338</a></span>
-<span class="normal"><a href="#__codelineno-0-2339">2339</a></span>
-<span class="normal"><a href="#__codelineno-0-2340">2340</a></span>
-<span class="normal"><a href="#__codelineno-0-2341">2341</a></span>
-<span class="normal"><a href="#__codelineno-0-2342">2342</a></span>
-<span class="normal"><a href="#__codelineno-0-2343">2343</a></span>
-<span class="normal"><a href="#__codelineno-0-2344">2344</a></span>
-<span class="normal"><a href="#__codelineno-0-2345">2345</a></span>
-<span class="normal"><a href="#__codelineno-0-2346">2346</a></span>
-<span class="normal"><a href="#__codelineno-0-2347">2347</a></span>
-<span class="normal"><a href="#__codelineno-0-2348">2348</a></span>
-<span class="normal"><a href="#__codelineno-0-2349">2349</a></span>
-<span class="normal"><a href="#__codelineno-0-2350">2350</a></span>
-<span class="normal"><a href="#__codelineno-0-2351">2351</a></span>
-<span class="normal"><a href="#__codelineno-0-2352">2352</a></span>
-<span class="normal"><a href="#__codelineno-0-2353">2353</a></span>
-<span class="normal"><a href="#__codelineno-0-2354">2354</a></span>
-<span class="normal"><a href="#__codelineno-0-2355">2355</a></span>
-<span class="normal"><a href="#__codelineno-0-2356">2356</a></span></pre></div></td><td class="code"><div><pre><span></span><code><a id="__codelineno-0-2337" name="__codelineno-0-2337"></a><span class="k">def</span><span class="w"> </span><span class="fm">__init__</span><span class="p">(</span>
-<a id="__codelineno-0-2338" name="__codelineno-0-2338"></a>    <span class="bp">self</span><span class="p">,</span>
-<a id="__codelineno-0-2339" name="__codelineno-0-2339"></a>    <span class="n">element_name</span><span class="p">:</span> <span class="n">StringInput</span><span class="p">,</span>
-<a id="__codelineno-0-2340" name="__codelineno-0-2340"></a>    <span class="n">query</span><span class="p">:</span> <span class="nb">str</span> <span class="o">|</span> <span class="n">XqyExpression</span><span class="p">,</span>
-<a id="__codelineno-0-2341" name="__codelineno-0-2341"></a><span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
-<a id="__codelineno-0-2342" name="__codelineno-0-2342"></a><span class="w">    </span><span class="sd">&quot;&quot;&quot;Snapshot native constructor arguments.</span>
-<a id="__codelineno-0-2343" name="__codelineno-0-2343"></a>
-<a id="__codelineno-0-2344" name="__codelineno-0-2344"></a><span class="sd">    Parameters</span>
-<a id="__codelineno-0-2345" name="__codelineno-0-2345"></a><span class="sd">    ----------</span>
-<a id="__codelineno-0-2346" name="__codelineno-0-2346"></a><span class="sd">    element_name : StringInput</span>
-<a id="__codelineno-0-2347" name="__codelineno-0-2347"></a><span class="sd">        One or more element QNames to match. When multiple QNames are specified, the</span>
-<a id="__codelineno-0-2348" name="__codelineno-0-2348"></a><span class="sd">        query matches if any QName matches.</span>
-<a id="__codelineno-0-2349" name="__codelineno-0-2349"></a><span class="sd">    query : str | XqyExpression</span>
-<a id="__codelineno-0-2350" name="__codelineno-0-2350"></a><span class="sd">        A query for the element to match. If a string is entered, the string is</span>
-<a id="__codelineno-0-2351" name="__codelineno-0-2351"></a><span class="sd">        treated as a cts:word-query of the specified string.</span>
-<a id="__codelineno-0-2352" name="__codelineno-0-2352"></a><span class="sd">    &quot;&quot;&quot;</span>
-<a id="__codelineno-0-2353" name="__codelineno-0-2353"></a>    <span class="bp">self</span><span class="o">.</span><span class="n">_snapshot</span><span class="p">(</span>
-<a id="__codelineno-0-2354" name="__codelineno-0-2354"></a>        <span class="n">element_name</span><span class="o">=</span><span class="n">as_qname</span><span class="p">(</span><span class="n">element_name</span><span class="p">),</span>
-<a id="__codelineno-0-2355" name="__codelineno-0-2355"></a>        <span class="n">query</span><span class="o">=</span><span class="n">as_expr</span><span class="p">(</span><span class="n">query</span><span class="p">),</span>
-<a id="__codelineno-0-2356" name="__codelineno-0-2356"></a>    <span class="p">)</span>
+                    <div class="highlight"><table class="highlighttable"><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal"><a href="#__codelineno-0-2207">2207</a></span>
+<span class="normal"><a href="#__codelineno-0-2208">2208</a></span>
+<span class="normal"><a href="#__codelineno-0-2209">2209</a></span>
+<span class="normal"><a href="#__codelineno-0-2210">2210</a></span>
+<span class="normal"><a href="#__codelineno-0-2211">2211</a></span>
+<span class="normal"><a href="#__codelineno-0-2212">2212</a></span>
+<span class="normal"><a href="#__codelineno-0-2213">2213</a></span>
+<span class="normal"><a href="#__codelineno-0-2214">2214</a></span>
+<span class="normal"><a href="#__codelineno-0-2215">2215</a></span>
+<span class="normal"><a href="#__codelineno-0-2216">2216</a></span>
+<span class="normal"><a href="#__codelineno-0-2217">2217</a></span>
+<span class="normal"><a href="#__codelineno-0-2218">2218</a></span>
+<span class="normal"><a href="#__codelineno-0-2219">2219</a></span>
+<span class="normal"><a href="#__codelineno-0-2220">2220</a></span>
+<span class="normal"><a href="#__codelineno-0-2221">2221</a></span>
+<span class="normal"><a href="#__codelineno-0-2222">2222</a></span>
+<span class="normal"><a href="#__codelineno-0-2223">2223</a></span>
+<span class="normal"><a href="#__codelineno-0-2224">2224</a></span>
+<span class="normal"><a href="#__codelineno-0-2225">2225</a></span></pre></div></td><td class="code"><div><pre><span></span><code><a id="__codelineno-0-2207" name="__codelineno-0-2207"></a><span class="k">def</span><span class="w"> </span><span class="fm">__init__</span><span class="p">(</span>
+<a id="__codelineno-0-2208" name="__codelineno-0-2208"></a>    <span class="bp">self</span><span class="p">,</span>
+<a id="__codelineno-0-2209" name="__codelineno-0-2209"></a>    <span class="n">element_name</span><span class="p">:</span> <span class="n">StringInput</span><span class="p">,</span>
+<a id="__codelineno-0-2210" name="__codelineno-0-2210"></a>    <span class="n">query</span><span class="p">:</span> <span class="nb">str</span> <span class="o">|</span> <span class="n">XqyExpression</span><span class="p">,</span>
+<a id="__codelineno-0-2211" name="__codelineno-0-2211"></a><span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
+<a id="__codelineno-0-2212" name="__codelineno-0-2212"></a><span class="w">    </span><span class="sd">&quot;&quot;&quot;Snapshot native constructor arguments.</span>
+<a id="__codelineno-0-2213" name="__codelineno-0-2213"></a>
+<a id="__codelineno-0-2214" name="__codelineno-0-2214"></a><span class="sd">    Parameters</span>
+<a id="__codelineno-0-2215" name="__codelineno-0-2215"></a><span class="sd">    ----------</span>
+<a id="__codelineno-0-2216" name="__codelineno-0-2216"></a><span class="sd">    element_name : StringInput</span>
+<a id="__codelineno-0-2217" name="__codelineno-0-2217"></a><span class="sd">        Element QNames to match; any one of them may match.</span>
+<a id="__codelineno-0-2218" name="__codelineno-0-2218"></a><span class="sd">    query : str | XqyExpression</span>
+<a id="__codelineno-0-2219" name="__codelineno-0-2219"></a><span class="sd">        Query the element&#39;s content must satisfy; a plain string is run as a word</span>
+<a id="__codelineno-0-2220" name="__codelineno-0-2220"></a><span class="sd">        query.</span>
+<a id="__codelineno-0-2221" name="__codelineno-0-2221"></a><span class="sd">    &quot;&quot;&quot;</span>
+<a id="__codelineno-0-2222" name="__codelineno-0-2222"></a>    <span class="bp">self</span><span class="o">.</span><span class="n">_snapshot</span><span class="p">(</span>
+<a id="__codelineno-0-2223" name="__codelineno-0-2223"></a>        <span class="n">element_name</span><span class="o">=</span><span class="n">as_qname</span><span class="p">(</span><span class="n">element_name</span><span class="p">),</span>
+<a id="__codelineno-0-2224" name="__codelineno-0-2224"></a>        <span class="n">query</span><span class="o">=</span><span class="n">as_expr</span><span class="p">(</span><span class="n">query</span><span class="p">),</span>
+<a id="__codelineno-0-2225" name="__codelineno-0-2225"></a>    <span class="p">)</span>
 </code></pre></div></td></tr></table></div>
                   </details>
 

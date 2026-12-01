@@ -16337,10 +16337,8 @@
         <p>A GET request to get forests summary.</p>
 <p>An ApiCall implementation representing a single GET request
 to the /manage/v2/forests endpoint.</p>
-<p>This resource address returns data about the forests in the cluster.
-The data returned depends on the view.
-If no view is specified, this request returns a summary of the forests
-in the cluster.
+<p>Lists the cluster's forests; the view parameter selects the level of detail, a
+summary by default.
 Documentation of the REST Resource API: https://docs.marklogic.com/REST/GET/manage/v2/forests</p>
 
         <p>Initialize ForestsGetCall instance.</p>
@@ -16366,7 +16364,8 @@ Documentation of the REST Resource API: https://docs.marklogic.com/REST/GET/mana
             </td>
             <td>
               <div class="doc-md-description">
-                <p>The format of the returned data. Can be either html, json, or xml (default).</p>
+                <p>Response format, <code>html</code>, <code>json</code> or <code>xml</code> (default, also for None); it
+also sets the Accept header.</p>
               </div>
             </td>
             <td>
@@ -16400,8 +16399,7 @@ or properties-schema.</p>
             </td>
             <td>
               <div class="doc-md-description">
-                <p>Returns a summary of the forests for the specified database.
-The database can be identified either by id or name.</p>
+                <p>Database (id or name) to limit the list to.</p>
               </div>
             </td>
             <td>
@@ -16417,8 +16415,7 @@ The database can be identified either by id or name.</p>
             </td>
             <td>
               <div class="doc-md-description">
-                <p>Returns a summary of the forests for the specified group.
-The group can be identified either by id or name.</p>
+                <p>Group (id or name) to limit the list to.</p>
               </div>
             </td>
             <td>
@@ -16434,8 +16431,7 @@ The group can be identified either by id or name.</p>
             </td>
             <td>
               <div class="doc-md-description">
-                <p>Returns a summary of the forests for the specified host.
-The host can be identified either by id or name.</p>
+                <p>Host (id or name) to limit the list to.</p>
               </div>
             </td>
             <td>
@@ -16451,9 +16447,8 @@ The host can be identified either by id or name.</p>
             </td>
             <td>
               <div class="doc-md-description">
-                <p>If set to true, full detail is returned for all relationship references.
-A value of false (the default) indicates to return detail only for first
-references.</p>
+                <p>Whether to expand every relationship reference rather than only the first
+ones (default false).</p>
               </div>
             </td>
             <td>
@@ -16472,7 +16467,9 @@ references.</p>
 
                   <details class="mkdocstrings-source">
                     <summary>Source code in <code>mlclient/calls/forests.py</code></summary>
-                    <div class="highlight"><table class="highlighttable"><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal"><a href="#__codelineno-0-72"> 72</a></span>
+                    <div class="highlight"><table class="highlighttable"><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal"><a href="#__codelineno-0-70"> 70</a></span>
+<span class="normal"><a href="#__codelineno-0-71"> 71</a></span>
+<span class="normal"><a href="#__codelineno-0-72"> 72</a></span>
 <span class="normal"><a href="#__codelineno-0-73"> 73</a></span>
 <span class="normal"><a href="#__codelineno-0-74"> 74</a></span>
 <span class="normal"><a href="#__codelineno-0-75"> 75</a></span>
@@ -16516,61 +16513,53 @@ references.</p>
 <span class="normal"><a href="#__codelineno-0-113">113</a></span>
 <span class="normal"><a href="#__codelineno-0-114">114</a></span>
 <span class="normal"><a href="#__codelineno-0-115">115</a></span>
-<span class="normal"><a href="#__codelineno-0-116">116</a></span>
-<span class="normal"><a href="#__codelineno-0-117">117</a></span>
-<span class="normal"><a href="#__codelineno-0-118">118</a></span>
-<span class="normal"><a href="#__codelineno-0-119">119</a></span>
-<span class="normal"><a href="#__codelineno-0-120">120</a></span>
-<span class="normal"><a href="#__codelineno-0-121">121</a></span></pre></div></td><td class="code"><div><pre><span></span><code><a id="__codelineno-0-72" name="__codelineno-0-72"></a><span class="k">def</span><span class="w"> </span><span class="fm">__init__</span><span class="p">(</span>
-<a id="__codelineno-0-73" name="__codelineno-0-73"></a>    <span class="bp">self</span><span class="p">,</span>
-<a id="__codelineno-0-74" name="__codelineno-0-74"></a>    <span class="n">data_format</span><span class="p">:</span> <span class="nb">str</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="s2">&quot;xml&quot;</span><span class="p">,</span>
-<a id="__codelineno-0-75" name="__codelineno-0-75"></a>    <span class="n">view</span><span class="p">:</span> <span class="nb">str</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="s2">&quot;default&quot;</span><span class="p">,</span>
-<a id="__codelineno-0-76" name="__codelineno-0-76"></a>    <span class="n">database</span><span class="p">:</span> <span class="nb">str</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
-<a id="__codelineno-0-77" name="__codelineno-0-77"></a>    <span class="n">group</span><span class="p">:</span> <span class="nb">str</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
-<a id="__codelineno-0-78" name="__codelineno-0-78"></a>    <span class="n">host</span><span class="p">:</span> <span class="nb">str</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
-<a id="__codelineno-0-79" name="__codelineno-0-79"></a>    <span class="n">full_refs</span><span class="p">:</span> <span class="nb">bool</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
-<a id="__codelineno-0-80" name="__codelineno-0-80"></a><span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
-<a id="__codelineno-0-81" name="__codelineno-0-81"></a><span class="w">    </span><span class="sd">&quot;&quot;&quot;Initialize ForestsGetCall instance.</span>
-<a id="__codelineno-0-82" name="__codelineno-0-82"></a>
-<a id="__codelineno-0-83" name="__codelineno-0-83"></a><span class="sd">    Parameters</span>
-<a id="__codelineno-0-84" name="__codelineno-0-84"></a><span class="sd">    ----------</span>
-<a id="__codelineno-0-85" name="__codelineno-0-85"></a><span class="sd">    data_format : str</span>
-<a id="__codelineno-0-86" name="__codelineno-0-86"></a><span class="sd">        The format of the returned data. Can be either html, json, or xml (default).</span>
-<a id="__codelineno-0-87" name="__codelineno-0-87"></a><span class="sd">    view : str</span>
-<a id="__codelineno-0-88" name="__codelineno-0-88"></a><span class="sd">        A specific view of the returned data.</span>
-<a id="__codelineno-0-89" name="__codelineno-0-89"></a><span class="sd">        Can be either describe, default, status, metrics, schema, storage,</span>
-<a id="__codelineno-0-90" name="__codelineno-0-90"></a><span class="sd">        or properties-schema.</span>
-<a id="__codelineno-0-91" name="__codelineno-0-91"></a><span class="sd">    database : str</span>
-<a id="__codelineno-0-92" name="__codelineno-0-92"></a><span class="sd">        Returns a summary of the forests for the specified database.</span>
-<a id="__codelineno-0-93" name="__codelineno-0-93"></a><span class="sd">        The database can be identified either by id or name.</span>
-<a id="__codelineno-0-94" name="__codelineno-0-94"></a><span class="sd">    group : str</span>
-<a id="__codelineno-0-95" name="__codelineno-0-95"></a><span class="sd">        Returns a summary of the forests for the specified group.</span>
-<a id="__codelineno-0-96" name="__codelineno-0-96"></a><span class="sd">        The group can be identified either by id or name.</span>
-<a id="__codelineno-0-97" name="__codelineno-0-97"></a><span class="sd">    host : str</span>
-<a id="__codelineno-0-98" name="__codelineno-0-98"></a><span class="sd">        Returns a summary of the forests for the specified host.</span>
-<a id="__codelineno-0-99" name="__codelineno-0-99"></a><span class="sd">        The host can be identified either by id or name.</span>
-<a id="__codelineno-0-100" name="__codelineno-0-100"></a><span class="sd">    full_refs : bool</span>
-<a id="__codelineno-0-101" name="__codelineno-0-101"></a><span class="sd">        If set to true, full detail is returned for all relationship references.</span>
-<a id="__codelineno-0-102" name="__codelineno-0-102"></a><span class="sd">        A value of false (the default) indicates to return detail only for first</span>
-<a id="__codelineno-0-103" name="__codelineno-0-103"></a><span class="sd">        references.</span>
-<a id="__codelineno-0-104" name="__codelineno-0-104"></a><span class="sd">    &quot;&quot;&quot;</span>
-<a id="__codelineno-0-105" name="__codelineno-0-105"></a>    <span class="n">data_format</span> <span class="o">=</span> <span class="n">data_format</span> <span class="k">if</span> <span class="n">data_format</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span> <span class="k">else</span> <span class="s2">&quot;xml&quot;</span>
-<a id="__codelineno-0-106" name="__codelineno-0-106"></a>    <span class="n">view</span> <span class="o">=</span> <span class="n">view</span> <span class="k">if</span> <span class="n">view</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span> <span class="k">else</span> <span class="s2">&quot;default&quot;</span>
-<a id="__codelineno-0-107" name="__codelineno-0-107"></a>    <span class="bp">self</span><span class="o">.</span><span class="n">_validate_params</span><span class="p">(</span><span class="n">data_format</span><span class="p">,</span> <span class="n">view</span><span class="p">)</span>
-<a id="__codelineno-0-108" name="__codelineno-0-108"></a>
-<a id="__codelineno-0-109" name="__codelineno-0-109"></a>    <span class="nb">super</span><span class="p">()</span><span class="o">.</span><span class="fm">__init__</span><span class="p">(</span>
-<a id="__codelineno-0-110" name="__codelineno-0-110"></a>        <span class="n">method</span><span class="o">=</span><span class="s2">&quot;GET&quot;</span><span class="p">,</span>
-<a id="__codelineno-0-111" name="__codelineno-0-111"></a>        <span class="n">accept</span><span class="o">=</span><span class="n">utils</span><span class="o">.</span><span class="n">get_accept_header_for_format</span><span class="p">(</span><span class="n">data_format</span><span class="p">),</span>
-<a id="__codelineno-0-112" name="__codelineno-0-112"></a>    <span class="p">)</span>
-<a id="__codelineno-0-113" name="__codelineno-0-113"></a>    <span class="bp">self</span><span class="o">.</span><span class="n">add_param</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">_FORMAT_PARAM</span><span class="p">,</span> <span class="n">data_format</span><span class="p">)</span>
-<a id="__codelineno-0-114" name="__codelineno-0-114"></a>    <span class="bp">self</span><span class="o">.</span><span class="n">add_param</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">_VIEW_PARAM</span><span class="p">,</span> <span class="n">view</span><span class="p">)</span>
-<a id="__codelineno-0-115" name="__codelineno-0-115"></a>    <span class="bp">self</span><span class="o">.</span><span class="n">add_param</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">_DATABASE_ID_PARAM</span><span class="p">,</span> <span class="n">database</span><span class="p">)</span>
-<a id="__codelineno-0-116" name="__codelineno-0-116"></a>    <span class="bp">self</span><span class="o">.</span><span class="n">add_param</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">_GROUP_ID_PARAM</span><span class="p">,</span> <span class="n">group</span><span class="p">)</span>
-<a id="__codelineno-0-117" name="__codelineno-0-117"></a>    <span class="bp">self</span><span class="o">.</span><span class="n">add_param</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">_HOST_ID_PARAM</span><span class="p">,</span> <span class="n">host</span><span class="p">)</span>
-<a id="__codelineno-0-118" name="__codelineno-0-118"></a>    <span class="bp">self</span><span class="o">.</span><span class="n">add_param</span><span class="p">(</span>
-<a id="__codelineno-0-119" name="__codelineno-0-119"></a>        <span class="bp">self</span><span class="o">.</span><span class="n">_FULL_REFS_PARAM</span><span class="p">,</span>
-<a id="__codelineno-0-120" name="__codelineno-0-120"></a>        <span class="nb">str</span><span class="p">(</span><span class="n">full_refs</span><span class="p">)</span><span class="o">.</span><span class="n">lower</span><span class="p">()</span> <span class="k">if</span> <span class="n">full_refs</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span> <span class="k">else</span> <span class="kc">None</span><span class="p">,</span>
-<a id="__codelineno-0-121" name="__codelineno-0-121"></a>    <span class="p">)</span>
+<span class="normal"><a href="#__codelineno-0-116">116</a></span></pre></div></td><td class="code"><div><pre><span></span><code><a id="__codelineno-0-70" name="__codelineno-0-70"></a><span class="k">def</span><span class="w"> </span><span class="fm">__init__</span><span class="p">(</span>
+<a id="__codelineno-0-71" name="__codelineno-0-71"></a>    <span class="bp">self</span><span class="p">,</span>
+<a id="__codelineno-0-72" name="__codelineno-0-72"></a>    <span class="n">data_format</span><span class="p">:</span> <span class="nb">str</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="s2">&quot;xml&quot;</span><span class="p">,</span>
+<a id="__codelineno-0-73" name="__codelineno-0-73"></a>    <span class="n">view</span><span class="p">:</span> <span class="nb">str</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="s2">&quot;default&quot;</span><span class="p">,</span>
+<a id="__codelineno-0-74" name="__codelineno-0-74"></a>    <span class="n">database</span><span class="p">:</span> <span class="nb">str</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
+<a id="__codelineno-0-75" name="__codelineno-0-75"></a>    <span class="n">group</span><span class="p">:</span> <span class="nb">str</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
+<a id="__codelineno-0-76" name="__codelineno-0-76"></a>    <span class="n">host</span><span class="p">:</span> <span class="nb">str</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
+<a id="__codelineno-0-77" name="__codelineno-0-77"></a>    <span class="n">full_refs</span><span class="p">:</span> <span class="nb">bool</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
+<a id="__codelineno-0-78" name="__codelineno-0-78"></a><span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
+<a id="__codelineno-0-79" name="__codelineno-0-79"></a><span class="w">    </span><span class="sd">&quot;&quot;&quot;Initialize ForestsGetCall instance.</span>
+<a id="__codelineno-0-80" name="__codelineno-0-80"></a>
+<a id="__codelineno-0-81" name="__codelineno-0-81"></a><span class="sd">    Parameters</span>
+<a id="__codelineno-0-82" name="__codelineno-0-82"></a><span class="sd">    ----------</span>
+<a id="__codelineno-0-83" name="__codelineno-0-83"></a><span class="sd">    data_format : str</span>
+<a id="__codelineno-0-84" name="__codelineno-0-84"></a><span class="sd">        Response format, ``html``, ``json`` or ``xml`` (default, also for None); it</span>
+<a id="__codelineno-0-85" name="__codelineno-0-85"></a><span class="sd">        also sets the Accept header.</span>
+<a id="__codelineno-0-86" name="__codelineno-0-86"></a><span class="sd">    view : str</span>
+<a id="__codelineno-0-87" name="__codelineno-0-87"></a><span class="sd">        A specific view of the returned data.</span>
+<a id="__codelineno-0-88" name="__codelineno-0-88"></a><span class="sd">        Can be either describe, default, status, metrics, schema, storage,</span>
+<a id="__codelineno-0-89" name="__codelineno-0-89"></a><span class="sd">        or properties-schema.</span>
+<a id="__codelineno-0-90" name="__codelineno-0-90"></a><span class="sd">    database : str</span>
+<a id="__codelineno-0-91" name="__codelineno-0-91"></a><span class="sd">        Database (id or name) to limit the list to.</span>
+<a id="__codelineno-0-92" name="__codelineno-0-92"></a><span class="sd">    group : str</span>
+<a id="__codelineno-0-93" name="__codelineno-0-93"></a><span class="sd">        Group (id or name) to limit the list to.</span>
+<a id="__codelineno-0-94" name="__codelineno-0-94"></a><span class="sd">    host : str</span>
+<a id="__codelineno-0-95" name="__codelineno-0-95"></a><span class="sd">        Host (id or name) to limit the list to.</span>
+<a id="__codelineno-0-96" name="__codelineno-0-96"></a><span class="sd">    full_refs : bool</span>
+<a id="__codelineno-0-97" name="__codelineno-0-97"></a><span class="sd">        Whether to expand every relationship reference rather than only the first</span>
+<a id="__codelineno-0-98" name="__codelineno-0-98"></a><span class="sd">        ones (default false).</span>
+<a id="__codelineno-0-99" name="__codelineno-0-99"></a><span class="sd">    &quot;&quot;&quot;</span>
+<a id="__codelineno-0-100" name="__codelineno-0-100"></a>    <span class="n">data_format</span> <span class="o">=</span> <span class="n">data_format</span> <span class="k">if</span> <span class="n">data_format</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span> <span class="k">else</span> <span class="s2">&quot;xml&quot;</span>
+<a id="__codelineno-0-101" name="__codelineno-0-101"></a>    <span class="n">view</span> <span class="o">=</span> <span class="n">view</span> <span class="k">if</span> <span class="n">view</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span> <span class="k">else</span> <span class="s2">&quot;default&quot;</span>
+<a id="__codelineno-0-102" name="__codelineno-0-102"></a>    <span class="bp">self</span><span class="o">.</span><span class="n">_validate_params</span><span class="p">(</span><span class="n">data_format</span><span class="p">,</span> <span class="n">view</span><span class="p">)</span>
+<a id="__codelineno-0-103" name="__codelineno-0-103"></a>
+<a id="__codelineno-0-104" name="__codelineno-0-104"></a>    <span class="nb">super</span><span class="p">()</span><span class="o">.</span><span class="fm">__init__</span><span class="p">(</span>
+<a id="__codelineno-0-105" name="__codelineno-0-105"></a>        <span class="n">method</span><span class="o">=</span><span class="s2">&quot;GET&quot;</span><span class="p">,</span>
+<a id="__codelineno-0-106" name="__codelineno-0-106"></a>        <span class="n">accept</span><span class="o">=</span><span class="n">utils</span><span class="o">.</span><span class="n">get_accept_header_for_format</span><span class="p">(</span><span class="n">data_format</span><span class="p">),</span>
+<a id="__codelineno-0-107" name="__codelineno-0-107"></a>    <span class="p">)</span>
+<a id="__codelineno-0-108" name="__codelineno-0-108"></a>    <span class="bp">self</span><span class="o">.</span><span class="n">add_param</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">_FORMAT_PARAM</span><span class="p">,</span> <span class="n">data_format</span><span class="p">)</span>
+<a id="__codelineno-0-109" name="__codelineno-0-109"></a>    <span class="bp">self</span><span class="o">.</span><span class="n">add_param</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">_VIEW_PARAM</span><span class="p">,</span> <span class="n">view</span><span class="p">)</span>
+<a id="__codelineno-0-110" name="__codelineno-0-110"></a>    <span class="bp">self</span><span class="o">.</span><span class="n">add_param</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">_DATABASE_ID_PARAM</span><span class="p">,</span> <span class="n">database</span><span class="p">)</span>
+<a id="__codelineno-0-111" name="__codelineno-0-111"></a>    <span class="bp">self</span><span class="o">.</span><span class="n">add_param</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">_GROUP_ID_PARAM</span><span class="p">,</span> <span class="n">group</span><span class="p">)</span>
+<a id="__codelineno-0-112" name="__codelineno-0-112"></a>    <span class="bp">self</span><span class="o">.</span><span class="n">add_param</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">_HOST_ID_PARAM</span><span class="p">,</span> <span class="n">host</span><span class="p">)</span>
+<a id="__codelineno-0-113" name="__codelineno-0-113"></a>    <span class="bp">self</span><span class="o">.</span><span class="n">add_param</span><span class="p">(</span>
+<a id="__codelineno-0-114" name="__codelineno-0-114"></a>        <span class="bp">self</span><span class="o">.</span><span class="n">_FULL_REFS_PARAM</span><span class="p">,</span>
+<a id="__codelineno-0-115" name="__codelineno-0-115"></a>        <span class="nb">str</span><span class="p">(</span><span class="n">full_refs</span><span class="p">)</span><span class="o">.</span><span class="n">lower</span><span class="p">()</span> <span class="k">if</span> <span class="n">full_refs</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span> <span class="k">else</span> <span class="kc">None</span><span class="p">,</span>
+<a id="__codelineno-0-116" name="__codelineno-0-116"></a>    <span class="p">)</span>
 </code></pre></div></td></tr></table></div>
                   </details>
 

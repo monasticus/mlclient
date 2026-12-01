@@ -16333,7 +16333,7 @@
         <p>A GET request to get groups summary.</p>
 <p>An ApiCall implementation representing a single GET request
 to the /manage/v2/groups endpoint.</p>
-<p>This resource address returns a summary of the groups in the cluster.
+<p>Lists the cluster's groups.
 Documentation of the REST Resource API: https://docs.marklogic.com/REST/GET/manage/v2/groups</p>
 
         <p>Initialize GroupsGetCall instance.</p>
@@ -16359,8 +16359,8 @@ Documentation of the REST Resource API: https://docs.marklogic.com/REST/GET/mana
             </td>
             <td>
               <div class="doc-md-description">
-                <p>The format of the returned data. Can be either html, json, or xml (default).
-This value overrides the Accept header if both are present.</p>
+                <p>Response format, <code>html</code>, <code>json</code> or <code>xml</code> (default, also for None); it
+also sets the Accept header.</p>
               </div>
             </td>
             <td>
@@ -16431,8 +16431,8 @@ or default. The schema view requires XML format.</p>
 <a id="__codelineno-0-59" name="__codelineno-0-59"></a><span class="sd">    Parameters</span>
 <a id="__codelineno-0-60" name="__codelineno-0-60"></a><span class="sd">    ----------</span>
 <a id="__codelineno-0-61" name="__codelineno-0-61"></a><span class="sd">    data_format : str</span>
-<a id="__codelineno-0-62" name="__codelineno-0-62"></a><span class="sd">        The format of the returned data. Can be either html, json, or xml (default).</span>
-<a id="__codelineno-0-63" name="__codelineno-0-63"></a><span class="sd">        This value overrides the Accept header if both are present.</span>
+<a id="__codelineno-0-62" name="__codelineno-0-62"></a><span class="sd">        Response format, ``html``, ``json`` or ``xml`` (default, also for None); it</span>
+<a id="__codelineno-0-63" name="__codelineno-0-63"></a><span class="sd">        also sets the Accept header.</span>
 <a id="__codelineno-0-64" name="__codelineno-0-64"></a><span class="sd">    view : str</span>
 <a id="__codelineno-0-65" name="__codelineno-0-65"></a><span class="sd">        A specific view of the returned data. Can be schema, describe,</span>
 <a id="__codelineno-0-66" name="__codelineno-0-66"></a><span class="sd">        or default. The schema view requires XML format.</span>

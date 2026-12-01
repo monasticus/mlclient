@@ -16332,8 +16332,7 @@
         <p>A POST request to commit or roll back a transaction.</p>
 <p>An ApiCall implementation representing a single POST request
 to the /v1/transactions/{txid} endpoint.</p>
-<p>Commit or roll back the transaction whose id matches the txid given
-in the request URI.
+<p>Commits or rolls back the transaction identified by txid.
 Documentation of the REST Resource API: https://docs.marklogic.com/REST/POST/v1/transactions/[txid]</p>
 
         <p>Initialize TransactionPostCall instance.</p>
@@ -16391,9 +16390,7 @@ Documentation of the REST Resource API: https://docs.marklogic.com/REST/POST/v1/
             </td>
             <td>
               <div class="doc-md-description">
-                <p>Perform this operation on the named content database
-instead of the default content database associated with the REST API
-instance. The database can be identified by name or by database id.</p>
+                <p>Content database name or ID to use instead of the REST server's default.</p>
               </div>
             </td>
             <td>
@@ -16412,7 +16409,15 @@ instance. The database can be identified by name or by database id.</p>
 
                   <details class="mkdocstrings-source">
                     <summary>Source code in <code>mlclient/calls/transactions.py</code></summary>
-                    <div class="highlight"><table class="highlighttable"><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal"><a href="#__codelineno-0-184">184</a></span>
+                    <div class="highlight"><table class="highlighttable"><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal"><a href="#__codelineno-0-176">176</a></span>
+<span class="normal"><a href="#__codelineno-0-177">177</a></span>
+<span class="normal"><a href="#__codelineno-0-178">178</a></span>
+<span class="normal"><a href="#__codelineno-0-179">179</a></span>
+<span class="normal"><a href="#__codelineno-0-180">180</a></span>
+<span class="normal"><a href="#__codelineno-0-181">181</a></span>
+<span class="normal"><a href="#__codelineno-0-182">182</a></span>
+<span class="normal"><a href="#__codelineno-0-183">183</a></span>
+<span class="normal"><a href="#__codelineno-0-184">184</a></span>
 <span class="normal"><a href="#__codelineno-0-185">185</a></span>
 <span class="normal"><a href="#__codelineno-0-186">186</a></span>
 <span class="normal"><a href="#__codelineno-0-187">187</a></span>
@@ -16428,43 +16433,31 @@ instance. The database can be identified by name or by database id.</p>
 <span class="normal"><a href="#__codelineno-0-197">197</a></span>
 <span class="normal"><a href="#__codelineno-0-198">198</a></span>
 <span class="normal"><a href="#__codelineno-0-199">199</a></span>
-<span class="normal"><a href="#__codelineno-0-200">200</a></span>
-<span class="normal"><a href="#__codelineno-0-201">201</a></span>
-<span class="normal"><a href="#__codelineno-0-202">202</a></span>
-<span class="normal"><a href="#__codelineno-0-203">203</a></span>
-<span class="normal"><a href="#__codelineno-0-204">204</a></span>
-<span class="normal"><a href="#__codelineno-0-205">205</a></span>
-<span class="normal"><a href="#__codelineno-0-206">206</a></span>
-<span class="normal"><a href="#__codelineno-0-207">207</a></span>
-<span class="normal"><a href="#__codelineno-0-208">208</a></span>
-<span class="normal"><a href="#__codelineno-0-209">209</a></span>
-<span class="normal"><a href="#__codelineno-0-210">210</a></span></pre></div></td><td class="code"><div><pre><span></span><code><a id="__codelineno-0-184" name="__codelineno-0-184"></a><span class="k">def</span><span class="w"> </span><span class="fm">__init__</span><span class="p">(</span>
-<a id="__codelineno-0-185" name="__codelineno-0-185"></a>    <span class="bp">self</span><span class="p">,</span>
-<a id="__codelineno-0-186" name="__codelineno-0-186"></a>    <span class="n">txid</span><span class="p">:</span> <span class="nb">str</span><span class="p">,</span>
-<a id="__codelineno-0-187" name="__codelineno-0-187"></a>    <span class="n">result</span><span class="p">:</span> <span class="nb">str</span><span class="p">,</span>
-<a id="__codelineno-0-188" name="__codelineno-0-188"></a>    <span class="n">database</span><span class="p">:</span> <span class="nb">str</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
-<a id="__codelineno-0-189" name="__codelineno-0-189"></a><span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
-<a id="__codelineno-0-190" name="__codelineno-0-190"></a><span class="w">    </span><span class="sd">&quot;&quot;&quot;Initialize TransactionPostCall instance.</span>
-<a id="__codelineno-0-191" name="__codelineno-0-191"></a>
-<a id="__codelineno-0-192" name="__codelineno-0-192"></a><span class="sd">    Parameters</span>
-<a id="__codelineno-0-193" name="__codelineno-0-193"></a><span class="sd">    ----------</span>
-<a id="__codelineno-0-194" name="__codelineno-0-194"></a><span class="sd">    txid : str</span>
-<a id="__codelineno-0-195" name="__codelineno-0-195"></a><span class="sd">        A transaction identifier, as returned by TransactionsPostCall.</span>
-<a id="__codelineno-0-196" name="__codelineno-0-196"></a><span class="sd">    result : str</span>
-<a id="__codelineno-0-197" name="__codelineno-0-197"></a><span class="sd">        The desired outcome of the transaction. Allowed values: commit, rollback.</span>
-<a id="__codelineno-0-198" name="__codelineno-0-198"></a><span class="sd">    database : str</span>
-<a id="__codelineno-0-199" name="__codelineno-0-199"></a><span class="sd">        Perform this operation on the named content database</span>
-<a id="__codelineno-0-200" name="__codelineno-0-200"></a><span class="sd">        instead of the default content database associated with the REST API</span>
-<a id="__codelineno-0-201" name="__codelineno-0-201"></a><span class="sd">        instance. The database can be identified by name or by database id.</span>
-<a id="__codelineno-0-202" name="__codelineno-0-202"></a><span class="sd">    &quot;&quot;&quot;</span>
-<a id="__codelineno-0-203" name="__codelineno-0-203"></a>    <span class="bp">self</span><span class="o">.</span><span class="n">_validate_params</span><span class="p">(</span><span class="n">result</span><span class="p">)</span>
-<a id="__codelineno-0-204" name="__codelineno-0-204"></a>    <span class="nb">super</span><span class="p">()</span><span class="o">.</span><span class="fm">__init__</span><span class="p">(</span>
-<a id="__codelineno-0-205" name="__codelineno-0-205"></a>        <span class="n">method</span><span class="o">=</span><span class="n">constants</span><span class="o">.</span><span class="n">METHOD_POST</span><span class="p">,</span>
-<a id="__codelineno-0-206" name="__codelineno-0-206"></a>        <span class="n">content_type</span><span class="o">=</span><span class="n">constants</span><span class="o">.</span><span class="n">HEADER_PLAIN_TEXT</span><span class="p">,</span>
-<a id="__codelineno-0-207" name="__codelineno-0-207"></a>    <span class="p">)</span>
-<a id="__codelineno-0-208" name="__codelineno-0-208"></a>    <span class="bp">self</span><span class="o">.</span><span class="n">_txid</span> <span class="o">=</span> <span class="n">txid</span>
-<a id="__codelineno-0-209" name="__codelineno-0-209"></a>    <span class="bp">self</span><span class="o">.</span><span class="n">add_param</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">_RESULT_PARAM</span><span class="p">,</span> <span class="n">result</span><span class="p">)</span>
-<a id="__codelineno-0-210" name="__codelineno-0-210"></a>    <span class="bp">self</span><span class="o">.</span><span class="n">add_param</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">_DATABASE_PARAM</span><span class="p">,</span> <span class="n">database</span><span class="p">)</span>
+<span class="normal"><a href="#__codelineno-0-200">200</a></span></pre></div></td><td class="code"><div><pre><span></span><code><a id="__codelineno-0-176" name="__codelineno-0-176"></a><span class="k">def</span><span class="w"> </span><span class="fm">__init__</span><span class="p">(</span>
+<a id="__codelineno-0-177" name="__codelineno-0-177"></a>    <span class="bp">self</span><span class="p">,</span>
+<a id="__codelineno-0-178" name="__codelineno-0-178"></a>    <span class="n">txid</span><span class="p">:</span> <span class="nb">str</span><span class="p">,</span>
+<a id="__codelineno-0-179" name="__codelineno-0-179"></a>    <span class="n">result</span><span class="p">:</span> <span class="nb">str</span><span class="p">,</span>
+<a id="__codelineno-0-180" name="__codelineno-0-180"></a>    <span class="n">database</span><span class="p">:</span> <span class="nb">str</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
+<a id="__codelineno-0-181" name="__codelineno-0-181"></a><span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
+<a id="__codelineno-0-182" name="__codelineno-0-182"></a><span class="w">    </span><span class="sd">&quot;&quot;&quot;Initialize TransactionPostCall instance.</span>
+<a id="__codelineno-0-183" name="__codelineno-0-183"></a>
+<a id="__codelineno-0-184" name="__codelineno-0-184"></a><span class="sd">    Parameters</span>
+<a id="__codelineno-0-185" name="__codelineno-0-185"></a><span class="sd">    ----------</span>
+<a id="__codelineno-0-186" name="__codelineno-0-186"></a><span class="sd">    txid : str</span>
+<a id="__codelineno-0-187" name="__codelineno-0-187"></a><span class="sd">        A transaction identifier, as returned by TransactionsPostCall.</span>
+<a id="__codelineno-0-188" name="__codelineno-0-188"></a><span class="sd">    result : str</span>
+<a id="__codelineno-0-189" name="__codelineno-0-189"></a><span class="sd">        The desired outcome of the transaction. Allowed values: commit, rollback.</span>
+<a id="__codelineno-0-190" name="__codelineno-0-190"></a><span class="sd">    database : str</span>
+<a id="__codelineno-0-191" name="__codelineno-0-191"></a><span class="sd">        Content database name or ID to use instead of the REST server&#39;s default.</span>
+<a id="__codelineno-0-192" name="__codelineno-0-192"></a><span class="sd">    &quot;&quot;&quot;</span>
+<a id="__codelineno-0-193" name="__codelineno-0-193"></a>    <span class="bp">self</span><span class="o">.</span><span class="n">_validate_params</span><span class="p">(</span><span class="n">result</span><span class="p">)</span>
+<a id="__codelineno-0-194" name="__codelineno-0-194"></a>    <span class="nb">super</span><span class="p">()</span><span class="o">.</span><span class="fm">__init__</span><span class="p">(</span>
+<a id="__codelineno-0-195" name="__codelineno-0-195"></a>        <span class="n">method</span><span class="o">=</span><span class="n">constants</span><span class="o">.</span><span class="n">METHOD_POST</span><span class="p">,</span>
+<a id="__codelineno-0-196" name="__codelineno-0-196"></a>        <span class="n">content_type</span><span class="o">=</span><span class="n">constants</span><span class="o">.</span><span class="n">HEADER_PLAIN_TEXT</span><span class="p">,</span>
+<a id="__codelineno-0-197" name="__codelineno-0-197"></a>    <span class="p">)</span>
+<a id="__codelineno-0-198" name="__codelineno-0-198"></a>    <span class="bp">self</span><span class="o">.</span><span class="n">_txid</span> <span class="o">=</span> <span class="n">txid</span>
+<a id="__codelineno-0-199" name="__codelineno-0-199"></a>    <span class="bp">self</span><span class="o">.</span><span class="n">add_param</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">_RESULT_PARAM</span><span class="p">,</span> <span class="n">result</span><span class="p">)</span>
+<a id="__codelineno-0-200" name="__codelineno-0-200"></a>    <span class="bp">self</span><span class="o">.</span><span class="n">add_param</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">_DATABASE_PARAM</span><span class="p">,</span> <span class="n">database</span><span class="p">)</span>
 </code></pre></div></td></tr></table></div>
                   </details>
 

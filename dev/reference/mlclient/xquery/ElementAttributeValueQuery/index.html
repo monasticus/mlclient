@@ -16306,6 +16306,11 @@
 
         <p>Compile and serialize native <code>cts:element-attribute-value-query</code> queries.</p>
 
+
+<details class="note" open>
+  <summary>Notes</summary>
+  <p>Native reference: https://docs.marklogic.com/cts:element-attribute-value-query</p>
+</details>
         <p>Snapshot native constructor arguments.</p>
 
 
@@ -16329,8 +16334,7 @@
             </td>
             <td>
               <div class="doc-md-description">
-                <p>One or more element QNames to match. When multiple QNames are specified, the
-query matches if any QName matches.</p>
+                <p>Element QNames to match; any one of them may match.</p>
               </div>
             </td>
             <td>
@@ -16346,8 +16350,7 @@ query matches if any QName matches.</p>
             </td>
             <td>
               <div class="doc-md-description">
-                <p>One or more attribute QNames to match. When multiple QNames are specified,
-the query matches if any QName matches.</p>
+                <p>Attribute QNames to match; any one of them may match.</p>
               </div>
             </td>
             <td>
@@ -16363,8 +16366,7 @@ the query matches if any QName matches.</p>
             </td>
             <td>
               <div class="doc-md-description">
-                <p>One or more attribute values to match. When multiple strings are specified,
-the query matches if any string matches.</p>
+                <p>Attribute values to match; any one of them may match.</p>
               </div>
             </td>
             <td>
@@ -16380,29 +16382,12 @@ the query matches if any string matches.</p>
             </td>
             <td>
               <div class="doc-md-description">
-                <p>Options to this query. The default is (). Options include: "case-sensitive"
-A case-sensitive query. "case-insensitive" A case-insensitive query.
-"diacritic-sensitive" A diacritic-sensitive query. "diacritic-insensitive" A
-diacritic-insensitive query. "punctuation-sensitive" A punctuation-sensitive
-query. "punctuation-insensitive" A punctuation-insensitive query.
-"whitespace-sensitive" A whitespace-sensitive query.
-"whitespace-insensitive" A whitespace-insensitive query. "stemmed" A stemmed
-query. "unstemmed" An unstemmed query. "wildcarded" A wildcarded query.
-"unwildcarded" An unwildcarded query. "exact" An exact match query.
-Shorthand for "case-sensitive", "diacritic-sensitive",
-"punctuation-sensitive", "whitespace-sensitive", "unstemmed", and
-"unwildcarded". "lang= iso639code " Specifies the language of the query. The
-iso639code code portion is case-insensitive, and uses the languages
-specified by ISO 639 . The default is specified in the database
-configuration. "min-occurs= number " Specifies the minimum number of
-occurrences required. If fewer that this number of words occur, the fragment
-does not match. The default is 1. "max-occurs= number " Specifies the
-maximum number of occurrences required. If more than this number of words
-occur, the fragment does not match. The default is unbounded. "synonym"
-Specifies that all of the terms in the $text parameter are considered
-synonyms for scoring purposes. The result is that occurrences of more than
-one of the synonyms are scored as if there are more occurrences of the same
-term (as opposed to having a separate term that contributes to score).</p>
+                <p>Native option strings; none by default. Options by purpose - matching
+sensitivity: "-sensitive" or "-insensitive" forms of "case", "diacritic",
+"punctuation" and "whitespace" (for example "case-insensitive"); term
+matching: "stemmed", "unstemmed", "wildcarded", "unwildcarded", "exact",
+"lang=iso639code", "synonym"; occurrence counts: "min-occurs=number",
+"max-occurs=number". The native reference describes each option.</p>
               </div>
             </td>
             <td>
@@ -16418,11 +16403,9 @@ term (as opposed to having a separate term that contributes to score).</p>
             </td>
             <td>
               <div class="doc-md-description">
-                <p>A weight for this query. Higher weights move search results up in the
-relevance order. The default is 1.0. The weight should be between 64 and
--16. Weights greater than 64 will have the same effect as a weight of 64.
-Weights less than the absolute value of 0.0625 (between -0.0625 and 0.0625)
-are rounded to 0, which means that they do not contribute to the score.</p>
+                <p>Relevance weight of this query; the server uses 1.0 when omitted. Keep it
+between -16 and 64: weights above 64 act as 64, and weights closer to zero
+than 0.0625 do not contribute to the score.</p>
               </div>
             </td>
             <td>
@@ -16441,31 +16424,7 @@ are rounded to 0, which means that they do not contribute to the score.</p>
 
                   <details class="mkdocstrings-source">
                     <summary>Source code in <code>mlclient/xquery/_cts_query.py</code></summary>
-                    <div class="highlight"><table class="highlighttable"><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal"><a href="#__codelineno-0-1716">1716</a></span>
-<span class="normal"><a href="#__codelineno-0-1717">1717</a></span>
-<span class="normal"><a href="#__codelineno-0-1718">1718</a></span>
-<span class="normal"><a href="#__codelineno-0-1719">1719</a></span>
-<span class="normal"><a href="#__codelineno-0-1720">1720</a></span>
-<span class="normal"><a href="#__codelineno-0-1721">1721</a></span>
-<span class="normal"><a href="#__codelineno-0-1722">1722</a></span>
-<span class="normal"><a href="#__codelineno-0-1723">1723</a></span>
-<span class="normal"><a href="#__codelineno-0-1724">1724</a></span>
-<span class="normal"><a href="#__codelineno-0-1725">1725</a></span>
-<span class="normal"><a href="#__codelineno-0-1726">1726</a></span>
-<span class="normal"><a href="#__codelineno-0-1727">1727</a></span>
-<span class="normal"><a href="#__codelineno-0-1728">1728</a></span>
-<span class="normal"><a href="#__codelineno-0-1729">1729</a></span>
-<span class="normal"><a href="#__codelineno-0-1730">1730</a></span>
-<span class="normal"><a href="#__codelineno-0-1731">1731</a></span>
-<span class="normal"><a href="#__codelineno-0-1732">1732</a></span>
-<span class="normal"><a href="#__codelineno-0-1733">1733</a></span>
-<span class="normal"><a href="#__codelineno-0-1734">1734</a></span>
-<span class="normal"><a href="#__codelineno-0-1735">1735</a></span>
-<span class="normal"><a href="#__codelineno-0-1736">1736</a></span>
-<span class="normal"><a href="#__codelineno-0-1737">1737</a></span>
-<span class="normal"><a href="#__codelineno-0-1738">1738</a></span>
-<span class="normal"><a href="#__codelineno-0-1739">1739</a></span>
-<span class="normal"><a href="#__codelineno-0-1740">1740</a></span>
+                    <div class="highlight"><table class="highlighttable"><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal"><a href="#__codelineno-0-1740">1740</a></span>
 <span class="normal"><a href="#__codelineno-0-1741">1741</a></span>
 <span class="normal"><a href="#__codelineno-0-1742">1742</a></span>
 <span class="normal"><a href="#__codelineno-0-1743">1743</a></span>
@@ -16500,66 +16459,46 @@ are rounded to 0, which means that they do not contribute to the score.</p>
 <span class="normal"><a href="#__codelineno-0-1772">1772</a></span>
 <span class="normal"><a href="#__codelineno-0-1773">1773</a></span>
 <span class="normal"><a href="#__codelineno-0-1774">1774</a></span>
-<span class="normal"><a href="#__codelineno-0-1775">1775</a></span></pre></div></td><td class="code"><div><pre><span></span><code><a id="__codelineno-0-1716" name="__codelineno-0-1716"></a><span class="k">def</span><span class="w"> </span><span class="fm">__init__</span><span class="p">(</span>
-<a id="__codelineno-0-1717" name="__codelineno-0-1717"></a>    <span class="bp">self</span><span class="p">,</span>
-<a id="__codelineno-0-1718" name="__codelineno-0-1718"></a>    <span class="n">element_name</span><span class="p">:</span> <span class="n">StringInput</span><span class="p">,</span>
-<a id="__codelineno-0-1719" name="__codelineno-0-1719"></a>    <span class="n">attribute_name</span><span class="p">:</span> <span class="n">StringInput</span><span class="p">,</span>
-<a id="__codelineno-0-1720" name="__codelineno-0-1720"></a>    <span class="n">text</span><span class="p">:</span> <span class="n">StringInput</span><span class="p">,</span>
-<a id="__codelineno-0-1721" name="__codelineno-0-1721"></a>    <span class="o">*</span><span class="p">,</span>
-<a id="__codelineno-0-1722" name="__codelineno-0-1722"></a>    <span class="n">options</span><span class="p">:</span> <span class="n">StringInput</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
-<a id="__codelineno-0-1723" name="__codelineno-0-1723"></a>    <span class="n">weight</span><span class="p">:</span> <span class="nb">float</span> <span class="o">|</span> <span class="n">XqyExpression</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
-<a id="__codelineno-0-1724" name="__codelineno-0-1724"></a><span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
-<a id="__codelineno-0-1725" name="__codelineno-0-1725"></a><span class="w">    </span><span class="sd">&quot;&quot;&quot;Snapshot native constructor arguments.</span>
-<a id="__codelineno-0-1726" name="__codelineno-0-1726"></a>
-<a id="__codelineno-0-1727" name="__codelineno-0-1727"></a><span class="sd">    Parameters</span>
-<a id="__codelineno-0-1728" name="__codelineno-0-1728"></a><span class="sd">    ----------</span>
-<a id="__codelineno-0-1729" name="__codelineno-0-1729"></a><span class="sd">    element_name : StringInput</span>
-<a id="__codelineno-0-1730" name="__codelineno-0-1730"></a><span class="sd">        One or more element QNames to match. When multiple QNames are specified, the</span>
-<a id="__codelineno-0-1731" name="__codelineno-0-1731"></a><span class="sd">        query matches if any QName matches.</span>
-<a id="__codelineno-0-1732" name="__codelineno-0-1732"></a><span class="sd">    attribute_name : StringInput</span>
-<a id="__codelineno-0-1733" name="__codelineno-0-1733"></a><span class="sd">        One or more attribute QNames to match. When multiple QNames are specified,</span>
-<a id="__codelineno-0-1734" name="__codelineno-0-1734"></a><span class="sd">        the query matches if any QName matches.</span>
-<a id="__codelineno-0-1735" name="__codelineno-0-1735"></a><span class="sd">    text : StringInput</span>
-<a id="__codelineno-0-1736" name="__codelineno-0-1736"></a><span class="sd">        One or more attribute values to match. When multiple strings are specified,</span>
-<a id="__codelineno-0-1737" name="__codelineno-0-1737"></a><span class="sd">        the query matches if any string matches.</span>
-<a id="__codelineno-0-1738" name="__codelineno-0-1738"></a><span class="sd">    options : StringInput, optional</span>
-<a id="__codelineno-0-1739" name="__codelineno-0-1739"></a><span class="sd">        Options to this query. The default is (). Options include: &quot;case-sensitive&quot;</span>
-<a id="__codelineno-0-1740" name="__codelineno-0-1740"></a><span class="sd">        A case-sensitive query. &quot;case-insensitive&quot; A case-insensitive query.</span>
-<a id="__codelineno-0-1741" name="__codelineno-0-1741"></a><span class="sd">        &quot;diacritic-sensitive&quot; A diacritic-sensitive query. &quot;diacritic-insensitive&quot; A</span>
-<a id="__codelineno-0-1742" name="__codelineno-0-1742"></a><span class="sd">        diacritic-insensitive query. &quot;punctuation-sensitive&quot; A punctuation-sensitive</span>
-<a id="__codelineno-0-1743" name="__codelineno-0-1743"></a><span class="sd">        query. &quot;punctuation-insensitive&quot; A punctuation-insensitive query.</span>
-<a id="__codelineno-0-1744" name="__codelineno-0-1744"></a><span class="sd">        &quot;whitespace-sensitive&quot; A whitespace-sensitive query.</span>
-<a id="__codelineno-0-1745" name="__codelineno-0-1745"></a><span class="sd">        &quot;whitespace-insensitive&quot; A whitespace-insensitive query. &quot;stemmed&quot; A stemmed</span>
-<a id="__codelineno-0-1746" name="__codelineno-0-1746"></a><span class="sd">        query. &quot;unstemmed&quot; An unstemmed query. &quot;wildcarded&quot; A wildcarded query.</span>
-<a id="__codelineno-0-1747" name="__codelineno-0-1747"></a><span class="sd">        &quot;unwildcarded&quot; An unwildcarded query. &quot;exact&quot; An exact match query.</span>
-<a id="__codelineno-0-1748" name="__codelineno-0-1748"></a><span class="sd">        Shorthand for &quot;case-sensitive&quot;, &quot;diacritic-sensitive&quot;,</span>
-<a id="__codelineno-0-1749" name="__codelineno-0-1749"></a><span class="sd">        &quot;punctuation-sensitive&quot;, &quot;whitespace-sensitive&quot;, &quot;unstemmed&quot;, and</span>
-<a id="__codelineno-0-1750" name="__codelineno-0-1750"></a><span class="sd">        &quot;unwildcarded&quot;. &quot;lang= iso639code &quot; Specifies the language of the query. The</span>
-<a id="__codelineno-0-1751" name="__codelineno-0-1751"></a><span class="sd">        iso639code code portion is case-insensitive, and uses the languages</span>
-<a id="__codelineno-0-1752" name="__codelineno-0-1752"></a><span class="sd">        specified by ISO 639 . The default is specified in the database</span>
-<a id="__codelineno-0-1753" name="__codelineno-0-1753"></a><span class="sd">        configuration. &quot;min-occurs= number &quot; Specifies the minimum number of</span>
-<a id="__codelineno-0-1754" name="__codelineno-0-1754"></a><span class="sd">        occurrences required. If fewer that this number of words occur, the fragment</span>
-<a id="__codelineno-0-1755" name="__codelineno-0-1755"></a><span class="sd">        does not match. The default is 1. &quot;max-occurs= number &quot; Specifies the</span>
-<a id="__codelineno-0-1756" name="__codelineno-0-1756"></a><span class="sd">        maximum number of occurrences required. If more than this number of words</span>
-<a id="__codelineno-0-1757" name="__codelineno-0-1757"></a><span class="sd">        occur, the fragment does not match. The default is unbounded. &quot;synonym&quot;</span>
-<a id="__codelineno-0-1758" name="__codelineno-0-1758"></a><span class="sd">        Specifies that all of the terms in the $text parameter are considered</span>
-<a id="__codelineno-0-1759" name="__codelineno-0-1759"></a><span class="sd">        synonyms for scoring purposes. The result is that occurrences of more than</span>
-<a id="__codelineno-0-1760" name="__codelineno-0-1760"></a><span class="sd">        one of the synonyms are scored as if there are more occurrences of the same</span>
-<a id="__codelineno-0-1761" name="__codelineno-0-1761"></a><span class="sd">        term (as opposed to having a separate term that contributes to score).</span>
-<a id="__codelineno-0-1762" name="__codelineno-0-1762"></a><span class="sd">    weight : float | XqyExpression | None, optional</span>
-<a id="__codelineno-0-1763" name="__codelineno-0-1763"></a><span class="sd">        A weight for this query. Higher weights move search results up in the</span>
-<a id="__codelineno-0-1764" name="__codelineno-0-1764"></a><span class="sd">        relevance order. The default is 1.0. The weight should be between 64 and</span>
-<a id="__codelineno-0-1765" name="__codelineno-0-1765"></a><span class="sd">        -16. Weights greater than 64 will have the same effect as a weight of 64.</span>
-<a id="__codelineno-0-1766" name="__codelineno-0-1766"></a><span class="sd">        Weights less than the absolute value of 0.0625 (between -0.0625 and 0.0625)</span>
-<a id="__codelineno-0-1767" name="__codelineno-0-1767"></a><span class="sd">        are rounded to 0, which means that they do not contribute to the score.</span>
-<a id="__codelineno-0-1768" name="__codelineno-0-1768"></a><span class="sd">    &quot;&quot;&quot;</span>
-<a id="__codelineno-0-1769" name="__codelineno-0-1769"></a>    <span class="bp">self</span><span class="o">.</span><span class="n">_snapshot</span><span class="p">(</span>
-<a id="__codelineno-0-1770" name="__codelineno-0-1770"></a>        <span class="n">element_name</span><span class="o">=</span><span class="n">as_qname</span><span class="p">(</span><span class="n">element_name</span><span class="p">),</span>
-<a id="__codelineno-0-1771" name="__codelineno-0-1771"></a>        <span class="n">attribute_name</span><span class="o">=</span><span class="n">as_qname</span><span class="p">(</span><span class="n">attribute_name</span><span class="p">),</span>
-<a id="__codelineno-0-1772" name="__codelineno-0-1772"></a>        <span class="n">text</span><span class="o">=</span><span class="n">as_expr</span><span class="p">(</span><span class="n">text</span><span class="p">),</span>
-<a id="__codelineno-0-1773" name="__codelineno-0-1773"></a>        <span class="n">options</span><span class="o">=</span><span class="n">_optional</span><span class="p">(</span><span class="n">options</span><span class="p">),</span>
-<a id="__codelineno-0-1774" name="__codelineno-0-1774"></a>        <span class="n">weight</span><span class="o">=</span><span class="n">_optional_double</span><span class="p">(</span><span class="n">weight</span><span class="p">),</span>
-<a id="__codelineno-0-1775" name="__codelineno-0-1775"></a>    <span class="p">)</span>
+<span class="normal"><a href="#__codelineno-0-1775">1775</a></span>
+<span class="normal"><a href="#__codelineno-0-1776">1776</a></span>
+<span class="normal"><a href="#__codelineno-0-1777">1777</a></span></pre></div></td><td class="code"><div><pre><span></span><code><a id="__codelineno-0-1740" name="__codelineno-0-1740"></a><span class="k">def</span><span class="w"> </span><span class="fm">__init__</span><span class="p">(</span>
+<a id="__codelineno-0-1741" name="__codelineno-0-1741"></a>    <span class="bp">self</span><span class="p">,</span>
+<a id="__codelineno-0-1742" name="__codelineno-0-1742"></a>    <span class="n">element_name</span><span class="p">:</span> <span class="n">StringInput</span><span class="p">,</span>
+<a id="__codelineno-0-1743" name="__codelineno-0-1743"></a>    <span class="n">attribute_name</span><span class="p">:</span> <span class="n">StringInput</span><span class="p">,</span>
+<a id="__codelineno-0-1744" name="__codelineno-0-1744"></a>    <span class="n">text</span><span class="p">:</span> <span class="n">StringInput</span><span class="p">,</span>
+<a id="__codelineno-0-1745" name="__codelineno-0-1745"></a>    <span class="o">*</span><span class="p">,</span>
+<a id="__codelineno-0-1746" name="__codelineno-0-1746"></a>    <span class="n">options</span><span class="p">:</span> <span class="n">StringInput</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
+<a id="__codelineno-0-1747" name="__codelineno-0-1747"></a>    <span class="n">weight</span><span class="p">:</span> <span class="nb">float</span> <span class="o">|</span> <span class="n">XqyExpression</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
+<a id="__codelineno-0-1748" name="__codelineno-0-1748"></a><span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
+<a id="__codelineno-0-1749" name="__codelineno-0-1749"></a><span class="w">    </span><span class="sd">&quot;&quot;&quot;Snapshot native constructor arguments.</span>
+<a id="__codelineno-0-1750" name="__codelineno-0-1750"></a>
+<a id="__codelineno-0-1751" name="__codelineno-0-1751"></a><span class="sd">    Parameters</span>
+<a id="__codelineno-0-1752" name="__codelineno-0-1752"></a><span class="sd">    ----------</span>
+<a id="__codelineno-0-1753" name="__codelineno-0-1753"></a><span class="sd">    element_name : StringInput</span>
+<a id="__codelineno-0-1754" name="__codelineno-0-1754"></a><span class="sd">        Element QNames to match; any one of them may match.</span>
+<a id="__codelineno-0-1755" name="__codelineno-0-1755"></a><span class="sd">    attribute_name : StringInput</span>
+<a id="__codelineno-0-1756" name="__codelineno-0-1756"></a><span class="sd">        Attribute QNames to match; any one of them may match.</span>
+<a id="__codelineno-0-1757" name="__codelineno-0-1757"></a><span class="sd">    text : StringInput</span>
+<a id="__codelineno-0-1758" name="__codelineno-0-1758"></a><span class="sd">        Attribute values to match; any one of them may match.</span>
+<a id="__codelineno-0-1759" name="__codelineno-0-1759"></a><span class="sd">    options : StringInput, optional</span>
+<a id="__codelineno-0-1760" name="__codelineno-0-1760"></a><span class="sd">        Native option strings; none by default. Options by purpose - matching</span>
+<a id="__codelineno-0-1761" name="__codelineno-0-1761"></a><span class="sd">        sensitivity: &quot;-sensitive&quot; or &quot;-insensitive&quot; forms of &quot;case&quot;, &quot;diacritic&quot;,</span>
+<a id="__codelineno-0-1762" name="__codelineno-0-1762"></a><span class="sd">        &quot;punctuation&quot; and &quot;whitespace&quot; (for example &quot;case-insensitive&quot;); term</span>
+<a id="__codelineno-0-1763" name="__codelineno-0-1763"></a><span class="sd">        matching: &quot;stemmed&quot;, &quot;unstemmed&quot;, &quot;wildcarded&quot;, &quot;unwildcarded&quot;, &quot;exact&quot;,</span>
+<a id="__codelineno-0-1764" name="__codelineno-0-1764"></a><span class="sd">        &quot;lang=iso639code&quot;, &quot;synonym&quot;; occurrence counts: &quot;min-occurs=number&quot;,</span>
+<a id="__codelineno-0-1765" name="__codelineno-0-1765"></a><span class="sd">        &quot;max-occurs=number&quot;. The native reference describes each option.</span>
+<a id="__codelineno-0-1766" name="__codelineno-0-1766"></a><span class="sd">    weight : float | XqyExpression | None, optional</span>
+<a id="__codelineno-0-1767" name="__codelineno-0-1767"></a><span class="sd">        Relevance weight of this query; the server uses 1.0 when omitted. Keep it</span>
+<a id="__codelineno-0-1768" name="__codelineno-0-1768"></a><span class="sd">        between -16 and 64: weights above 64 act as 64, and weights closer to zero</span>
+<a id="__codelineno-0-1769" name="__codelineno-0-1769"></a><span class="sd">        than 0.0625 do not contribute to the score.</span>
+<a id="__codelineno-0-1770" name="__codelineno-0-1770"></a><span class="sd">    &quot;&quot;&quot;</span>
+<a id="__codelineno-0-1771" name="__codelineno-0-1771"></a>    <span class="bp">self</span><span class="o">.</span><span class="n">_snapshot</span><span class="p">(</span>
+<a id="__codelineno-0-1772" name="__codelineno-0-1772"></a>        <span class="n">element_name</span><span class="o">=</span><span class="n">as_qname</span><span class="p">(</span><span class="n">element_name</span><span class="p">),</span>
+<a id="__codelineno-0-1773" name="__codelineno-0-1773"></a>        <span class="n">attribute_name</span><span class="o">=</span><span class="n">as_qname</span><span class="p">(</span><span class="n">attribute_name</span><span class="p">),</span>
+<a id="__codelineno-0-1774" name="__codelineno-0-1774"></a>        <span class="n">text</span><span class="o">=</span><span class="n">as_expr</span><span class="p">(</span><span class="n">text</span><span class="p">),</span>
+<a id="__codelineno-0-1775" name="__codelineno-0-1775"></a>        <span class="n">options</span><span class="o">=</span><span class="n">_optional</span><span class="p">(</span><span class="n">options</span><span class="p">),</span>
+<a id="__codelineno-0-1776" name="__codelineno-0-1776"></a>        <span class="n">weight</span><span class="o">=</span><span class="n">_optional_double</span><span class="p">(</span><span class="n">weight</span><span class="p">),</span>
+<a id="__codelineno-0-1777" name="__codelineno-0-1777"></a>    <span class="p">)</span>
 </code></pre></div></td></tr></table></div>
                   </details>
 

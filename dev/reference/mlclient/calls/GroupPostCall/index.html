@@ -16330,8 +16330,7 @@
         <p>A POST request to restart or shut down a group.</p>
 <p>An ApiCall implementation representing a single POST request
 to the /manage/v2/groups/{id|name} endpoint.</p>
-<p>This resource address can be used to restart or shutdown a group in the
-cluster. The group can be identified either by ID or name.
+<p>Restarts or shuts down one group, given by id or name.
 Documentation of the REST Resource API:
 https://docs.marklogic.com/REST/POST/manage/v2/groups/[id-or-name]</p>
 
@@ -16394,7 +16393,9 @@ or {"operation": "shutdown-group"}.</p>
 
                   <details class="mkdocstrings-source">
                     <summary>Source code in <code>mlclient/calls/groups.py</code></summary>
-                    <div class="highlight"><table class="highlighttable"><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal"><a href="#__codelineno-0-301">301</a></span>
+                    <div class="highlight"><table class="highlighttable"><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal"><a href="#__codelineno-0-299">299</a></span>
+<span class="normal"><a href="#__codelineno-0-300">300</a></span>
+<span class="normal"><a href="#__codelineno-0-301">301</a></span>
 <span class="normal"><a href="#__codelineno-0-302">302</a></span>
 <span class="normal"><a href="#__codelineno-0-303">303</a></span>
 <span class="normal"><a href="#__codelineno-0-304">304</a></span>
@@ -16416,33 +16417,31 @@ or {"operation": "shutdown-group"}.</p>
 <span class="normal"><a href="#__codelineno-0-320">320</a></span>
 <span class="normal"><a href="#__codelineno-0-321">321</a></span>
 <span class="normal"><a href="#__codelineno-0-322">322</a></span>
-<span class="normal"><a href="#__codelineno-0-323">323</a></span>
-<span class="normal"><a href="#__codelineno-0-324">324</a></span>
-<span class="normal"><a href="#__codelineno-0-325">325</a></span></pre></div></td><td class="code"><div><pre><span></span><code><a id="__codelineno-0-301" name="__codelineno-0-301"></a><span class="k">def</span><span class="w"> </span><span class="fm">__init__</span><span class="p">(</span>
-<a id="__codelineno-0-302" name="__codelineno-0-302"></a>    <span class="bp">self</span><span class="p">,</span>
-<a id="__codelineno-0-303" name="__codelineno-0-303"></a>    <span class="n">group</span><span class="p">:</span> <span class="nb">str</span><span class="p">,</span>
-<a id="__codelineno-0-304" name="__codelineno-0-304"></a>    <span class="n">body</span><span class="p">:</span> <span class="nb">str</span> <span class="o">|</span> <span class="nb">dict</span><span class="p">,</span>
-<a id="__codelineno-0-305" name="__codelineno-0-305"></a><span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
-<a id="__codelineno-0-306" name="__codelineno-0-306"></a><span class="w">    </span><span class="sd">&quot;&quot;&quot;Initialize GroupPostCall instance.</span>
-<a id="__codelineno-0-307" name="__codelineno-0-307"></a>
-<a id="__codelineno-0-308" name="__codelineno-0-308"></a><span class="sd">    Parameters</span>
-<a id="__codelineno-0-309" name="__codelineno-0-309"></a><span class="sd">    ----------</span>
-<a id="__codelineno-0-310" name="__codelineno-0-310"></a><span class="sd">    group : str</span>
-<a id="__codelineno-0-311" name="__codelineno-0-311"></a><span class="sd">        A group identifier. The group can be identified either by ID or name.</span>
-<a id="__codelineno-0-312" name="__codelineno-0-312"></a><span class="sd">    body : str | dict</span>
-<a id="__codelineno-0-313" name="__codelineno-0-313"></a><span class="sd">        The operation in XML or JSON format: {&quot;operation&quot;: &quot;restart-group&quot;}</span>
-<a id="__codelineno-0-314" name="__codelineno-0-314"></a><span class="sd">        or {&quot;operation&quot;: &quot;shutdown-group&quot;}.</span>
-<a id="__codelineno-0-315" name="__codelineno-0-315"></a><span class="sd">    &quot;&quot;&quot;</span>
-<a id="__codelineno-0-316" name="__codelineno-0-316"></a>    <span class="n">body</span><span class="p">,</span> <span class="n">content_type</span> <span class="o">=</span> <span class="n">call_utils</span><span class="o">.</span><span class="n">request_body_with_content_type</span><span class="p">(</span>
-<a id="__codelineno-0-317" name="__codelineno-0-317"></a>        <span class="n">body</span><span class="p">,</span>
-<a id="__codelineno-0-318" name="__codelineno-0-318"></a>        <span class="s2">&quot;POST /manage/v2/groups/{id|name}&quot;</span><span class="p">,</span>
-<a id="__codelineno-0-319" name="__codelineno-0-319"></a>    <span class="p">)</span>
-<a id="__codelineno-0-320" name="__codelineno-0-320"></a>    <span class="nb">super</span><span class="p">()</span><span class="o">.</span><span class="fm">__init__</span><span class="p">(</span>
-<a id="__codelineno-0-321" name="__codelineno-0-321"></a>        <span class="n">method</span><span class="o">=</span><span class="n">constants</span><span class="o">.</span><span class="n">METHOD_POST</span><span class="p">,</span>
-<a id="__codelineno-0-322" name="__codelineno-0-322"></a>        <span class="n">content_type</span><span class="o">=</span><span class="n">content_type</span><span class="p">,</span>
-<a id="__codelineno-0-323" name="__codelineno-0-323"></a>        <span class="n">body</span><span class="o">=</span><span class="n">body</span><span class="p">,</span>
-<a id="__codelineno-0-324" name="__codelineno-0-324"></a>    <span class="p">)</span>
-<a id="__codelineno-0-325" name="__codelineno-0-325"></a>    <span class="bp">self</span><span class="o">.</span><span class="n">_group</span> <span class="o">=</span> <span class="n">group</span>
+<span class="normal"><a href="#__codelineno-0-323">323</a></span></pre></div></td><td class="code"><div><pre><span></span><code><a id="__codelineno-0-299" name="__codelineno-0-299"></a><span class="k">def</span><span class="w"> </span><span class="fm">__init__</span><span class="p">(</span>
+<a id="__codelineno-0-300" name="__codelineno-0-300"></a>    <span class="bp">self</span><span class="p">,</span>
+<a id="__codelineno-0-301" name="__codelineno-0-301"></a>    <span class="n">group</span><span class="p">:</span> <span class="nb">str</span><span class="p">,</span>
+<a id="__codelineno-0-302" name="__codelineno-0-302"></a>    <span class="n">body</span><span class="p">:</span> <span class="nb">str</span> <span class="o">|</span> <span class="nb">dict</span><span class="p">,</span>
+<a id="__codelineno-0-303" name="__codelineno-0-303"></a><span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
+<a id="__codelineno-0-304" name="__codelineno-0-304"></a><span class="w">    </span><span class="sd">&quot;&quot;&quot;Initialize GroupPostCall instance.</span>
+<a id="__codelineno-0-305" name="__codelineno-0-305"></a>
+<a id="__codelineno-0-306" name="__codelineno-0-306"></a><span class="sd">    Parameters</span>
+<a id="__codelineno-0-307" name="__codelineno-0-307"></a><span class="sd">    ----------</span>
+<a id="__codelineno-0-308" name="__codelineno-0-308"></a><span class="sd">    group : str</span>
+<a id="__codelineno-0-309" name="__codelineno-0-309"></a><span class="sd">        A group identifier. The group can be identified either by ID or name.</span>
+<a id="__codelineno-0-310" name="__codelineno-0-310"></a><span class="sd">    body : str | dict</span>
+<a id="__codelineno-0-311" name="__codelineno-0-311"></a><span class="sd">        The operation in XML or JSON format: {&quot;operation&quot;: &quot;restart-group&quot;}</span>
+<a id="__codelineno-0-312" name="__codelineno-0-312"></a><span class="sd">        or {&quot;operation&quot;: &quot;shutdown-group&quot;}.</span>
+<a id="__codelineno-0-313" name="__codelineno-0-313"></a><span class="sd">    &quot;&quot;&quot;</span>
+<a id="__codelineno-0-314" name="__codelineno-0-314"></a>    <span class="n">body</span><span class="p">,</span> <span class="n">content_type</span> <span class="o">=</span> <span class="n">call_utils</span><span class="o">.</span><span class="n">request_body_with_content_type</span><span class="p">(</span>
+<a id="__codelineno-0-315" name="__codelineno-0-315"></a>        <span class="n">body</span><span class="p">,</span>
+<a id="__codelineno-0-316" name="__codelineno-0-316"></a>        <span class="s2">&quot;POST /manage/v2/groups/{id|name}&quot;</span><span class="p">,</span>
+<a id="__codelineno-0-317" name="__codelineno-0-317"></a>    <span class="p">)</span>
+<a id="__codelineno-0-318" name="__codelineno-0-318"></a>    <span class="nb">super</span><span class="p">()</span><span class="o">.</span><span class="fm">__init__</span><span class="p">(</span>
+<a id="__codelineno-0-319" name="__codelineno-0-319"></a>        <span class="n">method</span><span class="o">=</span><span class="n">constants</span><span class="o">.</span><span class="n">METHOD_POST</span><span class="p">,</span>
+<a id="__codelineno-0-320" name="__codelineno-0-320"></a>        <span class="n">content_type</span><span class="o">=</span><span class="n">content_type</span><span class="p">,</span>
+<a id="__codelineno-0-321" name="__codelineno-0-321"></a>        <span class="n">body</span><span class="o">=</span><span class="n">body</span><span class="p">,</span>
+<a id="__codelineno-0-322" name="__codelineno-0-322"></a>    <span class="p">)</span>
+<a id="__codelineno-0-323" name="__codelineno-0-323"></a>    <span class="bp">self</span><span class="o">.</span><span class="n">_group</span> <span class="o">=</span> <span class="n">group</span>
 </code></pre></div></td></tr></table></div>
                   </details>
 

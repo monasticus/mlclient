@@ -16330,9 +16330,8 @@
         <p>A POST request to manage a database.</p>
 <p>An ApiCall implementation representing a single POST request
 to the /manage/v2/databases/{id|name} endpoint.</p>
-<p>This resource address can be used to clear the contents of the named database
-and to perform various configuration operations on the database.
-The database can be identified either by id or name.
+<p>Runs an operation, such as clearing its content, on one database given by id or
+name.
 Documentation of the REST Resource API:
 https://docs.marklogic.com/REST/POST/manage/v2/databases/[id-or-name]</p>
 
@@ -16359,7 +16358,7 @@ https://docs.marklogic.com/REST/POST/manage/v2/databases/[id-or-name]</p>
             </td>
             <td>
               <div class="doc-md-description">
-                <p>A database identifier. The database can be identified either by ID or name.</p>
+                <p>Database name or ID.</p>
               </div>
             </td>
             <td>
@@ -16394,7 +16393,8 @@ https://docs.marklogic.com/REST/POST/manage/v2/databases/[id-or-name]</p>
 
                   <details class="mkdocstrings-source">
                     <summary>Source code in <code>mlclient/calls/databases.py</code></summary>
-                    <div class="highlight"><table class="highlighttable"><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal"><a href="#__codelineno-0-289">289</a></span>
+                    <div class="highlight"><table class="highlighttable"><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal"><a href="#__codelineno-0-288">288</a></span>
+<span class="normal"><a href="#__codelineno-0-289">289</a></span>
 <span class="normal"><a href="#__codelineno-0-290">290</a></span>
 <span class="normal"><a href="#__codelineno-0-291">291</a></span>
 <span class="normal"><a href="#__codelineno-0-292">292</a></span>
@@ -16412,27 +16412,26 @@ https://docs.marklogic.com/REST/POST/manage/v2/databases/[id-or-name]</p>
 <span class="normal"><a href="#__codelineno-0-304">304</a></span>
 <span class="normal"><a href="#__codelineno-0-305">305</a></span>
 <span class="normal"><a href="#__codelineno-0-306">306</a></span>
-<span class="normal"><a href="#__codelineno-0-307">307</a></span>
-<span class="normal"><a href="#__codelineno-0-308">308</a></span></pre></div></td><td class="code"><div><pre><span></span><code><a id="__codelineno-0-289" name="__codelineno-0-289"></a><span class="k">def</span><span class="w"> </span><span class="fm">__init__</span><span class="p">(</span>
-<a id="__codelineno-0-290" name="__codelineno-0-290"></a>    <span class="bp">self</span><span class="p">,</span>
-<a id="__codelineno-0-291" name="__codelineno-0-291"></a>    <span class="n">database</span><span class="p">:</span> <span class="nb">str</span><span class="p">,</span>
-<a id="__codelineno-0-292" name="__codelineno-0-292"></a>    <span class="n">body</span><span class="p">:</span> <span class="nb">str</span> <span class="o">|</span> <span class="nb">dict</span><span class="p">,</span>
-<a id="__codelineno-0-293" name="__codelineno-0-293"></a><span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
-<a id="__codelineno-0-294" name="__codelineno-0-294"></a><span class="w">    </span><span class="sd">&quot;&quot;&quot;Initialize DatabasePostCall instance.</span>
-<a id="__codelineno-0-295" name="__codelineno-0-295"></a>
-<a id="__codelineno-0-296" name="__codelineno-0-296"></a><span class="sd">    Parameters</span>
-<a id="__codelineno-0-297" name="__codelineno-0-297"></a><span class="sd">    ----------</span>
-<a id="__codelineno-0-298" name="__codelineno-0-298"></a><span class="sd">    database : str</span>
-<a id="__codelineno-0-299" name="__codelineno-0-299"></a><span class="sd">        A database identifier. The database can be identified either by ID or name.</span>
-<a id="__codelineno-0-300" name="__codelineno-0-300"></a><span class="sd">    body : str | dict</span>
-<a id="__codelineno-0-301" name="__codelineno-0-301"></a><span class="sd">        A database properties in XML or JSON format.</span>
-<a id="__codelineno-0-302" name="__codelineno-0-302"></a><span class="sd">    &quot;&quot;&quot;</span>
-<a id="__codelineno-0-303" name="__codelineno-0-303"></a>    <span class="bp">self</span><span class="o">.</span><span class="n">_validate_params</span><span class="p">(</span><span class="n">body</span><span class="p">)</span>
-<a id="__codelineno-0-304" name="__codelineno-0-304"></a>    <span class="n">content_type</span> <span class="o">=</span> <span class="n">utils</span><span class="o">.</span><span class="n">get_content_type_header_for_data</span><span class="p">(</span><span class="n">body</span><span class="p">)</span>
-<a id="__codelineno-0-305" name="__codelineno-0-305"></a>    <span class="k">if</span> <span class="n">content_type</span> <span class="o">==</span> <span class="n">constants</span><span class="o">.</span><span class="n">HEADER_JSON</span> <span class="ow">and</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">body</span><span class="p">,</span> <span class="nb">str</span><span class="p">):</span>
-<a id="__codelineno-0-306" name="__codelineno-0-306"></a>        <span class="n">body</span> <span class="o">=</span> <span class="n">json</span><span class="o">.</span><span class="n">loads</span><span class="p">(</span><span class="n">body</span><span class="p">)</span>
-<a id="__codelineno-0-307" name="__codelineno-0-307"></a>    <span class="nb">super</span><span class="p">()</span><span class="o">.</span><span class="fm">__init__</span><span class="p">(</span><span class="n">method</span><span class="o">=</span><span class="s2">&quot;POST&quot;</span><span class="p">,</span> <span class="n">content_type</span><span class="o">=</span><span class="n">content_type</span><span class="p">,</span> <span class="n">body</span><span class="o">=</span><span class="n">body</span><span class="p">)</span>
-<a id="__codelineno-0-308" name="__codelineno-0-308"></a>    <span class="bp">self</span><span class="o">.</span><span class="n">_database</span> <span class="o">=</span> <span class="n">database</span>
+<span class="normal"><a href="#__codelineno-0-307">307</a></span></pre></div></td><td class="code"><div><pre><span></span><code><a id="__codelineno-0-288" name="__codelineno-0-288"></a><span class="k">def</span><span class="w"> </span><span class="fm">__init__</span><span class="p">(</span>
+<a id="__codelineno-0-289" name="__codelineno-0-289"></a>    <span class="bp">self</span><span class="p">,</span>
+<a id="__codelineno-0-290" name="__codelineno-0-290"></a>    <span class="n">database</span><span class="p">:</span> <span class="nb">str</span><span class="p">,</span>
+<a id="__codelineno-0-291" name="__codelineno-0-291"></a>    <span class="n">body</span><span class="p">:</span> <span class="nb">str</span> <span class="o">|</span> <span class="nb">dict</span><span class="p">,</span>
+<a id="__codelineno-0-292" name="__codelineno-0-292"></a><span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
+<a id="__codelineno-0-293" name="__codelineno-0-293"></a><span class="w">    </span><span class="sd">&quot;&quot;&quot;Initialize DatabasePostCall instance.</span>
+<a id="__codelineno-0-294" name="__codelineno-0-294"></a>
+<a id="__codelineno-0-295" name="__codelineno-0-295"></a><span class="sd">    Parameters</span>
+<a id="__codelineno-0-296" name="__codelineno-0-296"></a><span class="sd">    ----------</span>
+<a id="__codelineno-0-297" name="__codelineno-0-297"></a><span class="sd">    database : str</span>
+<a id="__codelineno-0-298" name="__codelineno-0-298"></a><span class="sd">        Database name or ID.</span>
+<a id="__codelineno-0-299" name="__codelineno-0-299"></a><span class="sd">    body : str | dict</span>
+<a id="__codelineno-0-300" name="__codelineno-0-300"></a><span class="sd">        A database properties in XML or JSON format.</span>
+<a id="__codelineno-0-301" name="__codelineno-0-301"></a><span class="sd">    &quot;&quot;&quot;</span>
+<a id="__codelineno-0-302" name="__codelineno-0-302"></a>    <span class="bp">self</span><span class="o">.</span><span class="n">_validate_params</span><span class="p">(</span><span class="n">body</span><span class="p">)</span>
+<a id="__codelineno-0-303" name="__codelineno-0-303"></a>    <span class="n">content_type</span> <span class="o">=</span> <span class="n">utils</span><span class="o">.</span><span class="n">get_content_type_header_for_data</span><span class="p">(</span><span class="n">body</span><span class="p">)</span>
+<a id="__codelineno-0-304" name="__codelineno-0-304"></a>    <span class="k">if</span> <span class="n">content_type</span> <span class="o">==</span> <span class="n">constants</span><span class="o">.</span><span class="n">HEADER_JSON</span> <span class="ow">and</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">body</span><span class="p">,</span> <span class="nb">str</span><span class="p">):</span>
+<a id="__codelineno-0-305" name="__codelineno-0-305"></a>        <span class="n">body</span> <span class="o">=</span> <span class="n">json</span><span class="o">.</span><span class="n">loads</span><span class="p">(</span><span class="n">body</span><span class="p">)</span>
+<a id="__codelineno-0-306" name="__codelineno-0-306"></a>    <span class="nb">super</span><span class="p">()</span><span class="o">.</span><span class="fm">__init__</span><span class="p">(</span><span class="n">method</span><span class="o">=</span><span class="s2">&quot;POST&quot;</span><span class="p">,</span> <span class="n">content_type</span><span class="o">=</span><span class="n">content_type</span><span class="p">,</span> <span class="n">body</span><span class="o">=</span><span class="n">body</span><span class="p">)</span>
+<a id="__codelineno-0-307" name="__codelineno-0-307"></a>    <span class="bp">self</span><span class="o">.</span><span class="n">_database</span> <span class="o">=</span> <span class="n">database</span>
 </code></pre></div></td></tr></table></div>
                   </details>
 

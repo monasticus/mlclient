@@ -16314,8 +16314,8 @@
         <p>A GET request to search the database or read matching documents.</p>
 <p>An ApiCall implementation representing a single GET request
 to the /v1/search endpoint.</p>
-<p>Search the database using a string query, structured query, or cts:query.
-You can request search results and/or matching documents in the response.
+<p>Search documents with a string, structured or cts query; the response holds
+search results, the matching documents, or both.
 Documentation of the REST Resource API: https://docs.marklogic.com/REST/GET/v1/search</p>
 
         <p>Initialize SearchGetCall instance.</p>
@@ -16357,8 +16357,8 @@ Documentation of the REST Resource API: https://docs.marklogic.com/REST/GET/v1/s
             </td>
             <td>
               <div class="doc-md-description">
-                <p>A structured query or cts:query as a string. That is, a serialized
-representation of a search:query element or a cts:query.</p>
+                <p>Serialized structured query (search:query) or cts:query, as XML or JSON
+text.</p>
               </div>
             </td>
             <td>
@@ -16374,8 +16374,7 @@ representation of a search:query element or a cts:query.</p>
             </td>
             <td>
               <div class="doc-md-description">
-                <p>The index of the first result to return. Results are numbered
-beginning with 1. Default: 1.</p>
+                <p>One-based position of the first result to return (server default 1).</p>
               </div>
             </td>
             <td>
@@ -16391,8 +16390,8 @@ beginning with 1. Default: 1.</p>
             </td>
             <td>
               <div class="doc-md-description">
-                <p>The maximum number of results to return in this request.
-Default: 10, or the length configured by the query options.</p>
+                <p>Number of results per page; the server uses 10 or the page length set in the
+query options.</p>
               </div>
             </td>
             <td>
@@ -16408,8 +16407,7 @@ Default: 10, or the length configured by the query options.</p>
             </td>
             <td>
               <div class="doc-md-description">
-                <p>The name of query options previously created via a PUT or POST
-request to the /v1/config/query service.</p>
+                <p>Name of persistent query options installed through /v1/config/query.</p>
               </div>
             </td>
             <td>
@@ -16425,9 +16423,9 @@ request to the /v1/config/query service.</p>
             </td>
             <td>
               <div class="doc-md-description">
-                <p>The view of the search results to return in the response.
-Accepted values: facets, results, metadata, all, none.
-Default: all for a normal search, none for a multi-document read.</p>
+                <p>Parts of the search response to include: facets, results, metadata, all or
+none. The server includes all for a search and none for a multi-document
+read.</p>
               </div>
             </td>
             <td>
@@ -16443,12 +16441,9 @@ Default: all for a normal search, none for a multi-document read.</p>
             </td>
             <td>
               <div class="doc-md-description">
-                <p>The category of data to fetch about the matching documents. Category
-can be specified multiple times to retrieve any combination of content
-and metadata. Valid categories: content (default), metadata,
-metadata-values, collections, permissions, properties, and quality.
-Use metadata to request all categories except content. You can only
-use this parameter when making a multi-document read request.</p>
+                <p>Multi-document reads only: what to return for each match - content
+(default), metadata (every category except content), metadata-values,
+collections, permissions, properties or quality; several may be combined.</p>
               </div>
             </td>
             <td>
@@ -16464,9 +16459,8 @@ use this parameter when making a multi-document read request.</p>
             </td>
             <td>
               <div class="doc-md-description">
-                <p>Perform this operation on the named content database instead
-of the default content database associated with the REST API instance.
-Using an alternative database requires the "eval-in" privilege.</p>
+                <p>Content database to use instead of the REST server's default; requires the
+<code>eval-in</code> privilege.</p>
               </div>
             </td>
             <td>
@@ -16482,11 +16476,9 @@ Using an alternative database requires the "eval-in" privilege.</p>
             </td>
             <td>
               <div class="doc-md-description">
-                <p>For a normal search operation, an Accept header override; it affects
-the content type of the response search results. For a multi-document
-read, it specifies the content type of returned metadata and the search
-results (if requested); it has no effect on returned document content.
-Accepted values: json or xml. Default: xml.</p>
+                <p><code>json</code> or <code>xml</code>; the server defaults to <code>xml</code>. For a search it sets
+the result format in place of the Accept header; for a multi-document read
+it sets the format of metadata and search results, not of document content.</p>
               </div>
             </td>
             <td>
@@ -16502,8 +16494,7 @@ Accepted values: json or xml. Default: xml.</p>
             </td>
             <td>
               <div class="doc-md-description">
-                <p>The transaction identifier of the multi-statement transaction in which
-to service this request.</p>
+                <p>Identifier of an open multi-statement transaction to run the request in.</p>
               </div>
             </td>
             <td>
@@ -16519,9 +16510,8 @@ to service this request.</p>
             </td>
             <td>
               <div class="doc-md-description">
-                <p>Filter search results to include only matches in the named collection.
-If you specify this parameter multiple times, the collections are
-OR related.</p>
+                <p>Collection name(s) the matches must belong to; several names match any of
+them.</p>
               </div>
             </td>
             <td>
@@ -16537,8 +16527,7 @@ OR related.</p>
             </td>
             <td>
               <div class="doc-md-description">
-                <p>Filter search results to include only matches from documents in
-the specified database directory.</p>
+                <p>Database directory the matching documents must be in.</p>
               </div>
             </td>
             <td>
@@ -16554,8 +16543,7 @@ the specified database directory.</p>
             </td>
             <td>
               <div class="doc-md-description">
-                <p>Names a search result transformation previously installed via
-the /transforms service.</p>
+                <p>Name of an installed transform applied to the response.</p>
               </div>
             </td>
             <td>
@@ -16571,9 +16559,7 @@ the /transforms service.</p>
             </td>
             <td>
               <div class="doc-md-description">
-                <p>A transform parameter names and values. For example, { "myparam": 1 }.
-Transform parameters are passed to the transform named in the transform
-parameter.</p>
+                <p>Transform parameter names and values, passed to the named transform.</p>
               </div>
             </td>
             <td>
@@ -16589,9 +16575,8 @@ parameter.</p>
             </td>
             <td>
               <div class="doc-md-description">
-                <p>A timestamp returned in the ML-Effective-Timestamp header of a previous
-request. Use this parameter to iteratively fetch search results based
-on the contents of the database at a fixed point-in-time.</p>
+                <p>Point-in-time to read at, typically the ML-Effective-Timestamp value of an
+earlier response.</p>
               </div>
             </td>
             <td>
@@ -16607,7 +16592,7 @@ on the contents of the database at a fixed point-in-time.</p>
             </td>
             <td>
               <div class="doc-md-description">
-                <p>The name of forest(s) to which results should be limited.</p>
+                <p>Forest name(s) to restrict the results to.</p>
               </div>
             </td>
             <td>
@@ -16740,22 +16725,7 @@ matching content and/or metadata instead of only search results.</p>
 <span class="normal"><a href="#__codelineno-0-228">228</a></span>
 <span class="normal"><a href="#__codelineno-0-229">229</a></span>
 <span class="normal"><a href="#__codelineno-0-230">230</a></span>
-<span class="normal"><a href="#__codelineno-0-231">231</a></span>
-<span class="normal"><a href="#__codelineno-0-232">232</a></span>
-<span class="normal"><a href="#__codelineno-0-233">233</a></span>
-<span class="normal"><a href="#__codelineno-0-234">234</a></span>
-<span class="normal"><a href="#__codelineno-0-235">235</a></span>
-<span class="normal"><a href="#__codelineno-0-236">236</a></span>
-<span class="normal"><a href="#__codelineno-0-237">237</a></span>
-<span class="normal"><a href="#__codelineno-0-238">238</a></span>
-<span class="normal"><a href="#__codelineno-0-239">239</a></span>
-<span class="normal"><a href="#__codelineno-0-240">240</a></span>
-<span class="normal"><a href="#__codelineno-0-241">241</a></span>
-<span class="normal"><a href="#__codelineno-0-242">242</a></span>
-<span class="normal"><a href="#__codelineno-0-243">243</a></span>
-<span class="normal"><a href="#__codelineno-0-244">244</a></span>
-<span class="normal"><a href="#__codelineno-0-245">245</a></span>
-<span class="normal"><a href="#__codelineno-0-246">246</a></span></pre></div></td><td class="code"><div><pre><span></span><code><a id="__codelineno-0-134" name="__codelineno-0-134"></a><span class="k">def</span><span class="w"> </span><span class="fm">__init__</span><span class="p">(</span>
+<span class="normal"><a href="#__codelineno-0-231">231</a></span></pre></div></td><td class="code"><div><pre><span></span><code><a id="__codelineno-0-134" name="__codelineno-0-134"></a><span class="k">def</span><span class="w"> </span><span class="fm">__init__</span><span class="p">(</span>
 <a id="__codelineno-0-135" name="__codelineno-0-135"></a>    <span class="bp">self</span><span class="p">,</span>
 <a id="__codelineno-0-136" name="__codelineno-0-136"></a>    <span class="n">q</span><span class="p">:</span> <span class="nb">str</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
 <a id="__codelineno-0-137" name="__codelineno-0-137"></a>    <span class="n">structured_query</span><span class="p">:</span> <span class="nb">str</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
@@ -16782,92 +16752,77 @@ matching content and/or metadata instead of only search results.</p>
 <a id="__codelineno-0-158" name="__codelineno-0-158"></a><span class="sd">    q : str</span>
 <a id="__codelineno-0-159" name="__codelineno-0-159"></a><span class="sd">        A string query expressed in the Search API grammar.</span>
 <a id="__codelineno-0-160" name="__codelineno-0-160"></a><span class="sd">    structured_query : str</span>
-<a id="__codelineno-0-161" name="__codelineno-0-161"></a><span class="sd">        A structured query or cts:query as a string. That is, a serialized</span>
-<a id="__codelineno-0-162" name="__codelineno-0-162"></a><span class="sd">        representation of a search:query element or a cts:query.</span>
+<a id="__codelineno-0-161" name="__codelineno-0-161"></a><span class="sd">        Serialized structured query (search:query) or cts:query, as XML or JSON</span>
+<a id="__codelineno-0-162" name="__codelineno-0-162"></a><span class="sd">        text.</span>
 <a id="__codelineno-0-163" name="__codelineno-0-163"></a><span class="sd">    start : int</span>
-<a id="__codelineno-0-164" name="__codelineno-0-164"></a><span class="sd">        The index of the first result to return. Results are numbered</span>
-<a id="__codelineno-0-165" name="__codelineno-0-165"></a><span class="sd">        beginning with 1. Default: 1.</span>
-<a id="__codelineno-0-166" name="__codelineno-0-166"></a><span class="sd">    page_length : int</span>
-<a id="__codelineno-0-167" name="__codelineno-0-167"></a><span class="sd">        The maximum number of results to return in this request.</span>
-<a id="__codelineno-0-168" name="__codelineno-0-168"></a><span class="sd">        Default: 10, or the length configured by the query options.</span>
-<a id="__codelineno-0-169" name="__codelineno-0-169"></a><span class="sd">    options : str</span>
-<a id="__codelineno-0-170" name="__codelineno-0-170"></a><span class="sd">        The name of query options previously created via a PUT or POST</span>
-<a id="__codelineno-0-171" name="__codelineno-0-171"></a><span class="sd">        request to the /v1/config/query service.</span>
-<a id="__codelineno-0-172" name="__codelineno-0-172"></a><span class="sd">    view : str</span>
-<a id="__codelineno-0-173" name="__codelineno-0-173"></a><span class="sd">        The view of the search results to return in the response.</span>
-<a id="__codelineno-0-174" name="__codelineno-0-174"></a><span class="sd">        Accepted values: facets, results, metadata, all, none.</span>
-<a id="__codelineno-0-175" name="__codelineno-0-175"></a><span class="sd">        Default: all for a normal search, none for a multi-document read.</span>
-<a id="__codelineno-0-176" name="__codelineno-0-176"></a><span class="sd">    category : str | list</span>
-<a id="__codelineno-0-177" name="__codelineno-0-177"></a><span class="sd">        The category of data to fetch about the matching documents. Category</span>
-<a id="__codelineno-0-178" name="__codelineno-0-178"></a><span class="sd">        can be specified multiple times to retrieve any combination of content</span>
-<a id="__codelineno-0-179" name="__codelineno-0-179"></a><span class="sd">        and metadata. Valid categories: content (default), metadata,</span>
-<a id="__codelineno-0-180" name="__codelineno-0-180"></a><span class="sd">        metadata-values, collections, permissions, properties, and quality.</span>
-<a id="__codelineno-0-181" name="__codelineno-0-181"></a><span class="sd">        Use metadata to request all categories except content. You can only</span>
-<a id="__codelineno-0-182" name="__codelineno-0-182"></a><span class="sd">        use this parameter when making a multi-document read request.</span>
-<a id="__codelineno-0-183" name="__codelineno-0-183"></a><span class="sd">    database : str</span>
-<a id="__codelineno-0-184" name="__codelineno-0-184"></a><span class="sd">        Perform this operation on the named content database instead</span>
-<a id="__codelineno-0-185" name="__codelineno-0-185"></a><span class="sd">        of the default content database associated with the REST API instance.</span>
-<a id="__codelineno-0-186" name="__codelineno-0-186"></a><span class="sd">        Using an alternative database requires the &quot;eval-in&quot; privilege.</span>
-<a id="__codelineno-0-187" name="__codelineno-0-187"></a><span class="sd">    data_format : str</span>
-<a id="__codelineno-0-188" name="__codelineno-0-188"></a><span class="sd">        For a normal search operation, an Accept header override; it affects</span>
-<a id="__codelineno-0-189" name="__codelineno-0-189"></a><span class="sd">        the content type of the response search results. For a multi-document</span>
-<a id="__codelineno-0-190" name="__codelineno-0-190"></a><span class="sd">        read, it specifies the content type of returned metadata and the search</span>
-<a id="__codelineno-0-191" name="__codelineno-0-191"></a><span class="sd">        results (if requested); it has no effect on returned document content.</span>
-<a id="__codelineno-0-192" name="__codelineno-0-192"></a><span class="sd">        Accepted values: json or xml. Default: xml.</span>
-<a id="__codelineno-0-193" name="__codelineno-0-193"></a><span class="sd">    txid : str</span>
-<a id="__codelineno-0-194" name="__codelineno-0-194"></a><span class="sd">        The transaction identifier of the multi-statement transaction in which</span>
-<a id="__codelineno-0-195" name="__codelineno-0-195"></a><span class="sd">        to service this request.</span>
-<a id="__codelineno-0-196" name="__codelineno-0-196"></a><span class="sd">    collection : str | list</span>
-<a id="__codelineno-0-197" name="__codelineno-0-197"></a><span class="sd">        Filter search results to include only matches in the named collection.</span>
-<a id="__codelineno-0-198" name="__codelineno-0-198"></a><span class="sd">        If you specify this parameter multiple times, the collections are</span>
-<a id="__codelineno-0-199" name="__codelineno-0-199"></a><span class="sd">        OR related.</span>
-<a id="__codelineno-0-200" name="__codelineno-0-200"></a><span class="sd">    directory : str</span>
-<a id="__codelineno-0-201" name="__codelineno-0-201"></a><span class="sd">        Filter search results to include only matches from documents in</span>
-<a id="__codelineno-0-202" name="__codelineno-0-202"></a><span class="sd">        the specified database directory.</span>
-<a id="__codelineno-0-203" name="__codelineno-0-203"></a><span class="sd">    transform : str</span>
-<a id="__codelineno-0-204" name="__codelineno-0-204"></a><span class="sd">        Names a search result transformation previously installed via</span>
-<a id="__codelineno-0-205" name="__codelineno-0-205"></a><span class="sd">        the /transforms service.</span>
-<a id="__codelineno-0-206" name="__codelineno-0-206"></a><span class="sd">    transform_params : dict</span>
-<a id="__codelineno-0-207" name="__codelineno-0-207"></a><span class="sd">        A transform parameter names and values. For example, { &quot;myparam&quot;: 1 }.</span>
-<a id="__codelineno-0-208" name="__codelineno-0-208"></a><span class="sd">        Transform parameters are passed to the transform named in the transform</span>
-<a id="__codelineno-0-209" name="__codelineno-0-209"></a><span class="sd">        parameter.</span>
-<a id="__codelineno-0-210" name="__codelineno-0-210"></a><span class="sd">    timestamp : str</span>
-<a id="__codelineno-0-211" name="__codelineno-0-211"></a><span class="sd">        A timestamp returned in the ML-Effective-Timestamp header of a previous</span>
-<a id="__codelineno-0-212" name="__codelineno-0-212"></a><span class="sd">        request. Use this parameter to iteratively fetch search results based</span>
-<a id="__codelineno-0-213" name="__codelineno-0-213"></a><span class="sd">        on the contents of the database at a fixed point-in-time.</span>
-<a id="__codelineno-0-214" name="__codelineno-0-214"></a><span class="sd">    forest_name : str | list</span>
-<a id="__codelineno-0-215" name="__codelineno-0-215"></a><span class="sd">        The name of forest(s) to which results should be limited.</span>
-<a id="__codelineno-0-216" name="__codelineno-0-216"></a><span class="sd">    multipart : bool, default False</span>
-<a id="__codelineno-0-217" name="__codelineno-0-217"></a><span class="sd">        Request a multi-document read (Accept: multipart/mixed) returning</span>
-<a id="__codelineno-0-218" name="__codelineno-0-218"></a><span class="sd">        matching content and/or metadata instead of only search results.</span>
-<a id="__codelineno-0-219" name="__codelineno-0-219"></a><span class="sd">    &quot;&quot;&quot;</span>
-<a id="__codelineno-0-220" name="__codelineno-0-220"></a>    <span class="bp">self</span><span class="o">.</span><span class="n">_validate_params</span><span class="p">(</span><span class="n">view</span><span class="p">,</span> <span class="n">category</span><span class="p">,</span> <span class="n">data_format</span><span class="p">,</span> <span class="n">multipart</span><span class="o">=</span><span class="n">multipart</span><span class="p">)</span>
-<a id="__codelineno-0-221" name="__codelineno-0-221"></a>    <span class="nb">super</span><span class="p">()</span><span class="o">.</span><span class="fm">__init__</span><span class="p">(</span>
-<a id="__codelineno-0-222" name="__codelineno-0-222"></a>        <span class="n">method</span><span class="o">=</span><span class="n">constants</span><span class="o">.</span><span class="n">METHOD_GET</span><span class="p">,</span>
-<a id="__codelineno-0-223" name="__codelineno-0-223"></a>        <span class="n">accept</span><span class="o">=</span><span class="bp">self</span><span class="o">.</span><span class="n">_accept_header</span><span class="p">(</span><span class="n">data_format</span><span class="p">,</span> <span class="n">multipart</span><span class="p">),</span>
-<a id="__codelineno-0-224" name="__codelineno-0-224"></a>    <span class="p">)</span>
-<a id="__codelineno-0-225" name="__codelineno-0-225"></a>    <span class="bp">self</span><span class="o">.</span><span class="n">_params</span><span class="o">.</span><span class="n">update</span><span class="p">(</span>
-<a id="__codelineno-0-226" name="__codelineno-0-226"></a>        <span class="n">call_utils</span><span class="o">.</span><span class="n">query_params</span><span class="p">(</span>
-<a id="__codelineno-0-227" name="__codelineno-0-227"></a>            <span class="p">{</span>
-<a id="__codelineno-0-228" name="__codelineno-0-228"></a>                <span class="bp">self</span><span class="o">.</span><span class="n">_Q_PARAM</span><span class="p">:</span> <span class="n">q</span><span class="p">,</span>
-<a id="__codelineno-0-229" name="__codelineno-0-229"></a>                <span class="bp">self</span><span class="o">.</span><span class="n">_STRUCTURED_QUERY_PARAM</span><span class="p">:</span> <span class="n">structured_query</span><span class="p">,</span>
-<a id="__codelineno-0-230" name="__codelineno-0-230"></a>                <span class="bp">self</span><span class="o">.</span><span class="n">_START_PARAM</span><span class="p">:</span> <span class="n">start</span><span class="p">,</span>
-<a id="__codelineno-0-231" name="__codelineno-0-231"></a>                <span class="bp">self</span><span class="o">.</span><span class="n">_PAGE_LENGTH_PARAM</span><span class="p">:</span> <span class="n">page_length</span><span class="p">,</span>
-<a id="__codelineno-0-232" name="__codelineno-0-232"></a>                <span class="bp">self</span><span class="o">.</span><span class="n">_OPTIONS_PARAM</span><span class="p">:</span> <span class="n">options</span><span class="p">,</span>
-<a id="__codelineno-0-233" name="__codelineno-0-233"></a>                <span class="bp">self</span><span class="o">.</span><span class="n">_VIEW_PARAM</span><span class="p">:</span> <span class="n">view</span><span class="p">,</span>
-<a id="__codelineno-0-234" name="__codelineno-0-234"></a>                <span class="bp">self</span><span class="o">.</span><span class="n">_CATEGORY_PARAM</span><span class="p">:</span> <span class="n">category</span><span class="p">,</span>
-<a id="__codelineno-0-235" name="__codelineno-0-235"></a>                <span class="bp">self</span><span class="o">.</span><span class="n">_DATABASE_PARAM</span><span class="p">:</span> <span class="n">database</span><span class="p">,</span>
-<a id="__codelineno-0-236" name="__codelineno-0-236"></a>                <span class="bp">self</span><span class="o">.</span><span class="n">_FORMAT_PARAM</span><span class="p">:</span> <span class="n">data_format</span><span class="p">,</span>
-<a id="__codelineno-0-237" name="__codelineno-0-237"></a>                <span class="bp">self</span><span class="o">.</span><span class="n">_TXID_PARAM</span><span class="p">:</span> <span class="n">txid</span><span class="p">,</span>
-<a id="__codelineno-0-238" name="__codelineno-0-238"></a>                <span class="bp">self</span><span class="o">.</span><span class="n">_COLLECTION_PARAM</span><span class="p">:</span> <span class="n">collection</span><span class="p">,</span>
-<a id="__codelineno-0-239" name="__codelineno-0-239"></a>                <span class="bp">self</span><span class="o">.</span><span class="n">_DIRECTORY_PARAM</span><span class="p">:</span> <span class="n">directory</span><span class="p">,</span>
-<a id="__codelineno-0-240" name="__codelineno-0-240"></a>                <span class="bp">self</span><span class="o">.</span><span class="n">_TRANSFORM_PARAM</span><span class="p">:</span> <span class="n">transform</span><span class="p">,</span>
-<a id="__codelineno-0-241" name="__codelineno-0-241"></a>                <span class="bp">self</span><span class="o">.</span><span class="n">_TIMESTAMP_PARAM</span><span class="p">:</span> <span class="n">timestamp</span><span class="p">,</span>
-<a id="__codelineno-0-242" name="__codelineno-0-242"></a>                <span class="bp">self</span><span class="o">.</span><span class="n">_FOREST_NAME_PARAM</span><span class="p">:</span> <span class="n">forest_name</span><span class="p">,</span>
-<a id="__codelineno-0-243" name="__codelineno-0-243"></a>            <span class="p">},</span>
-<a id="__codelineno-0-244" name="__codelineno-0-244"></a>            <span class="n">transform_params</span><span class="p">,</span>
-<a id="__codelineno-0-245" name="__codelineno-0-245"></a>        <span class="p">),</span>
-<a id="__codelineno-0-246" name="__codelineno-0-246"></a>    <span class="p">)</span>
+<a id="__codelineno-0-164" name="__codelineno-0-164"></a><span class="sd">        One-based position of the first result to return (server default 1).</span>
+<a id="__codelineno-0-165" name="__codelineno-0-165"></a><span class="sd">    page_length : int</span>
+<a id="__codelineno-0-166" name="__codelineno-0-166"></a><span class="sd">        Number of results per page; the server uses 10 or the page length set in the</span>
+<a id="__codelineno-0-167" name="__codelineno-0-167"></a><span class="sd">        query options.</span>
+<a id="__codelineno-0-168" name="__codelineno-0-168"></a><span class="sd">    options : str</span>
+<a id="__codelineno-0-169" name="__codelineno-0-169"></a><span class="sd">        Name of persistent query options installed through /v1/config/query.</span>
+<a id="__codelineno-0-170" name="__codelineno-0-170"></a><span class="sd">    view : str</span>
+<a id="__codelineno-0-171" name="__codelineno-0-171"></a><span class="sd">        Parts of the search response to include: facets, results, metadata, all or</span>
+<a id="__codelineno-0-172" name="__codelineno-0-172"></a><span class="sd">        none. The server includes all for a search and none for a multi-document</span>
+<a id="__codelineno-0-173" name="__codelineno-0-173"></a><span class="sd">        read.</span>
+<a id="__codelineno-0-174" name="__codelineno-0-174"></a><span class="sd">    category : str | list</span>
+<a id="__codelineno-0-175" name="__codelineno-0-175"></a><span class="sd">        Multi-document reads only: what to return for each match - content</span>
+<a id="__codelineno-0-176" name="__codelineno-0-176"></a><span class="sd">        (default), metadata (every category except content), metadata-values,</span>
+<a id="__codelineno-0-177" name="__codelineno-0-177"></a><span class="sd">        collections, permissions, properties or quality; several may be combined.</span>
+<a id="__codelineno-0-178" name="__codelineno-0-178"></a><span class="sd">    database : str</span>
+<a id="__codelineno-0-179" name="__codelineno-0-179"></a><span class="sd">        Content database to use instead of the REST server&#39;s default; requires the</span>
+<a id="__codelineno-0-180" name="__codelineno-0-180"></a><span class="sd">        ``eval-in`` privilege.</span>
+<a id="__codelineno-0-181" name="__codelineno-0-181"></a><span class="sd">    data_format : str</span>
+<a id="__codelineno-0-182" name="__codelineno-0-182"></a><span class="sd">        ``json`` or ``xml``; the server defaults to ``xml``. For a search it sets</span>
+<a id="__codelineno-0-183" name="__codelineno-0-183"></a><span class="sd">        the result format in place of the Accept header; for a multi-document read</span>
+<a id="__codelineno-0-184" name="__codelineno-0-184"></a><span class="sd">        it sets the format of metadata and search results, not of document content.</span>
+<a id="__codelineno-0-185" name="__codelineno-0-185"></a><span class="sd">    txid : str</span>
+<a id="__codelineno-0-186" name="__codelineno-0-186"></a><span class="sd">        Identifier of an open multi-statement transaction to run the request in.</span>
+<a id="__codelineno-0-187" name="__codelineno-0-187"></a><span class="sd">    collection : str | list</span>
+<a id="__codelineno-0-188" name="__codelineno-0-188"></a><span class="sd">        Collection name(s) the matches must belong to; several names match any of</span>
+<a id="__codelineno-0-189" name="__codelineno-0-189"></a><span class="sd">        them.</span>
+<a id="__codelineno-0-190" name="__codelineno-0-190"></a><span class="sd">    directory : str</span>
+<a id="__codelineno-0-191" name="__codelineno-0-191"></a><span class="sd">        Database directory the matching documents must be in.</span>
+<a id="__codelineno-0-192" name="__codelineno-0-192"></a><span class="sd">    transform : str</span>
+<a id="__codelineno-0-193" name="__codelineno-0-193"></a><span class="sd">        Name of an installed transform applied to the response.</span>
+<a id="__codelineno-0-194" name="__codelineno-0-194"></a><span class="sd">    transform_params : dict</span>
+<a id="__codelineno-0-195" name="__codelineno-0-195"></a><span class="sd">        Transform parameter names and values, passed to the named transform.</span>
+<a id="__codelineno-0-196" name="__codelineno-0-196"></a><span class="sd">    timestamp : str</span>
+<a id="__codelineno-0-197" name="__codelineno-0-197"></a><span class="sd">        Point-in-time to read at, typically the ML-Effective-Timestamp value of an</span>
+<a id="__codelineno-0-198" name="__codelineno-0-198"></a><span class="sd">        earlier response.</span>
+<a id="__codelineno-0-199" name="__codelineno-0-199"></a><span class="sd">    forest_name : str | list</span>
+<a id="__codelineno-0-200" name="__codelineno-0-200"></a><span class="sd">        Forest name(s) to restrict the results to.</span>
+<a id="__codelineno-0-201" name="__codelineno-0-201"></a><span class="sd">    multipart : bool, default False</span>
+<a id="__codelineno-0-202" name="__codelineno-0-202"></a><span class="sd">        Request a multi-document read (Accept: multipart/mixed) returning</span>
+<a id="__codelineno-0-203" name="__codelineno-0-203"></a><span class="sd">        matching content and/or metadata instead of only search results.</span>
+<a id="__codelineno-0-204" name="__codelineno-0-204"></a><span class="sd">    &quot;&quot;&quot;</span>
+<a id="__codelineno-0-205" name="__codelineno-0-205"></a>    <span class="bp">self</span><span class="o">.</span><span class="n">_validate_params</span><span class="p">(</span><span class="n">view</span><span class="p">,</span> <span class="n">category</span><span class="p">,</span> <span class="n">data_format</span><span class="p">,</span> <span class="n">multipart</span><span class="o">=</span><span class="n">multipart</span><span class="p">)</span>
+<a id="__codelineno-0-206" name="__codelineno-0-206"></a>    <span class="nb">super</span><span class="p">()</span><span class="o">.</span><span class="fm">__init__</span><span class="p">(</span>
+<a id="__codelineno-0-207" name="__codelineno-0-207"></a>        <span class="n">method</span><span class="o">=</span><span class="n">constants</span><span class="o">.</span><span class="n">METHOD_GET</span><span class="p">,</span>
+<a id="__codelineno-0-208" name="__codelineno-0-208"></a>        <span class="n">accept</span><span class="o">=</span><span class="bp">self</span><span class="o">.</span><span class="n">_accept_header</span><span class="p">(</span><span class="n">data_format</span><span class="p">,</span> <span class="n">multipart</span><span class="p">),</span>
+<a id="__codelineno-0-209" name="__codelineno-0-209"></a>    <span class="p">)</span>
+<a id="__codelineno-0-210" name="__codelineno-0-210"></a>    <span class="bp">self</span><span class="o">.</span><span class="n">_params</span><span class="o">.</span><span class="n">update</span><span class="p">(</span>
+<a id="__codelineno-0-211" name="__codelineno-0-211"></a>        <span class="n">call_utils</span><span class="o">.</span><span class="n">query_params</span><span class="p">(</span>
+<a id="__codelineno-0-212" name="__codelineno-0-212"></a>            <span class="p">{</span>
+<a id="__codelineno-0-213" name="__codelineno-0-213"></a>                <span class="bp">self</span><span class="o">.</span><span class="n">_Q_PARAM</span><span class="p">:</span> <span class="n">q</span><span class="p">,</span>
+<a id="__codelineno-0-214" name="__codelineno-0-214"></a>                <span class="bp">self</span><span class="o">.</span><span class="n">_STRUCTURED_QUERY_PARAM</span><span class="p">:</span> <span class="n">structured_query</span><span class="p">,</span>
+<a id="__codelineno-0-215" name="__codelineno-0-215"></a>                <span class="bp">self</span><span class="o">.</span><span class="n">_START_PARAM</span><span class="p">:</span> <span class="n">start</span><span class="p">,</span>
+<a id="__codelineno-0-216" name="__codelineno-0-216"></a>                <span class="bp">self</span><span class="o">.</span><span class="n">_PAGE_LENGTH_PARAM</span><span class="p">:</span> <span class="n">page_length</span><span class="p">,</span>
+<a id="__codelineno-0-217" name="__codelineno-0-217"></a>                <span class="bp">self</span><span class="o">.</span><span class="n">_OPTIONS_PARAM</span><span class="p">:</span> <span class="n">options</span><span class="p">,</span>
+<a id="__codelineno-0-218" name="__codelineno-0-218"></a>                <span class="bp">self</span><span class="o">.</span><span class="n">_VIEW_PARAM</span><span class="p">:</span> <span class="n">view</span><span class="p">,</span>
+<a id="__codelineno-0-219" name="__codelineno-0-219"></a>                <span class="bp">self</span><span class="o">.</span><span class="n">_CATEGORY_PARAM</span><span class="p">:</span> <span class="n">category</span><span class="p">,</span>
+<a id="__codelineno-0-220" name="__codelineno-0-220"></a>                <span class="bp">self</span><span class="o">.</span><span class="n">_DATABASE_PARAM</span><span class="p">:</span> <span class="n">database</span><span class="p">,</span>
+<a id="__codelineno-0-221" name="__codelineno-0-221"></a>                <span class="bp">self</span><span class="o">.</span><span class="n">_FORMAT_PARAM</span><span class="p">:</span> <span class="n">data_format</span><span class="p">,</span>
+<a id="__codelineno-0-222" name="__codelineno-0-222"></a>                <span class="bp">self</span><span class="o">.</span><span class="n">_TXID_PARAM</span><span class="p">:</span> <span class="n">txid</span><span class="p">,</span>
+<a id="__codelineno-0-223" name="__codelineno-0-223"></a>                <span class="bp">self</span><span class="o">.</span><span class="n">_COLLECTION_PARAM</span><span class="p">:</span> <span class="n">collection</span><span class="p">,</span>
+<a id="__codelineno-0-224" name="__codelineno-0-224"></a>                <span class="bp">self</span><span class="o">.</span><span class="n">_DIRECTORY_PARAM</span><span class="p">:</span> <span class="n">directory</span><span class="p">,</span>
+<a id="__codelineno-0-225" name="__codelineno-0-225"></a>                <span class="bp">self</span><span class="o">.</span><span class="n">_TRANSFORM_PARAM</span><span class="p">:</span> <span class="n">transform</span><span class="p">,</span>
+<a id="__codelineno-0-226" name="__codelineno-0-226"></a>                <span class="bp">self</span><span class="o">.</span><span class="n">_TIMESTAMP_PARAM</span><span class="p">:</span> <span class="n">timestamp</span><span class="p">,</span>
+<a id="__codelineno-0-227" name="__codelineno-0-227"></a>                <span class="bp">self</span><span class="o">.</span><span class="n">_FOREST_NAME_PARAM</span><span class="p">:</span> <span class="n">forest_name</span><span class="p">,</span>
+<a id="__codelineno-0-228" name="__codelineno-0-228"></a>            <span class="p">},</span>
+<a id="__codelineno-0-229" name="__codelineno-0-229"></a>            <span class="n">transform_params</span><span class="p">,</span>
+<a id="__codelineno-0-230" name="__codelineno-0-230"></a>        <span class="p">),</span>
+<a id="__codelineno-0-231" name="__codelineno-0-231"></a>    <span class="p">)</span>
 </code></pre></div></td></tr></table></div>
                   </details>
 

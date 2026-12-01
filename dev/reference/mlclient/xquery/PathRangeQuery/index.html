@@ -16313,6 +16313,11 @@
 
         <p>Compile and serialize native <code>cts:path-range-query</code> queries.</p>
 
+
+<details class="note" open>
+  <summary>Notes</summary>
+  <p>Native reference: https://docs.marklogic.com/cts:path-range-query</p>
+</details>
         <p>Snapshot native constructor arguments.</p>
 
 
@@ -16336,8 +16341,8 @@
             </td>
             <td>
               <div class="doc-md-description">
-                <p>One or more XPath expressions that identify the content to match. When
-multiple paths are specified, the query matches if any path matches.</p>
+                <p>XPath expressions that identify the content to match; any one of them may
+match.</p>
               </div>
             </td>
             <td>
@@ -16353,11 +16358,8 @@ multiple paths are specified, the query matches if any path matches.</p>
             </td>
             <td>
               <div class="doc-md-description">
-                <p>A comparison operator. Operators include: "&lt;" Match range index values less
-than $value. "&lt;=" Match range index values less than or equal to $value. "&gt;"
-Match range index values greater than $value. "&gt;=" Match range index values
-greater than or equal to $value. "=" Match range index values equal to
-$value. "!=" Match range index values not equal to $value.</p>
+                <p>Comparison operator. Accepted operators: "&lt;", "&lt;=", "&gt;", "&gt;=", "=", "!=".
+The native reference defines each comparison.</p>
               </div>
             </td>
             <td>
@@ -16373,10 +16375,8 @@ $value. "!=" Match range index values not equal to $value.</p>
             </td>
             <td>
               <div class="doc-md-description">
-                <p>One or more values to match. These values are compared to the value(s)
-addressed by the path-expression parameter. When multiple When multiple
-values are specified, the query matches if any value matches. The value must
-be a type for which there is a range index defined.</p>
+                <p>Values compared with the content the paths select; any one of them may
+match. Values must have the type of the range index.</p>
               </div>
             </td>
             <td>
@@ -16392,32 +16392,12 @@ be a type for which there is a range index defined.</p>
             </td>
             <td>
               <div class="doc-md-description">
-                <p>Options to this query. The default is (). Options include: "collation= URI "
-Use the range index with the collation specified by URI . If not specified,
-then the default collation from the query is used. If a range index with the
-specified collation does not exist, an error is thrown. "cached" Cache the
-results of this query in the list cache. "uncached" Do not cache the results
-of this query in the list cache. "cached-incremental" When querying on a
-short date or dateTime range, break the query into sub-queries on smaller
-ranges, and then cache the results of each. See the Usage Notes for details.
-"min-occurs= number " Specifies the minimum number of occurrences required.
-If fewer that this number of words occur, the fragment does not match. The
-default is 1. "max-occurs= number " Specifies the maximum number of
-occurrences required. If more than this number of words occur, the fragment
-does not match. The default is unbounded. "score-function= function " Use
-the selected scoring function. The score function may be: linear Use a
-linear function of the difference between the specified query value and the
-matching value in the index to calculate a score for this range query.
-reciprocal Use a reciprocal function of the difference between the specified
-query value and the matching value in the index to calculate a score for
-this range query. zero This range query does not contribute to the score.
-This is the default. "slope-factor= number " Apply the given number as a
-scaling factor to the slope of the scoring function. The default is 1.0.
-"synonym" Specifies that all of the terms in the $value parameter are
-considered synonyms for scoring purposes. The result is that occurrences of
-more than one of the synonyms are scored as if there are more occurrences of
-the same term (as opposed to having a separate term that contributes to
-score).</p>
+                <p>Native option strings; none by default. Options by purpose - index
+selection: "collation=URI"; evaluation: "cached", "uncached",
+"cached-incremental"; occurrence counts: "min-occurs=number",
+"max-occurs=number"; scoring: "score-function=function",
+"slope-factor=number"; term matching: "synonym". The native reference
+describes each option.</p>
               </div>
             </td>
             <td>
@@ -16433,7 +16413,7 @@ score).</p>
             </td>
             <td>
               <div class="doc-md-description">
-                <p>A weight for this query. The default is 1.0.</p>
+                <p>Relevance weight of this query; the server uses 1.0 when omitted.</p>
               </div>
             </td>
             <td>
@@ -16452,147 +16432,97 @@ score).</p>
 
                   <details class="mkdocstrings-source">
                     <summary>Source code in <code>mlclient/xquery/_cts_query.py</code></summary>
-                    <div class="highlight"><table class="highlighttable"><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal"><a href="#__codelineno-0-4518">4518</a></span>
-<span class="normal"><a href="#__codelineno-0-4519">4519</a></span>
-<span class="normal"><a href="#__codelineno-0-4520">4520</a></span>
-<span class="normal"><a href="#__codelineno-0-4521">4521</a></span>
-<span class="normal"><a href="#__codelineno-0-4522">4522</a></span>
-<span class="normal"><a href="#__codelineno-0-4523">4523</a></span>
-<span class="normal"><a href="#__codelineno-0-4524">4524</a></span>
-<span class="normal"><a href="#__codelineno-0-4525">4525</a></span>
-<span class="normal"><a href="#__codelineno-0-4526">4526</a></span>
-<span class="normal"><a href="#__codelineno-0-4527">4527</a></span>
-<span class="normal"><a href="#__codelineno-0-4528">4528</a></span>
-<span class="normal"><a href="#__codelineno-0-4529">4529</a></span>
-<span class="normal"><a href="#__codelineno-0-4530">4530</a></span>
-<span class="normal"><a href="#__codelineno-0-4531">4531</a></span>
-<span class="normal"><a href="#__codelineno-0-4532">4532</a></span>
-<span class="normal"><a href="#__codelineno-0-4533">4533</a></span>
-<span class="normal"><a href="#__codelineno-0-4534">4534</a></span>
-<span class="normal"><a href="#__codelineno-0-4535">4535</a></span>
-<span class="normal"><a href="#__codelineno-0-4536">4536</a></span>
-<span class="normal"><a href="#__codelineno-0-4537">4537</a></span>
-<span class="normal"><a href="#__codelineno-0-4538">4538</a></span>
-<span class="normal"><a href="#__codelineno-0-4539">4539</a></span>
-<span class="normal"><a href="#__codelineno-0-4540">4540</a></span>
-<span class="normal"><a href="#__codelineno-0-4541">4541</a></span>
-<span class="normal"><a href="#__codelineno-0-4542">4542</a></span>
-<span class="normal"><a href="#__codelineno-0-4543">4543</a></span>
-<span class="normal"><a href="#__codelineno-0-4544">4544</a></span>
-<span class="normal"><a href="#__codelineno-0-4545">4545</a></span>
-<span class="normal"><a href="#__codelineno-0-4546">4546</a></span>
-<span class="normal"><a href="#__codelineno-0-4547">4547</a></span>
-<span class="normal"><a href="#__codelineno-0-4548">4548</a></span>
-<span class="normal"><a href="#__codelineno-0-4549">4549</a></span>
-<span class="normal"><a href="#__codelineno-0-4550">4550</a></span>
-<span class="normal"><a href="#__codelineno-0-4551">4551</a></span>
-<span class="normal"><a href="#__codelineno-0-4552">4552</a></span>
-<span class="normal"><a href="#__codelineno-0-4553">4553</a></span>
-<span class="normal"><a href="#__codelineno-0-4554">4554</a></span>
-<span class="normal"><a href="#__codelineno-0-4555">4555</a></span>
-<span class="normal"><a href="#__codelineno-0-4556">4556</a></span>
-<span class="normal"><a href="#__codelineno-0-4557">4557</a></span>
-<span class="normal"><a href="#__codelineno-0-4558">4558</a></span>
-<span class="normal"><a href="#__codelineno-0-4559">4559</a></span>
-<span class="normal"><a href="#__codelineno-0-4560">4560</a></span>
-<span class="normal"><a href="#__codelineno-0-4561">4561</a></span>
-<span class="normal"><a href="#__codelineno-0-4562">4562</a></span>
-<span class="normal"><a href="#__codelineno-0-4563">4563</a></span>
-<span class="normal"><a href="#__codelineno-0-4564">4564</a></span>
-<span class="normal"><a href="#__codelineno-0-4565">4565</a></span>
-<span class="normal"><a href="#__codelineno-0-4566">4566</a></span>
-<span class="normal"><a href="#__codelineno-0-4567">4567</a></span>
-<span class="normal"><a href="#__codelineno-0-4568">4568</a></span>
-<span class="normal"><a href="#__codelineno-0-4569">4569</a></span>
-<span class="normal"><a href="#__codelineno-0-4570">4570</a></span>
-<span class="normal"><a href="#__codelineno-0-4571">4571</a></span>
-<span class="normal"><a href="#__codelineno-0-4572">4572</a></span>
-<span class="normal"><a href="#__codelineno-0-4573">4573</a></span>
-<span class="normal"><a href="#__codelineno-0-4574">4574</a></span>
-<span class="normal"><a href="#__codelineno-0-4575">4575</a></span>
-<span class="normal"><a href="#__codelineno-0-4576">4576</a></span>
-<span class="normal"><a href="#__codelineno-0-4577">4577</a></span>
-<span class="normal"><a href="#__codelineno-0-4578">4578</a></span>
-<span class="normal"><a href="#__codelineno-0-4579">4579</a></span>
-<span class="normal"><a href="#__codelineno-0-4580">4580</a></span>
-<span class="normal"><a href="#__codelineno-0-4581">4581</a></span>
-<span class="normal"><a href="#__codelineno-0-4582">4582</a></span>
-<span class="normal"><a href="#__codelineno-0-4583">4583</a></span>
-<span class="normal"><a href="#__codelineno-0-4584">4584</a></span>
-<span class="normal"><a href="#__codelineno-0-4585">4585</a></span>
-<span class="normal"><a href="#__codelineno-0-4586">4586</a></span>
-<span class="normal"><a href="#__codelineno-0-4587">4587</a></span>
-<span class="normal"><a href="#__codelineno-0-4588">4588</a></span></pre></div></td><td class="code"><div><pre><span></span><code><a id="__codelineno-0-4518" name="__codelineno-0-4518"></a><span class="k">def</span><span class="w"> </span><span class="fm">__init__</span><span class="p">(</span>
-<a id="__codelineno-0-4519" name="__codelineno-0-4519"></a>    <span class="bp">self</span><span class="p">,</span>
-<a id="__codelineno-0-4520" name="__codelineno-0-4520"></a>    <span class="n">path_expression</span><span class="p">:</span> <span class="n">StringInput</span><span class="p">,</span>
-<a id="__codelineno-0-4521" name="__codelineno-0-4521"></a>    <span class="n">operator</span><span class="p">:</span> <span class="nb">str</span> <span class="o">|</span> <span class="n">XqyExpression</span><span class="p">,</span>
-<a id="__codelineno-0-4522" name="__codelineno-0-4522"></a>    <span class="n">value</span><span class="p">:</span> <span class="nb">str</span>
-<a id="__codelineno-0-4523" name="__codelineno-0-4523"></a>    <span class="o">|</span> <span class="nb">int</span>
-<a id="__codelineno-0-4524" name="__codelineno-0-4524"></a>    <span class="o">|</span> <span class="nb">float</span>
-<a id="__codelineno-0-4525" name="__codelineno-0-4525"></a>    <span class="o">|</span> <span class="nb">bool</span>
-<a id="__codelineno-0-4526" name="__codelineno-0-4526"></a>    <span class="o">|</span> <span class="nb">list</span><span class="p">[</span><span class="nb">str</span> <span class="o">|</span> <span class="nb">int</span> <span class="o">|</span> <span class="nb">float</span> <span class="o">|</span> <span class="nb">bool</span><span class="p">]</span>
-<a id="__codelineno-0-4527" name="__codelineno-0-4527"></a>    <span class="o">|</span> <span class="n">XqyExpression</span>
-<a id="__codelineno-0-4528" name="__codelineno-0-4528"></a>    <span class="o">|</span> <span class="nb">list</span><span class="p">[</span><span class="n">XqyExpression</span><span class="p">]</span>
-<a id="__codelineno-0-4529" name="__codelineno-0-4529"></a>    <span class="o">|</span> <span class="kc">None</span><span class="p">,</span>
-<a id="__codelineno-0-4530" name="__codelineno-0-4530"></a>    <span class="o">*</span><span class="p">,</span>
-<a id="__codelineno-0-4531" name="__codelineno-0-4531"></a>    <span class="n">options</span><span class="p">:</span> <span class="n">StringInput</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
-<a id="__codelineno-0-4532" name="__codelineno-0-4532"></a>    <span class="n">weight</span><span class="p">:</span> <span class="nb">float</span> <span class="o">|</span> <span class="n">XqyExpression</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
-<a id="__codelineno-0-4533" name="__codelineno-0-4533"></a><span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
-<a id="__codelineno-0-4534" name="__codelineno-0-4534"></a><span class="w">    </span><span class="sd">&quot;&quot;&quot;Snapshot native constructor arguments.</span>
-<a id="__codelineno-0-4535" name="__codelineno-0-4535"></a>
-<a id="__codelineno-0-4536" name="__codelineno-0-4536"></a><span class="sd">    Parameters</span>
-<a id="__codelineno-0-4537" name="__codelineno-0-4537"></a><span class="sd">    ----------</span>
-<a id="__codelineno-0-4538" name="__codelineno-0-4538"></a><span class="sd">    path_expression : StringInput</span>
-<a id="__codelineno-0-4539" name="__codelineno-0-4539"></a><span class="sd">        One or more XPath expressions that identify the content to match. When</span>
-<a id="__codelineno-0-4540" name="__codelineno-0-4540"></a><span class="sd">        multiple paths are specified, the query matches if any path matches.</span>
-<a id="__codelineno-0-4541" name="__codelineno-0-4541"></a><span class="sd">    operator : str | XqyExpression</span>
-<a id="__codelineno-0-4542" name="__codelineno-0-4542"></a><span class="sd">        A comparison operator. Operators include: &quot;&lt;&quot; Match range index values less</span>
-<a id="__codelineno-0-4543" name="__codelineno-0-4543"></a><span class="sd">        than $value. &quot;&lt;=&quot; Match range index values less than or equal to $value. &quot;&gt;&quot;</span>
-<a id="__codelineno-0-4544" name="__codelineno-0-4544"></a><span class="sd">        Match range index values greater than $value. &quot;&gt;=&quot; Match range index values</span>
-<a id="__codelineno-0-4545" name="__codelineno-0-4545"></a><span class="sd">        greater than or equal to $value. &quot;=&quot; Match range index values equal to</span>
-<a id="__codelineno-0-4546" name="__codelineno-0-4546"></a><span class="sd">        $value. &quot;!=&quot; Match range index values not equal to $value.</span>
-<a id="__codelineno-0-4547" name="__codelineno-0-4547"></a><span class="sd">    value : AtomicInput</span>
-<a id="__codelineno-0-4548" name="__codelineno-0-4548"></a><span class="sd">        One or more values to match. These values are compared to the value(s)</span>
-<a id="__codelineno-0-4549" name="__codelineno-0-4549"></a><span class="sd">        addressed by the path-expression parameter. When multiple When multiple</span>
-<a id="__codelineno-0-4550" name="__codelineno-0-4550"></a><span class="sd">        values are specified, the query matches if any value matches. The value must</span>
-<a id="__codelineno-0-4551" name="__codelineno-0-4551"></a><span class="sd">        be a type for which there is a range index defined.</span>
-<a id="__codelineno-0-4552" name="__codelineno-0-4552"></a><span class="sd">    options : StringInput, optional</span>
-<a id="__codelineno-0-4553" name="__codelineno-0-4553"></a><span class="sd">        Options to this query. The default is (). Options include: &quot;collation= URI &quot;</span>
-<a id="__codelineno-0-4554" name="__codelineno-0-4554"></a><span class="sd">        Use the range index with the collation specified by URI . If not specified,</span>
-<a id="__codelineno-0-4555" name="__codelineno-0-4555"></a><span class="sd">        then the default collation from the query is used. If a range index with the</span>
-<a id="__codelineno-0-4556" name="__codelineno-0-4556"></a><span class="sd">        specified collation does not exist, an error is thrown. &quot;cached&quot; Cache the</span>
-<a id="__codelineno-0-4557" name="__codelineno-0-4557"></a><span class="sd">        results of this query in the list cache. &quot;uncached&quot; Do not cache the results</span>
-<a id="__codelineno-0-4558" name="__codelineno-0-4558"></a><span class="sd">        of this query in the list cache. &quot;cached-incremental&quot; When querying on a</span>
-<a id="__codelineno-0-4559" name="__codelineno-0-4559"></a><span class="sd">        short date or dateTime range, break the query into sub-queries on smaller</span>
-<a id="__codelineno-0-4560" name="__codelineno-0-4560"></a><span class="sd">        ranges, and then cache the results of each. See the Usage Notes for details.</span>
-<a id="__codelineno-0-4561" name="__codelineno-0-4561"></a><span class="sd">        &quot;min-occurs= number &quot; Specifies the minimum number of occurrences required.</span>
-<a id="__codelineno-0-4562" name="__codelineno-0-4562"></a><span class="sd">        If fewer that this number of words occur, the fragment does not match. The</span>
-<a id="__codelineno-0-4563" name="__codelineno-0-4563"></a><span class="sd">        default is 1. &quot;max-occurs= number &quot; Specifies the maximum number of</span>
-<a id="__codelineno-0-4564" name="__codelineno-0-4564"></a><span class="sd">        occurrences required. If more than this number of words occur, the fragment</span>
-<a id="__codelineno-0-4565" name="__codelineno-0-4565"></a><span class="sd">        does not match. The default is unbounded. &quot;score-function= function &quot; Use</span>
-<a id="__codelineno-0-4566" name="__codelineno-0-4566"></a><span class="sd">        the selected scoring function. The score function may be: linear Use a</span>
-<a id="__codelineno-0-4567" name="__codelineno-0-4567"></a><span class="sd">        linear function of the difference between the specified query value and the</span>
-<a id="__codelineno-0-4568" name="__codelineno-0-4568"></a><span class="sd">        matching value in the index to calculate a score for this range query.</span>
-<a id="__codelineno-0-4569" name="__codelineno-0-4569"></a><span class="sd">        reciprocal Use a reciprocal function of the difference between the specified</span>
-<a id="__codelineno-0-4570" name="__codelineno-0-4570"></a><span class="sd">        query value and the matching value in the index to calculate a score for</span>
-<a id="__codelineno-0-4571" name="__codelineno-0-4571"></a><span class="sd">        this range query. zero This range query does not contribute to the score.</span>
-<a id="__codelineno-0-4572" name="__codelineno-0-4572"></a><span class="sd">        This is the default. &quot;slope-factor= number &quot; Apply the given number as a</span>
-<a id="__codelineno-0-4573" name="__codelineno-0-4573"></a><span class="sd">        scaling factor to the slope of the scoring function. The default is 1.0.</span>
-<a id="__codelineno-0-4574" name="__codelineno-0-4574"></a><span class="sd">        &quot;synonym&quot; Specifies that all of the terms in the $value parameter are</span>
-<a id="__codelineno-0-4575" name="__codelineno-0-4575"></a><span class="sd">        considered synonyms for scoring purposes. The result is that occurrences of</span>
-<a id="__codelineno-0-4576" name="__codelineno-0-4576"></a><span class="sd">        more than one of the synonyms are scored as if there are more occurrences of</span>
-<a id="__codelineno-0-4577" name="__codelineno-0-4577"></a><span class="sd">        the same term (as opposed to having a separate term that contributes to</span>
-<a id="__codelineno-0-4578" name="__codelineno-0-4578"></a><span class="sd">        score).</span>
-<a id="__codelineno-0-4579" name="__codelineno-0-4579"></a><span class="sd">    weight : float | XqyExpression | None, optional</span>
-<a id="__codelineno-0-4580" name="__codelineno-0-4580"></a><span class="sd">        A weight for this query. The default is 1.0.</span>
-<a id="__codelineno-0-4581" name="__codelineno-0-4581"></a><span class="sd">    &quot;&quot;&quot;</span>
-<a id="__codelineno-0-4582" name="__codelineno-0-4582"></a>    <span class="bp">self</span><span class="o">.</span><span class="n">_snapshot</span><span class="p">(</span>
-<a id="__codelineno-0-4583" name="__codelineno-0-4583"></a>        <span class="n">path_expression</span><span class="o">=</span><span class="n">as_expr</span><span class="p">(</span><span class="n">path_expression</span><span class="p">),</span>
-<a id="__codelineno-0-4584" name="__codelineno-0-4584"></a>        <span class="n">operator</span><span class="o">=</span><span class="n">_operator_argument</span><span class="p">(</span><span class="n">operator</span><span class="p">),</span>
-<a id="__codelineno-0-4585" name="__codelineno-0-4585"></a>        <span class="n">value</span><span class="o">=</span><span class="n">as_expr</span><span class="p">(</span><span class="n">value</span><span class="p">),</span>
-<a id="__codelineno-0-4586" name="__codelineno-0-4586"></a>        <span class="n">options</span><span class="o">=</span><span class="n">_optional</span><span class="p">(</span><span class="n">options</span><span class="p">),</span>
-<a id="__codelineno-0-4587" name="__codelineno-0-4587"></a>        <span class="n">weight</span><span class="o">=</span><span class="n">_optional_double</span><span class="p">(</span><span class="n">weight</span><span class="p">),</span>
-<a id="__codelineno-0-4588" name="__codelineno-0-4588"></a>    <span class="p">)</span>
+                    <div class="highlight"><table class="highlighttable"><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal"><a href="#__codelineno-0-3999">3999</a></span>
+<span class="normal"><a href="#__codelineno-0-4000">4000</a></span>
+<span class="normal"><a href="#__codelineno-0-4001">4001</a></span>
+<span class="normal"><a href="#__codelineno-0-4002">4002</a></span>
+<span class="normal"><a href="#__codelineno-0-4003">4003</a></span>
+<span class="normal"><a href="#__codelineno-0-4004">4004</a></span>
+<span class="normal"><a href="#__codelineno-0-4005">4005</a></span>
+<span class="normal"><a href="#__codelineno-0-4006">4006</a></span>
+<span class="normal"><a href="#__codelineno-0-4007">4007</a></span>
+<span class="normal"><a href="#__codelineno-0-4008">4008</a></span>
+<span class="normal"><a href="#__codelineno-0-4009">4009</a></span>
+<span class="normal"><a href="#__codelineno-0-4010">4010</a></span>
+<span class="normal"><a href="#__codelineno-0-4011">4011</a></span>
+<span class="normal"><a href="#__codelineno-0-4012">4012</a></span>
+<span class="normal"><a href="#__codelineno-0-4013">4013</a></span>
+<span class="normal"><a href="#__codelineno-0-4014">4014</a></span>
+<span class="normal"><a href="#__codelineno-0-4015">4015</a></span>
+<span class="normal"><a href="#__codelineno-0-4016">4016</a></span>
+<span class="normal"><a href="#__codelineno-0-4017">4017</a></span>
+<span class="normal"><a href="#__codelineno-0-4018">4018</a></span>
+<span class="normal"><a href="#__codelineno-0-4019">4019</a></span>
+<span class="normal"><a href="#__codelineno-0-4020">4020</a></span>
+<span class="normal"><a href="#__codelineno-0-4021">4021</a></span>
+<span class="normal"><a href="#__codelineno-0-4022">4022</a></span>
+<span class="normal"><a href="#__codelineno-0-4023">4023</a></span>
+<span class="normal"><a href="#__codelineno-0-4024">4024</a></span>
+<span class="normal"><a href="#__codelineno-0-4025">4025</a></span>
+<span class="normal"><a href="#__codelineno-0-4026">4026</a></span>
+<span class="normal"><a href="#__codelineno-0-4027">4027</a></span>
+<span class="normal"><a href="#__codelineno-0-4028">4028</a></span>
+<span class="normal"><a href="#__codelineno-0-4029">4029</a></span>
+<span class="normal"><a href="#__codelineno-0-4030">4030</a></span>
+<span class="normal"><a href="#__codelineno-0-4031">4031</a></span>
+<span class="normal"><a href="#__codelineno-0-4032">4032</a></span>
+<span class="normal"><a href="#__codelineno-0-4033">4033</a></span>
+<span class="normal"><a href="#__codelineno-0-4034">4034</a></span>
+<span class="normal"><a href="#__codelineno-0-4035">4035</a></span>
+<span class="normal"><a href="#__codelineno-0-4036">4036</a></span>
+<span class="normal"><a href="#__codelineno-0-4037">4037</a></span>
+<span class="normal"><a href="#__codelineno-0-4038">4038</a></span>
+<span class="normal"><a href="#__codelineno-0-4039">4039</a></span>
+<span class="normal"><a href="#__codelineno-0-4040">4040</a></span>
+<span class="normal"><a href="#__codelineno-0-4041">4041</a></span>
+<span class="normal"><a href="#__codelineno-0-4042">4042</a></span>
+<span class="normal"><a href="#__codelineno-0-4043">4043</a></span>
+<span class="normal"><a href="#__codelineno-0-4044">4044</a></span></pre></div></td><td class="code"><div><pre><span></span><code><a id="__codelineno-0-3999" name="__codelineno-0-3999"></a><span class="k">def</span><span class="w"> </span><span class="fm">__init__</span><span class="p">(</span>
+<a id="__codelineno-0-4000" name="__codelineno-0-4000"></a>    <span class="bp">self</span><span class="p">,</span>
+<a id="__codelineno-0-4001" name="__codelineno-0-4001"></a>    <span class="n">path_expression</span><span class="p">:</span> <span class="n">StringInput</span><span class="p">,</span>
+<a id="__codelineno-0-4002" name="__codelineno-0-4002"></a>    <span class="n">operator</span><span class="p">:</span> <span class="nb">str</span> <span class="o">|</span> <span class="n">XqyExpression</span><span class="p">,</span>
+<a id="__codelineno-0-4003" name="__codelineno-0-4003"></a>    <span class="n">value</span><span class="p">:</span> <span class="nb">str</span>
+<a id="__codelineno-0-4004" name="__codelineno-0-4004"></a>    <span class="o">|</span> <span class="nb">int</span>
+<a id="__codelineno-0-4005" name="__codelineno-0-4005"></a>    <span class="o">|</span> <span class="nb">float</span>
+<a id="__codelineno-0-4006" name="__codelineno-0-4006"></a>    <span class="o">|</span> <span class="nb">bool</span>
+<a id="__codelineno-0-4007" name="__codelineno-0-4007"></a>    <span class="o">|</span> <span class="nb">list</span><span class="p">[</span><span class="nb">str</span> <span class="o">|</span> <span class="nb">int</span> <span class="o">|</span> <span class="nb">float</span> <span class="o">|</span> <span class="nb">bool</span><span class="p">]</span>
+<a id="__codelineno-0-4008" name="__codelineno-0-4008"></a>    <span class="o">|</span> <span class="n">XqyExpression</span>
+<a id="__codelineno-0-4009" name="__codelineno-0-4009"></a>    <span class="o">|</span> <span class="nb">list</span><span class="p">[</span><span class="n">XqyExpression</span><span class="p">]</span>
+<a id="__codelineno-0-4010" name="__codelineno-0-4010"></a>    <span class="o">|</span> <span class="kc">None</span><span class="p">,</span>
+<a id="__codelineno-0-4011" name="__codelineno-0-4011"></a>    <span class="o">*</span><span class="p">,</span>
+<a id="__codelineno-0-4012" name="__codelineno-0-4012"></a>    <span class="n">options</span><span class="p">:</span> <span class="n">StringInput</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
+<a id="__codelineno-0-4013" name="__codelineno-0-4013"></a>    <span class="n">weight</span><span class="p">:</span> <span class="nb">float</span> <span class="o">|</span> <span class="n">XqyExpression</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
+<a id="__codelineno-0-4014" name="__codelineno-0-4014"></a><span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
+<a id="__codelineno-0-4015" name="__codelineno-0-4015"></a><span class="w">    </span><span class="sd">&quot;&quot;&quot;Snapshot native constructor arguments.</span>
+<a id="__codelineno-0-4016" name="__codelineno-0-4016"></a>
+<a id="__codelineno-0-4017" name="__codelineno-0-4017"></a><span class="sd">    Parameters</span>
+<a id="__codelineno-0-4018" name="__codelineno-0-4018"></a><span class="sd">    ----------</span>
+<a id="__codelineno-0-4019" name="__codelineno-0-4019"></a><span class="sd">    path_expression : StringInput</span>
+<a id="__codelineno-0-4020" name="__codelineno-0-4020"></a><span class="sd">        XPath expressions that identify the content to match; any one of them may</span>
+<a id="__codelineno-0-4021" name="__codelineno-0-4021"></a><span class="sd">        match.</span>
+<a id="__codelineno-0-4022" name="__codelineno-0-4022"></a><span class="sd">    operator : str | XqyExpression</span>
+<a id="__codelineno-0-4023" name="__codelineno-0-4023"></a><span class="sd">        Comparison operator. Accepted operators: &quot;&lt;&quot;, &quot;&lt;=&quot;, &quot;&gt;&quot;, &quot;&gt;=&quot;, &quot;=&quot;, &quot;!=&quot;.</span>
+<a id="__codelineno-0-4024" name="__codelineno-0-4024"></a><span class="sd">        The native reference defines each comparison.</span>
+<a id="__codelineno-0-4025" name="__codelineno-0-4025"></a><span class="sd">    value : AtomicInput</span>
+<a id="__codelineno-0-4026" name="__codelineno-0-4026"></a><span class="sd">        Values compared with the content the paths select; any one of them may</span>
+<a id="__codelineno-0-4027" name="__codelineno-0-4027"></a><span class="sd">        match. Values must have the type of the range index.</span>
+<a id="__codelineno-0-4028" name="__codelineno-0-4028"></a><span class="sd">    options : StringInput, optional</span>
+<a id="__codelineno-0-4029" name="__codelineno-0-4029"></a><span class="sd">        Native option strings; none by default. Options by purpose - index</span>
+<a id="__codelineno-0-4030" name="__codelineno-0-4030"></a><span class="sd">        selection: &quot;collation=URI&quot;; evaluation: &quot;cached&quot;, &quot;uncached&quot;,</span>
+<a id="__codelineno-0-4031" name="__codelineno-0-4031"></a><span class="sd">        &quot;cached-incremental&quot;; occurrence counts: &quot;min-occurs=number&quot;,</span>
+<a id="__codelineno-0-4032" name="__codelineno-0-4032"></a><span class="sd">        &quot;max-occurs=number&quot;; scoring: &quot;score-function=function&quot;,</span>
+<a id="__codelineno-0-4033" name="__codelineno-0-4033"></a><span class="sd">        &quot;slope-factor=number&quot;; term matching: &quot;synonym&quot;. The native reference</span>
+<a id="__codelineno-0-4034" name="__codelineno-0-4034"></a><span class="sd">        describes each option.</span>
+<a id="__codelineno-0-4035" name="__codelineno-0-4035"></a><span class="sd">    weight : float | XqyExpression | None, optional</span>
+<a id="__codelineno-0-4036" name="__codelineno-0-4036"></a><span class="sd">        Relevance weight of this query; the server uses 1.0 when omitted.</span>
+<a id="__codelineno-0-4037" name="__codelineno-0-4037"></a><span class="sd">    &quot;&quot;&quot;</span>
+<a id="__codelineno-0-4038" name="__codelineno-0-4038"></a>    <span class="bp">self</span><span class="o">.</span><span class="n">_snapshot</span><span class="p">(</span>
+<a id="__codelineno-0-4039" name="__codelineno-0-4039"></a>        <span class="n">path_expression</span><span class="o">=</span><span class="n">as_expr</span><span class="p">(</span><span class="n">path_expression</span><span class="p">),</span>
+<a id="__codelineno-0-4040" name="__codelineno-0-4040"></a>        <span class="n">operator</span><span class="o">=</span><span class="n">_operator_argument</span><span class="p">(</span><span class="n">operator</span><span class="p">),</span>
+<a id="__codelineno-0-4041" name="__codelineno-0-4041"></a>        <span class="n">value</span><span class="o">=</span><span class="n">as_expr</span><span class="p">(</span><span class="n">value</span><span class="p">),</span>
+<a id="__codelineno-0-4042" name="__codelineno-0-4042"></a>        <span class="n">options</span><span class="o">=</span><span class="n">_optional</span><span class="p">(</span><span class="n">options</span><span class="p">),</span>
+<a id="__codelineno-0-4043" name="__codelineno-0-4043"></a>        <span class="n">weight</span><span class="o">=</span><span class="n">_optional_double</span><span class="p">(</span><span class="n">weight</span><span class="p">),</span>
+<a id="__codelineno-0-4044" name="__codelineno-0-4044"></a>    <span class="p">)</span>
 </code></pre></div></td></tr></table></div>
                   </details>
 

@@ -16338,7 +16338,7 @@
         <p>A POST request to insert or update documents' content or metadata.</p>
 <p>An ApiCall implementation representing a single POST request
 to the /v1/documents endpoint.</p>
-<p>Insert or update content and/or metadata for multiple documents in a single request.
+<p>Writes content and/or metadata of several documents at once.
 Documentation of the REST Resource API: https://docs.marklogic.com/REST/POST/v1/documents</p>
 
         <p>Initialize DocumentsPostCall instance.</p>
@@ -16385,9 +16385,8 @@ Documentation of the REST Resource API: https://docs.marklogic.com/REST/POST/v1/
             </td>
             <td>
               <div class="doc-md-description">
-                <p>Perform this operation on the named content database instead
-of the default content database associated with the REST API instance.
-Using an alternative database requires the "eval-in" privilege.</p>
+                <p>Content database to use instead of the REST server's default; requires the
+<code>eval-in</code> privilege.</p>
               </div>
             </td>
             <td>
@@ -16403,10 +16402,8 @@ Using an alternative database requires the "eval-in" privilege.</p>
             </td>
             <td>
               <div class="doc-md-description">
-                <p>Names a content transformation previously installed via
-the /config/transforms service. Transforms are applied only to content
-parts: the transform is applied to the content of a part prior to
-updating or inserting the document.</p>
+                <p>Name of an installed transform run on each content part before it is stored;
+metadata parts are not transformed.</p>
               </div>
             </td>
             <td>
@@ -16422,9 +16419,7 @@ updating or inserting the document.</p>
             </td>
             <td>
               <div class="doc-md-description">
-                <p>A transform parameter names and values. For example, { "myparam": 1 }.
-Transform parameters are passed to the transform named in the transform
-parameter.</p>
+                <p>Transform parameter names and values, passed to the named transform.</p>
               </div>
             </td>
             <td>
@@ -16440,9 +16435,7 @@ parameter.</p>
             </td>
             <td>
               <div class="doc-md-description">
-                <p>The transaction identifier of the multi-statement transaction in which
-to service this request. Use the /transactions service to create and manage
-multi-statement transactions.</p>
+                <p>Identifier of an open multi-statement transaction to run the request in.</p>
               </div>
             </td>
             <td>
@@ -16458,8 +16451,7 @@ multi-statement transactions.</p>
             </td>
             <td>
               <div class="doc-md-description">
-                <p>Specify the name of a temporal collection into which the documents are
-to be inserted.</p>
+                <p>Temporal collection the documents are written to.</p>
               </div>
             </td>
             <td>
@@ -16475,9 +16467,8 @@ to be inserted.</p>
             </td>
             <td>
               <div class="doc-md-description">
-                <p>Set the system start time for the insertion or update.
-This time will override the system time set by MarkLogic.
-Ignored if temporal-collection is not included in the request.</p>
+                <p>System start time to record instead of the server's clock; used only
+together with temporal_collection.</p>
               </div>
             </td>
             <td>
@@ -16496,7 +16487,26 @@ Ignored if temporal-collection is not included in the request.</p>
 
                   <details class="mkdocstrings-source">
                     <summary>Source code in <code>mlclient/calls/documents.py</code></summary>
-                    <div class="highlight"><table class="highlighttable"><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal"><a href="#__codelineno-0-356">356</a></span>
+                    <div class="highlight"><table class="highlighttable"><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal"><a href="#__codelineno-0-337">337</a></span>
+<span class="normal"><a href="#__codelineno-0-338">338</a></span>
+<span class="normal"><a href="#__codelineno-0-339">339</a></span>
+<span class="normal"><a href="#__codelineno-0-340">340</a></span>
+<span class="normal"><a href="#__codelineno-0-341">341</a></span>
+<span class="normal"><a href="#__codelineno-0-342">342</a></span>
+<span class="normal"><a href="#__codelineno-0-343">343</a></span>
+<span class="normal"><a href="#__codelineno-0-344">344</a></span>
+<span class="normal"><a href="#__codelineno-0-345">345</a></span>
+<span class="normal"><a href="#__codelineno-0-346">346</a></span>
+<span class="normal"><a href="#__codelineno-0-347">347</a></span>
+<span class="normal"><a href="#__codelineno-0-348">348</a></span>
+<span class="normal"><a href="#__codelineno-0-349">349</a></span>
+<span class="normal"><a href="#__codelineno-0-350">350</a></span>
+<span class="normal"><a href="#__codelineno-0-351">351</a></span>
+<span class="normal"><a href="#__codelineno-0-352">352</a></span>
+<span class="normal"><a href="#__codelineno-0-353">353</a></span>
+<span class="normal"><a href="#__codelineno-0-354">354</a></span>
+<span class="normal"><a href="#__codelineno-0-355">355</a></span>
+<span class="normal"><a href="#__codelineno-0-356">356</a></span>
 <span class="normal"><a href="#__codelineno-0-357">357</a></span>
 <span class="normal"><a href="#__codelineno-0-358">358</a></span>
 <span class="normal"><a href="#__codelineno-0-359">359</a></span>
@@ -16527,94 +16537,57 @@ Ignored if temporal-collection is not included in the request.</p>
 <span class="normal"><a href="#__codelineno-0-384">384</a></span>
 <span class="normal"><a href="#__codelineno-0-385">385</a></span>
 <span class="normal"><a href="#__codelineno-0-386">386</a></span>
-<span class="normal"><a href="#__codelineno-0-387">387</a></span>
-<span class="normal"><a href="#__codelineno-0-388">388</a></span>
-<span class="normal"><a href="#__codelineno-0-389">389</a></span>
-<span class="normal"><a href="#__codelineno-0-390">390</a></span>
-<span class="normal"><a href="#__codelineno-0-391">391</a></span>
-<span class="normal"><a href="#__codelineno-0-392">392</a></span>
-<span class="normal"><a href="#__codelineno-0-393">393</a></span>
-<span class="normal"><a href="#__codelineno-0-394">394</a></span>
-<span class="normal"><a href="#__codelineno-0-395">395</a></span>
-<span class="normal"><a href="#__codelineno-0-396">396</a></span>
-<span class="normal"><a href="#__codelineno-0-397">397</a></span>
-<span class="normal"><a href="#__codelineno-0-398">398</a></span>
-<span class="normal"><a href="#__codelineno-0-399">399</a></span>
-<span class="normal"><a href="#__codelineno-0-400">400</a></span>
-<span class="normal"><a href="#__codelineno-0-401">401</a></span>
-<span class="normal"><a href="#__codelineno-0-402">402</a></span>
-<span class="normal"><a href="#__codelineno-0-403">403</a></span>
-<span class="normal"><a href="#__codelineno-0-404">404</a></span>
-<span class="normal"><a href="#__codelineno-0-405">405</a></span>
-<span class="normal"><a href="#__codelineno-0-406">406</a></span>
-<span class="normal"><a href="#__codelineno-0-407">407</a></span>
-<span class="normal"><a href="#__codelineno-0-408">408</a></span>
-<span class="normal"><a href="#__codelineno-0-409">409</a></span>
-<span class="normal"><a href="#__codelineno-0-410">410</a></span>
-<span class="normal"><a href="#__codelineno-0-411">411</a></span>
-<span class="normal"><a href="#__codelineno-0-412">412</a></span>
-<span class="normal"><a href="#__codelineno-0-413">413</a></span>
-<span class="normal"><a href="#__codelineno-0-414">414</a></span>
-<span class="normal"><a href="#__codelineno-0-415">415</a></span></pre></div></td><td class="code"><div><pre><span></span><code><a id="__codelineno-0-356" name="__codelineno-0-356"></a><span class="k">def</span><span class="w"> </span><span class="fm">__init__</span><span class="p">(</span>
-<a id="__codelineno-0-357" name="__codelineno-0-357"></a>    <span class="bp">self</span><span class="p">,</span>
-<a id="__codelineno-0-358" name="__codelineno-0-358"></a>    <span class="n">body_parts</span><span class="p">:</span> <span class="nb">list</span><span class="p">[</span><span class="n">DocumentsBodyPart</span><span class="p">],</span>
-<a id="__codelineno-0-359" name="__codelineno-0-359"></a>    <span class="n">database</span><span class="p">:</span> <span class="nb">str</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
-<a id="__codelineno-0-360" name="__codelineno-0-360"></a>    <span class="n">transform</span><span class="p">:</span> <span class="nb">str</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
-<a id="__codelineno-0-361" name="__codelineno-0-361"></a>    <span class="n">transform_params</span><span class="p">:</span> <span class="nb">dict</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
-<a id="__codelineno-0-362" name="__codelineno-0-362"></a>    <span class="n">txid</span><span class="p">:</span> <span class="nb">str</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
-<a id="__codelineno-0-363" name="__codelineno-0-363"></a>    <span class="n">temporal_collection</span><span class="p">:</span> <span class="nb">str</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
-<a id="__codelineno-0-364" name="__codelineno-0-364"></a>    <span class="n">system_time</span><span class="p">:</span> <span class="nb">str</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
-<a id="__codelineno-0-365" name="__codelineno-0-365"></a><span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
-<a id="__codelineno-0-366" name="__codelineno-0-366"></a><span class="w">    </span><span class="sd">&quot;&quot;&quot;Initialize DocumentsPostCall instance.</span>
-<a id="__codelineno-0-367" name="__codelineno-0-367"></a>
-<a id="__codelineno-0-368" name="__codelineno-0-368"></a><span class="sd">    Parameters</span>
-<a id="__codelineno-0-369" name="__codelineno-0-369"></a><span class="sd">    ----------</span>
-<a id="__codelineno-0-370" name="__codelineno-0-370"></a><span class="sd">    body_parts : list[DocumentsBodyPart]</span>
-<a id="__codelineno-0-371" name="__codelineno-0-371"></a><span class="sd">        A list of multipart request body parts</span>
-<a id="__codelineno-0-372" name="__codelineno-0-372"></a><span class="sd">    database : str</span>
-<a id="__codelineno-0-373" name="__codelineno-0-373"></a><span class="sd">        Perform this operation on the named content database instead</span>
-<a id="__codelineno-0-374" name="__codelineno-0-374"></a><span class="sd">        of the default content database associated with the REST API instance.</span>
-<a id="__codelineno-0-375" name="__codelineno-0-375"></a><span class="sd">        Using an alternative database requires the &quot;eval-in&quot; privilege.</span>
-<a id="__codelineno-0-376" name="__codelineno-0-376"></a><span class="sd">    transform : str</span>
-<a id="__codelineno-0-377" name="__codelineno-0-377"></a><span class="sd">        Names a content transformation previously installed via</span>
-<a id="__codelineno-0-378" name="__codelineno-0-378"></a><span class="sd">        the /config/transforms service. Transforms are applied only to content</span>
-<a id="__codelineno-0-379" name="__codelineno-0-379"></a><span class="sd">        parts: the transform is applied to the content of a part prior to</span>
-<a id="__codelineno-0-380" name="__codelineno-0-380"></a><span class="sd">        updating or inserting the document.</span>
-<a id="__codelineno-0-381" name="__codelineno-0-381"></a><span class="sd">    transform_params : dict</span>
-<a id="__codelineno-0-382" name="__codelineno-0-382"></a><span class="sd">        A transform parameter names and values. For example, { &quot;myparam&quot;: 1 }.</span>
-<a id="__codelineno-0-383" name="__codelineno-0-383"></a><span class="sd">        Transform parameters are passed to the transform named in the transform</span>
-<a id="__codelineno-0-384" name="__codelineno-0-384"></a><span class="sd">        parameter.</span>
-<a id="__codelineno-0-385" name="__codelineno-0-385"></a><span class="sd">    txid : str</span>
-<a id="__codelineno-0-386" name="__codelineno-0-386"></a><span class="sd">        The transaction identifier of the multi-statement transaction in which</span>
-<a id="__codelineno-0-387" name="__codelineno-0-387"></a><span class="sd">        to service this request. Use the /transactions service to create and manage</span>
-<a id="__codelineno-0-388" name="__codelineno-0-388"></a><span class="sd">        multi-statement transactions.</span>
-<a id="__codelineno-0-389" name="__codelineno-0-389"></a><span class="sd">    temporal_collection : str</span>
-<a id="__codelineno-0-390" name="__codelineno-0-390"></a><span class="sd">        Specify the name of a temporal collection into which the documents are</span>
-<a id="__codelineno-0-391" name="__codelineno-0-391"></a><span class="sd">        to be inserted.</span>
-<a id="__codelineno-0-392" name="__codelineno-0-392"></a><span class="sd">    system_time : str</span>
-<a id="__codelineno-0-393" name="__codelineno-0-393"></a><span class="sd">        Set the system start time for the insertion or update.</span>
-<a id="__codelineno-0-394" name="__codelineno-0-394"></a><span class="sd">        This time will override the system time set by MarkLogic.</span>
-<a id="__codelineno-0-395" name="__codelineno-0-395"></a><span class="sd">        Ignored if temporal-collection is not included in the request.</span>
-<a id="__codelineno-0-396" name="__codelineno-0-396"></a><span class="sd">    &quot;&quot;&quot;</span>
-<a id="__codelineno-0-397" name="__codelineno-0-397"></a>    <span class="bp">self</span><span class="o">.</span><span class="n">_validate_params</span><span class="p">(</span>
-<a id="__codelineno-0-398" name="__codelineno-0-398"></a>        <span class="n">body_parts</span><span class="p">,</span>
-<a id="__codelineno-0-399" name="__codelineno-0-399"></a>        <span class="n">transform</span><span class="p">,</span>
-<a id="__codelineno-0-400" name="__codelineno-0-400"></a>        <span class="n">transform_params</span><span class="p">,</span>
-<a id="__codelineno-0-401" name="__codelineno-0-401"></a>        <span class="n">temporal_collection</span><span class="p">,</span>
-<a id="__codelineno-0-402" name="__codelineno-0-402"></a>        <span class="n">system_time</span><span class="p">,</span>
-<a id="__codelineno-0-403" name="__codelineno-0-403"></a>    <span class="p">)</span>
-<a id="__codelineno-0-404" name="__codelineno-0-404"></a>
-<a id="__codelineno-0-405" name="__codelineno-0-405"></a>    <span class="nb">super</span><span class="p">()</span><span class="o">.</span><span class="fm">__init__</span><span class="p">(</span><span class="n">method</span><span class="o">=</span><span class="s2">&quot;POST&quot;</span><span class="p">)</span>
-<a id="__codelineno-0-406" name="__codelineno-0-406"></a>    <span class="bp">self</span><span class="o">.</span><span class="n">add_header</span><span class="p">(</span><span class="n">constants</span><span class="o">.</span><span class="n">HEADER_NAME_ACCEPT</span><span class="p">,</span> <span class="n">constants</span><span class="o">.</span><span class="n">HEADER_JSON</span><span class="p">)</span>
-<a id="__codelineno-0-407" name="__codelineno-0-407"></a>    <span class="bp">self</span><span class="o">.</span><span class="n">add_param</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">_DATABASE_PARAM</span><span class="p">,</span> <span class="n">database</span><span class="p">)</span>
-<a id="__codelineno-0-408" name="__codelineno-0-408"></a>    <span class="bp">self</span><span class="o">.</span><span class="n">add_param</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">_TRANSFORM_PARAM</span><span class="p">,</span> <span class="n">transform</span><span class="p">)</span>
-<a id="__codelineno-0-409" name="__codelineno-0-409"></a>    <span class="bp">self</span><span class="o">.</span><span class="n">add_param</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">_TXID_PARAM</span><span class="p">,</span> <span class="n">txid</span><span class="p">)</span>
-<a id="__codelineno-0-410" name="__codelineno-0-410"></a>    <span class="bp">self</span><span class="o">.</span><span class="n">add_param</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">_TEMPORAL_COLLECTION_PARAM</span><span class="p">,</span> <span class="n">temporal_collection</span><span class="p">)</span>
-<a id="__codelineno-0-411" name="__codelineno-0-411"></a>    <span class="bp">self</span><span class="o">.</span><span class="n">add_param</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">_SYSTEM_TIME_PARAM</span><span class="p">,</span> <span class="n">system_time</span><span class="p">)</span>
-<a id="__codelineno-0-412" name="__codelineno-0-412"></a>    <span class="bp">self</span><span class="o">.</span><span class="n">_params</span><span class="o">.</span><span class="n">update</span><span class="p">(</span><span class="n">call_utils</span><span class="o">.</span><span class="n">query_params</span><span class="p">({},</span> <span class="n">transform_params</span><span class="p">))</span>
-<a id="__codelineno-0-413" name="__codelineno-0-413"></a>    <span class="n">body</span><span class="p">,</span> <span class="n">content_type</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">_build_body</span><span class="p">(</span><span class="n">body_parts</span><span class="p">)</span>
-<a id="__codelineno-0-414" name="__codelineno-0-414"></a>    <span class="bp">self</span><span class="o">.</span><span class="n">add_header</span><span class="p">(</span><span class="n">constants</span><span class="o">.</span><span class="n">HEADER_NAME_CONTENT_TYPE</span><span class="p">,</span> <span class="n">content_type</span><span class="p">)</span>
-<a id="__codelineno-0-415" name="__codelineno-0-415"></a>    <span class="bp">self</span><span class="o">.</span><span class="n">body</span> <span class="o">=</span> <span class="n">body</span>
+<span class="normal"><a href="#__codelineno-0-387">387</a></span></pre></div></td><td class="code"><div><pre><span></span><code><a id="__codelineno-0-337" name="__codelineno-0-337"></a><span class="k">def</span><span class="w"> </span><span class="fm">__init__</span><span class="p">(</span>
+<a id="__codelineno-0-338" name="__codelineno-0-338"></a>    <span class="bp">self</span><span class="p">,</span>
+<a id="__codelineno-0-339" name="__codelineno-0-339"></a>    <span class="n">body_parts</span><span class="p">:</span> <span class="nb">list</span><span class="p">[</span><span class="n">DocumentsBodyPart</span><span class="p">],</span>
+<a id="__codelineno-0-340" name="__codelineno-0-340"></a>    <span class="n">database</span><span class="p">:</span> <span class="nb">str</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
+<a id="__codelineno-0-341" name="__codelineno-0-341"></a>    <span class="n">transform</span><span class="p">:</span> <span class="nb">str</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
+<a id="__codelineno-0-342" name="__codelineno-0-342"></a>    <span class="n">transform_params</span><span class="p">:</span> <span class="nb">dict</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
+<a id="__codelineno-0-343" name="__codelineno-0-343"></a>    <span class="n">txid</span><span class="p">:</span> <span class="nb">str</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
+<a id="__codelineno-0-344" name="__codelineno-0-344"></a>    <span class="n">temporal_collection</span><span class="p">:</span> <span class="nb">str</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
+<a id="__codelineno-0-345" name="__codelineno-0-345"></a>    <span class="n">system_time</span><span class="p">:</span> <span class="nb">str</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
+<a id="__codelineno-0-346" name="__codelineno-0-346"></a><span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
+<a id="__codelineno-0-347" name="__codelineno-0-347"></a><span class="w">    </span><span class="sd">&quot;&quot;&quot;Initialize DocumentsPostCall instance.</span>
+<a id="__codelineno-0-348" name="__codelineno-0-348"></a>
+<a id="__codelineno-0-349" name="__codelineno-0-349"></a><span class="sd">    Parameters</span>
+<a id="__codelineno-0-350" name="__codelineno-0-350"></a><span class="sd">    ----------</span>
+<a id="__codelineno-0-351" name="__codelineno-0-351"></a><span class="sd">    body_parts : list[DocumentsBodyPart]</span>
+<a id="__codelineno-0-352" name="__codelineno-0-352"></a><span class="sd">        A list of multipart request body parts</span>
+<a id="__codelineno-0-353" name="__codelineno-0-353"></a><span class="sd">    database : str</span>
+<a id="__codelineno-0-354" name="__codelineno-0-354"></a><span class="sd">        Content database to use instead of the REST server&#39;s default; requires the</span>
+<a id="__codelineno-0-355" name="__codelineno-0-355"></a><span class="sd">        ``eval-in`` privilege.</span>
+<a id="__codelineno-0-356" name="__codelineno-0-356"></a><span class="sd">    transform : str</span>
+<a id="__codelineno-0-357" name="__codelineno-0-357"></a><span class="sd">        Name of an installed transform run on each content part before it is stored;</span>
+<a id="__codelineno-0-358" name="__codelineno-0-358"></a><span class="sd">        metadata parts are not transformed.</span>
+<a id="__codelineno-0-359" name="__codelineno-0-359"></a><span class="sd">    transform_params : dict</span>
+<a id="__codelineno-0-360" name="__codelineno-0-360"></a><span class="sd">        Transform parameter names and values, passed to the named transform.</span>
+<a id="__codelineno-0-361" name="__codelineno-0-361"></a><span class="sd">    txid : str</span>
+<a id="__codelineno-0-362" name="__codelineno-0-362"></a><span class="sd">        Identifier of an open multi-statement transaction to run the request in.</span>
+<a id="__codelineno-0-363" name="__codelineno-0-363"></a><span class="sd">    temporal_collection : str</span>
+<a id="__codelineno-0-364" name="__codelineno-0-364"></a><span class="sd">        Temporal collection the documents are written to.</span>
+<a id="__codelineno-0-365" name="__codelineno-0-365"></a><span class="sd">    system_time : str</span>
+<a id="__codelineno-0-366" name="__codelineno-0-366"></a><span class="sd">        System start time to record instead of the server&#39;s clock; used only</span>
+<a id="__codelineno-0-367" name="__codelineno-0-367"></a><span class="sd">        together with temporal_collection.</span>
+<a id="__codelineno-0-368" name="__codelineno-0-368"></a><span class="sd">    &quot;&quot;&quot;</span>
+<a id="__codelineno-0-369" name="__codelineno-0-369"></a>    <span class="bp">self</span><span class="o">.</span><span class="n">_validate_params</span><span class="p">(</span>
+<a id="__codelineno-0-370" name="__codelineno-0-370"></a>        <span class="n">body_parts</span><span class="p">,</span>
+<a id="__codelineno-0-371" name="__codelineno-0-371"></a>        <span class="n">transform</span><span class="p">,</span>
+<a id="__codelineno-0-372" name="__codelineno-0-372"></a>        <span class="n">transform_params</span><span class="p">,</span>
+<a id="__codelineno-0-373" name="__codelineno-0-373"></a>        <span class="n">temporal_collection</span><span class="p">,</span>
+<a id="__codelineno-0-374" name="__codelineno-0-374"></a>        <span class="n">system_time</span><span class="p">,</span>
+<a id="__codelineno-0-375" name="__codelineno-0-375"></a>    <span class="p">)</span>
+<a id="__codelineno-0-376" name="__codelineno-0-376"></a>
+<a id="__codelineno-0-377" name="__codelineno-0-377"></a>    <span class="nb">super</span><span class="p">()</span><span class="o">.</span><span class="fm">__init__</span><span class="p">(</span><span class="n">method</span><span class="o">=</span><span class="s2">&quot;POST&quot;</span><span class="p">)</span>
+<a id="__codelineno-0-378" name="__codelineno-0-378"></a>    <span class="bp">self</span><span class="o">.</span><span class="n">add_header</span><span class="p">(</span><span class="n">constants</span><span class="o">.</span><span class="n">HEADER_NAME_ACCEPT</span><span class="p">,</span> <span class="n">constants</span><span class="o">.</span><span class="n">HEADER_JSON</span><span class="p">)</span>
+<a id="__codelineno-0-379" name="__codelineno-0-379"></a>    <span class="bp">self</span><span class="o">.</span><span class="n">add_param</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">_DATABASE_PARAM</span><span class="p">,</span> <span class="n">database</span><span class="p">)</span>
+<a id="__codelineno-0-380" name="__codelineno-0-380"></a>    <span class="bp">self</span><span class="o">.</span><span class="n">add_param</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">_TRANSFORM_PARAM</span><span class="p">,</span> <span class="n">transform</span><span class="p">)</span>
+<a id="__codelineno-0-381" name="__codelineno-0-381"></a>    <span class="bp">self</span><span class="o">.</span><span class="n">add_param</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">_TXID_PARAM</span><span class="p">,</span> <span class="n">txid</span><span class="p">)</span>
+<a id="__codelineno-0-382" name="__codelineno-0-382"></a>    <span class="bp">self</span><span class="o">.</span><span class="n">add_param</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">_TEMPORAL_COLLECTION_PARAM</span><span class="p">,</span> <span class="n">temporal_collection</span><span class="p">)</span>
+<a id="__codelineno-0-383" name="__codelineno-0-383"></a>    <span class="bp">self</span><span class="o">.</span><span class="n">add_param</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">_SYSTEM_TIME_PARAM</span><span class="p">,</span> <span class="n">system_time</span><span class="p">)</span>
+<a id="__codelineno-0-384" name="__codelineno-0-384"></a>    <span class="bp">self</span><span class="o">.</span><span class="n">_params</span><span class="o">.</span><span class="n">update</span><span class="p">(</span><span class="n">call_utils</span><span class="o">.</span><span class="n">query_params</span><span class="p">({},</span> <span class="n">transform_params</span><span class="p">))</span>
+<a id="__codelineno-0-385" name="__codelineno-0-385"></a>    <span class="n">body</span><span class="p">,</span> <span class="n">content_type</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">_build_body</span><span class="p">(</span><span class="n">body_parts</span><span class="p">)</span>
+<a id="__codelineno-0-386" name="__codelineno-0-386"></a>    <span class="bp">self</span><span class="o">.</span><span class="n">add_header</span><span class="p">(</span><span class="n">constants</span><span class="o">.</span><span class="n">HEADER_NAME_CONTENT_TYPE</span><span class="p">,</span> <span class="n">content_type</span><span class="p">)</span>
+<a id="__codelineno-0-387" name="__codelineno-0-387"></a>    <span class="bp">self</span><span class="o">.</span><span class="n">body</span> <span class="o">=</span> <span class="n">body</span>
 </code></pre></div></td></tr></table></div>
                   </details>
 

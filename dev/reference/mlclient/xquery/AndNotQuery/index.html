@@ -16301,6 +16301,11 @@
 
         <p>Compile and serialize native <code>cts:and-not-query</code> queries.</p>
 
+
+<details class="note" open>
+  <summary>Notes</summary>
+  <p>Native reference: https://docs.marklogic.com/cts:and-not-query</p>
+</details>
         <p>Snapshot constructor arguments.</p>
 
 
@@ -16359,41 +16364,41 @@
 
                   <details class="mkdocstrings-source">
                     <summary>Source code in <code>mlclient/xquery/_cts_query.py</code></summary>
-                    <div class="highlight"><table class="highlighttable"><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal"><a href="#__codelineno-0-710">710</a></span>
-<span class="normal"><a href="#__codelineno-0-711">711</a></span>
-<span class="normal"><a href="#__codelineno-0-712">712</a></span>
-<span class="normal"><a href="#__codelineno-0-713">713</a></span>
-<span class="normal"><a href="#__codelineno-0-714">714</a></span>
-<span class="normal"><a href="#__codelineno-0-715">715</a></span>
-<span class="normal"><a href="#__codelineno-0-716">716</a></span>
-<span class="normal"><a href="#__codelineno-0-717">717</a></span>
-<span class="normal"><a href="#__codelineno-0-718">718</a></span>
-<span class="normal"><a href="#__codelineno-0-719">719</a></span>
-<span class="normal"><a href="#__codelineno-0-720">720</a></span>
-<span class="normal"><a href="#__codelineno-0-721">721</a></span>
-<span class="normal"><a href="#__codelineno-0-722">722</a></span>
-<span class="normal"><a href="#__codelineno-0-723">723</a></span>
-<span class="normal"><a href="#__codelineno-0-724">724</a></span>
-<span class="normal"><a href="#__codelineno-0-725">725</a></span>
-<span class="normal"><a href="#__codelineno-0-726">726</a></span>
-<span class="normal"><a href="#__codelineno-0-727">727</a></span></pre></div></td><td class="code"><div><pre><span></span><code><a id="__codelineno-0-710" name="__codelineno-0-710"></a><span class="k">def</span><span class="w"> </span><span class="fm">__init__</span><span class="p">(</span>
-<a id="__codelineno-0-711" name="__codelineno-0-711"></a>    <span class="bp">self</span><span class="p">,</span>
-<a id="__codelineno-0-712" name="__codelineno-0-712"></a>    <span class="n">positive_query</span><span class="p">:</span> <span class="n">StringInput</span><span class="p">,</span>
-<a id="__codelineno-0-713" name="__codelineno-0-713"></a>    <span class="n">negative_query</span><span class="p">:</span> <span class="n">StringInput</span><span class="p">,</span>
-<a id="__codelineno-0-714" name="__codelineno-0-714"></a><span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
-<a id="__codelineno-0-715" name="__codelineno-0-715"></a><span class="w">    </span><span class="sd">&quot;&quot;&quot;Snapshot constructor arguments.</span>
-<a id="__codelineno-0-716" name="__codelineno-0-716"></a>
-<a id="__codelineno-0-717" name="__codelineno-0-717"></a><span class="sd">    Parameters</span>
-<a id="__codelineno-0-718" name="__codelineno-0-718"></a><span class="sd">    ----------</span>
-<a id="__codelineno-0-719" name="__codelineno-0-719"></a><span class="sd">    positive_query : str | XqyExpression</span>
-<a id="__codelineno-0-720" name="__codelineno-0-720"></a><span class="sd">        A positive query, specifying the search results filtered in.</span>
-<a id="__codelineno-0-721" name="__codelineno-0-721"></a><span class="sd">    negative_query : str | XqyExpression</span>
-<a id="__codelineno-0-722" name="__codelineno-0-722"></a><span class="sd">        A negative query, specifying the search results to filter out.</span>
-<a id="__codelineno-0-723" name="__codelineno-0-723"></a><span class="sd">    &quot;&quot;&quot;</span>
-<a id="__codelineno-0-724" name="__codelineno-0-724"></a>    <span class="bp">self</span><span class="o">.</span><span class="n">_snapshot</span><span class="p">(</span>
-<a id="__codelineno-0-725" name="__codelineno-0-725"></a>        <span class="n">positive_query</span><span class="o">=</span><span class="n">as_expr</span><span class="p">(</span><span class="n">positive_query</span><span class="p">),</span>
-<a id="__codelineno-0-726" name="__codelineno-0-726"></a>        <span class="n">negative_query</span><span class="o">=</span><span class="n">as_expr</span><span class="p">(</span><span class="n">negative_query</span><span class="p">),</span>
-<a id="__codelineno-0-727" name="__codelineno-0-727"></a>    <span class="p">)</span>
+                    <div class="highlight"><table class="highlighttable"><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal"><a href="#__codelineno-0-740">740</a></span>
+<span class="normal"><a href="#__codelineno-0-741">741</a></span>
+<span class="normal"><a href="#__codelineno-0-742">742</a></span>
+<span class="normal"><a href="#__codelineno-0-743">743</a></span>
+<span class="normal"><a href="#__codelineno-0-744">744</a></span>
+<span class="normal"><a href="#__codelineno-0-745">745</a></span>
+<span class="normal"><a href="#__codelineno-0-746">746</a></span>
+<span class="normal"><a href="#__codelineno-0-747">747</a></span>
+<span class="normal"><a href="#__codelineno-0-748">748</a></span>
+<span class="normal"><a href="#__codelineno-0-749">749</a></span>
+<span class="normal"><a href="#__codelineno-0-750">750</a></span>
+<span class="normal"><a href="#__codelineno-0-751">751</a></span>
+<span class="normal"><a href="#__codelineno-0-752">752</a></span>
+<span class="normal"><a href="#__codelineno-0-753">753</a></span>
+<span class="normal"><a href="#__codelineno-0-754">754</a></span>
+<span class="normal"><a href="#__codelineno-0-755">755</a></span>
+<span class="normal"><a href="#__codelineno-0-756">756</a></span>
+<span class="normal"><a href="#__codelineno-0-757">757</a></span></pre></div></td><td class="code"><div><pre><span></span><code><a id="__codelineno-0-740" name="__codelineno-0-740"></a><span class="k">def</span><span class="w"> </span><span class="fm">__init__</span><span class="p">(</span>
+<a id="__codelineno-0-741" name="__codelineno-0-741"></a>    <span class="bp">self</span><span class="p">,</span>
+<a id="__codelineno-0-742" name="__codelineno-0-742"></a>    <span class="n">positive_query</span><span class="p">:</span> <span class="n">StringInput</span><span class="p">,</span>
+<a id="__codelineno-0-743" name="__codelineno-0-743"></a>    <span class="n">negative_query</span><span class="p">:</span> <span class="n">StringInput</span><span class="p">,</span>
+<a id="__codelineno-0-744" name="__codelineno-0-744"></a><span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
+<a id="__codelineno-0-745" name="__codelineno-0-745"></a><span class="w">    </span><span class="sd">&quot;&quot;&quot;Snapshot constructor arguments.</span>
+<a id="__codelineno-0-746" name="__codelineno-0-746"></a>
+<a id="__codelineno-0-747" name="__codelineno-0-747"></a><span class="sd">    Parameters</span>
+<a id="__codelineno-0-748" name="__codelineno-0-748"></a><span class="sd">    ----------</span>
+<a id="__codelineno-0-749" name="__codelineno-0-749"></a><span class="sd">    positive_query : str | XqyExpression</span>
+<a id="__codelineno-0-750" name="__codelineno-0-750"></a><span class="sd">        A positive query, specifying the search results filtered in.</span>
+<a id="__codelineno-0-751" name="__codelineno-0-751"></a><span class="sd">    negative_query : str | XqyExpression</span>
+<a id="__codelineno-0-752" name="__codelineno-0-752"></a><span class="sd">        A negative query, specifying the search results to filter out.</span>
+<a id="__codelineno-0-753" name="__codelineno-0-753"></a><span class="sd">    &quot;&quot;&quot;</span>
+<a id="__codelineno-0-754" name="__codelineno-0-754"></a>    <span class="bp">self</span><span class="o">.</span><span class="n">_snapshot</span><span class="p">(</span>
+<a id="__codelineno-0-755" name="__codelineno-0-755"></a>        <span class="n">positive_query</span><span class="o">=</span><span class="n">as_expr</span><span class="p">(</span><span class="n">positive_query</span><span class="p">),</span>
+<a id="__codelineno-0-756" name="__codelineno-0-756"></a>        <span class="n">negative_query</span><span class="o">=</span><span class="n">as_expr</span><span class="p">(</span><span class="n">negative_query</span><span class="p">),</span>
+<a id="__codelineno-0-757" name="__codelineno-0-757"></a>    <span class="p">)</span>
 </code></pre></div></td></tr></table></div>
                   </details>
 

@@ -16301,6 +16301,11 @@
 
         <p>Intersect subqueries using the native CTS constructor.</p>
 
+
+<details class="note" open>
+  <summary>Notes</summary>
+  <p>Native reference: https://docs.marklogic.com/cts:and-query</p>
+</details>
         <p>Snapshot the subqueries and optional ordering flags.</p>
 
 
@@ -16359,33 +16364,33 @@
 
                   <details class="mkdocstrings-source">
                     <summary>Source code in <code>mlclient/xquery/_cts_query.py</code></summary>
-                    <div class="highlight"><table class="highlighttable"><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal"><a href="#__codelineno-0-761">761</a></span>
-<span class="normal"><a href="#__codelineno-0-762">762</a></span>
-<span class="normal"><a href="#__codelineno-0-763">763</a></span>
-<span class="normal"><a href="#__codelineno-0-764">764</a></span>
-<span class="normal"><a href="#__codelineno-0-765">765</a></span>
-<span class="normal"><a href="#__codelineno-0-766">766</a></span>
-<span class="normal"><a href="#__codelineno-0-767">767</a></span>
-<span class="normal"><a href="#__codelineno-0-768">768</a></span>
-<span class="normal"><a href="#__codelineno-0-769">769</a></span>
-<span class="normal"><a href="#__codelineno-0-770">770</a></span>
-<span class="normal"><a href="#__codelineno-0-771">771</a></span>
-<span class="normal"><a href="#__codelineno-0-772">772</a></span>
-<span class="normal"><a href="#__codelineno-0-773">773</a></span>
-<span class="normal"><a href="#__codelineno-0-774">774</a></span></pre></div></td><td class="code"><div><pre><span></span><code><a id="__codelineno-0-761" name="__codelineno-0-761"></a><span class="k">def</span><span class="w"> </span><span class="fm">__init__</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">queries</span><span class="p">:</span> <span class="n">StringInput</span><span class="p">,</span> <span class="o">*</span><span class="p">,</span> <span class="n">options</span><span class="p">:</span> <span class="n">StringInput</span> <span class="o">=</span> <span class="kc">None</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
-<a id="__codelineno-0-762" name="__codelineno-0-762"></a><span class="w">    </span><span class="sd">&quot;&quot;&quot;Snapshot the subqueries and optional ordering flags.</span>
-<a id="__codelineno-0-763" name="__codelineno-0-763"></a>
-<a id="__codelineno-0-764" name="__codelineno-0-764"></a><span class="sd">    Parameters</span>
-<a id="__codelineno-0-765" name="__codelineno-0-765"></a><span class="sd">    ----------</span>
-<a id="__codelineno-0-766" name="__codelineno-0-766"></a><span class="sd">    queries : StringInput</span>
-<a id="__codelineno-0-767" name="__codelineno-0-767"></a><span class="sd">        Subqueries or strings implicitly converted by MarkLogic to word queries.</span>
-<a id="__codelineno-0-768" name="__codelineno-0-768"></a><span class="sd">    options : StringInput, default None</span>
-<a id="__codelineno-0-769" name="__codelineno-0-769"></a><span class="sd">        Native and-query options.</span>
-<a id="__codelineno-0-770" name="__codelineno-0-770"></a><span class="sd">    &quot;&quot;&quot;</span>
-<a id="__codelineno-0-771" name="__codelineno-0-771"></a>    <span class="bp">self</span><span class="o">.</span><span class="n">_snapshot</span><span class="p">(</span>
-<a id="__codelineno-0-772" name="__codelineno-0-772"></a>        <span class="n">queries</span><span class="o">=</span><span class="n">as_expr</span><span class="p">(</span><span class="n">queries</span><span class="p">),</span>
-<a id="__codelineno-0-773" name="__codelineno-0-773"></a>        <span class="n">options</span><span class="o">=</span><span class="n">_choice_options_argument</span><span class="p">(</span><span class="n">options</span><span class="p">,</span> <span class="n">_ORDER_OPTIONS</span><span class="p">,</span> <span class="s2">&quot;and-query&quot;</span><span class="p">),</span>
-<a id="__codelineno-0-774" name="__codelineno-0-774"></a>    <span class="p">)</span>
+                    <div class="highlight"><table class="highlighttable"><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal"><a href="#__codelineno-0-796">796</a></span>
+<span class="normal"><a href="#__codelineno-0-797">797</a></span>
+<span class="normal"><a href="#__codelineno-0-798">798</a></span>
+<span class="normal"><a href="#__codelineno-0-799">799</a></span>
+<span class="normal"><a href="#__codelineno-0-800">800</a></span>
+<span class="normal"><a href="#__codelineno-0-801">801</a></span>
+<span class="normal"><a href="#__codelineno-0-802">802</a></span>
+<span class="normal"><a href="#__codelineno-0-803">803</a></span>
+<span class="normal"><a href="#__codelineno-0-804">804</a></span>
+<span class="normal"><a href="#__codelineno-0-805">805</a></span>
+<span class="normal"><a href="#__codelineno-0-806">806</a></span>
+<span class="normal"><a href="#__codelineno-0-807">807</a></span>
+<span class="normal"><a href="#__codelineno-0-808">808</a></span>
+<span class="normal"><a href="#__codelineno-0-809">809</a></span></pre></div></td><td class="code"><div><pre><span></span><code><a id="__codelineno-0-796" name="__codelineno-0-796"></a><span class="k">def</span><span class="w"> </span><span class="fm">__init__</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">queries</span><span class="p">:</span> <span class="n">StringInput</span><span class="p">,</span> <span class="o">*</span><span class="p">,</span> <span class="n">options</span><span class="p">:</span> <span class="n">StringInput</span> <span class="o">=</span> <span class="kc">None</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
+<a id="__codelineno-0-797" name="__codelineno-0-797"></a><span class="w">    </span><span class="sd">&quot;&quot;&quot;Snapshot the subqueries and optional ordering flags.</span>
+<a id="__codelineno-0-798" name="__codelineno-0-798"></a>
+<a id="__codelineno-0-799" name="__codelineno-0-799"></a><span class="sd">    Parameters</span>
+<a id="__codelineno-0-800" name="__codelineno-0-800"></a><span class="sd">    ----------</span>
+<a id="__codelineno-0-801" name="__codelineno-0-801"></a><span class="sd">    queries : StringInput</span>
+<a id="__codelineno-0-802" name="__codelineno-0-802"></a><span class="sd">        Subqueries or strings implicitly converted by MarkLogic to word queries.</span>
+<a id="__codelineno-0-803" name="__codelineno-0-803"></a><span class="sd">    options : StringInput, default None</span>
+<a id="__codelineno-0-804" name="__codelineno-0-804"></a><span class="sd">        Native and-query options.</span>
+<a id="__codelineno-0-805" name="__codelineno-0-805"></a><span class="sd">    &quot;&quot;&quot;</span>
+<a id="__codelineno-0-806" name="__codelineno-0-806"></a>    <span class="bp">self</span><span class="o">.</span><span class="n">_snapshot</span><span class="p">(</span>
+<a id="__codelineno-0-807" name="__codelineno-0-807"></a>        <span class="n">queries</span><span class="o">=</span><span class="n">as_expr</span><span class="p">(</span><span class="n">queries</span><span class="p">),</span>
+<a id="__codelineno-0-808" name="__codelineno-0-808"></a>        <span class="n">options</span><span class="o">=</span><span class="n">_choice_options_argument</span><span class="p">(</span><span class="n">options</span><span class="p">,</span> <span class="n">_ORDER_OPTIONS</span><span class="p">,</span> <span class="s2">&quot;and-query&quot;</span><span class="p">),</span>
+<a id="__codelineno-0-809" name="__codelineno-0-809"></a>    <span class="p">)</span>
 </code></pre></div></td></tr></table></div>
                   </details>
 

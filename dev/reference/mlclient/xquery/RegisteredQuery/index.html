@@ -16308,6 +16308,11 @@
 
         <p>Compile and serialize native <code>cts:registered-query</code> queries.</p>
 
+
+<details class="note" open>
+  <summary>Notes</summary>
+  <p>Native reference: https://docs.marklogic.com/cts:registered-query</p>
+</details>
         <p>Snapshot native constructor arguments.</p>
 
 
@@ -16347,23 +16352,9 @@
             </td>
             <td>
               <div class="doc-md-description">
-                <p>Options to this query. The default is (). Options include: "filtered" A
-filtered query (the default). Filtered queries eliminate any false-positive
-results and properly resolve cases where there are multiple candidate
-matches within the same fragment, thereby guaranteeing that the results
-fully satisfy the original cts:query item that was registered. This option
-is not currently available. "unfiltered" An unfiltered query. Unfiltered
-registered queries select fragments from the indexes that are candidates to
-satisfy the cts:query . Depending on the original cts:query , the structure
-of the documents in the database, and the configuration of the database,
-unfiltered registered queries may result in false-positive results or in
-incorrect matches when there are multiple candidate matches within the same
-fragment. To avoid these problems, you should only use unfiltered queries on
-top-level XPath expressions (for example, document nodes, collections,
-directories) or on fragment roots. Using unfiltered queries on complex XPath
-expressions or on XPath expressions that traverse below a fragment root can
-result in unexpected results. This option is required in the current
-release.</p>
+                <p>Native option strings; none by default. Recognized options: "filtered",
+"unfiltered"; MarkLogic currently requires "unfiltered". The native
+reference describes each option.</p>
               </div>
             </td>
             <td>
@@ -16379,11 +16370,9 @@ release.</p>
             </td>
             <td>
               <div class="doc-md-description">
-                <p>A weight for this query. Higher weights move search results up in the
-relevance order. The default is 1.0. The weight should be between 64 and
--16. Weights greater than 64 will have the same effect as a weight of 64.
-Weights less than the absolute value of 0.0625 (between -0.0625 and 0.0625)
-are rounded to 0, which means that they do not contribute to the score.</p>
+                <p>Relevance weight of this query; the server uses 1.0 when omitted. Keep it
+between -16 and 64: weights above 64 act as 64, and weights closer to zero
+than 0.0625 do not contribute to the score.</p>
               </div>
             </td>
             <td>
@@ -16402,91 +16391,59 @@ are rounded to 0, which means that they do not contribute to the score.</p>
 
                   <details class="mkdocstrings-source">
                     <summary>Source code in <code>mlclient/xquery/_cts_query.py</code></summary>
-                    <div class="highlight"><table class="highlighttable"><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal"><a href="#__codelineno-0-5012">5012</a></span>
-<span class="normal"><a href="#__codelineno-0-5013">5013</a></span>
-<span class="normal"><a href="#__codelineno-0-5014">5014</a></span>
-<span class="normal"><a href="#__codelineno-0-5015">5015</a></span>
-<span class="normal"><a href="#__codelineno-0-5016">5016</a></span>
-<span class="normal"><a href="#__codelineno-0-5017">5017</a></span>
-<span class="normal"><a href="#__codelineno-0-5018">5018</a></span>
-<span class="normal"><a href="#__codelineno-0-5019">5019</a></span>
-<span class="normal"><a href="#__codelineno-0-5020">5020</a></span>
-<span class="normal"><a href="#__codelineno-0-5021">5021</a></span>
-<span class="normal"><a href="#__codelineno-0-5022">5022</a></span>
-<span class="normal"><a href="#__codelineno-0-5023">5023</a></span>
-<span class="normal"><a href="#__codelineno-0-5024">5024</a></span>
-<span class="normal"><a href="#__codelineno-0-5025">5025</a></span>
-<span class="normal"><a href="#__codelineno-0-5026">5026</a></span>
-<span class="normal"><a href="#__codelineno-0-5027">5027</a></span>
-<span class="normal"><a href="#__codelineno-0-5028">5028</a></span>
-<span class="normal"><a href="#__codelineno-0-5029">5029</a></span>
-<span class="normal"><a href="#__codelineno-0-5030">5030</a></span>
-<span class="normal"><a href="#__codelineno-0-5031">5031</a></span>
-<span class="normal"><a href="#__codelineno-0-5032">5032</a></span>
-<span class="normal"><a href="#__codelineno-0-5033">5033</a></span>
-<span class="normal"><a href="#__codelineno-0-5034">5034</a></span>
-<span class="normal"><a href="#__codelineno-0-5035">5035</a></span>
-<span class="normal"><a href="#__codelineno-0-5036">5036</a></span>
-<span class="normal"><a href="#__codelineno-0-5037">5037</a></span>
-<span class="normal"><a href="#__codelineno-0-5038">5038</a></span>
-<span class="normal"><a href="#__codelineno-0-5039">5039</a></span>
-<span class="normal"><a href="#__codelineno-0-5040">5040</a></span>
-<span class="normal"><a href="#__codelineno-0-5041">5041</a></span>
-<span class="normal"><a href="#__codelineno-0-5042">5042</a></span>
-<span class="normal"><a href="#__codelineno-0-5043">5043</a></span>
-<span class="normal"><a href="#__codelineno-0-5044">5044</a></span>
-<span class="normal"><a href="#__codelineno-0-5045">5045</a></span>
-<span class="normal"><a href="#__codelineno-0-5046">5046</a></span>
-<span class="normal"><a href="#__codelineno-0-5047">5047</a></span>
-<span class="normal"><a href="#__codelineno-0-5048">5048</a></span>
-<span class="normal"><a href="#__codelineno-0-5049">5049</a></span>
-<span class="normal"><a href="#__codelineno-0-5050">5050</a></span>
-<span class="normal"><a href="#__codelineno-0-5051">5051</a></span>
-<span class="normal"><a href="#__codelineno-0-5052">5052</a></span>
-<span class="normal"><a href="#__codelineno-0-5053">5053</a></span>
-<span class="normal"><a href="#__codelineno-0-5054">5054</a></span></pre></div></td><td class="code"><div><pre><span></span><code><a id="__codelineno-0-5012" name="__codelineno-0-5012"></a><span class="k">def</span><span class="w"> </span><span class="fm">__init__</span><span class="p">(</span>
-<a id="__codelineno-0-5013" name="__codelineno-0-5013"></a>    <span class="bp">self</span><span class="p">,</span>
-<a id="__codelineno-0-5014" name="__codelineno-0-5014"></a>    <span class="n">ids</span><span class="p">:</span> <span class="nb">int</span> <span class="o">|</span> <span class="nb">list</span><span class="p">[</span><span class="nb">int</span><span class="p">]</span> <span class="o">|</span> <span class="n">XqyExpression</span> <span class="o">|</span> <span class="nb">list</span><span class="p">[</span><span class="n">XqyExpression</span><span class="p">]</span> <span class="o">|</span> <span class="kc">None</span><span class="p">,</span>
-<a id="__codelineno-0-5015" name="__codelineno-0-5015"></a>    <span class="o">*</span><span class="p">,</span>
-<a id="__codelineno-0-5016" name="__codelineno-0-5016"></a>    <span class="n">options</span><span class="p">:</span> <span class="n">StringInput</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
-<a id="__codelineno-0-5017" name="__codelineno-0-5017"></a>    <span class="n">weight</span><span class="p">:</span> <span class="nb">float</span> <span class="o">|</span> <span class="n">XqyExpression</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
-<a id="__codelineno-0-5018" name="__codelineno-0-5018"></a><span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
-<a id="__codelineno-0-5019" name="__codelineno-0-5019"></a><span class="w">    </span><span class="sd">&quot;&quot;&quot;Snapshot native constructor arguments.</span>
-<a id="__codelineno-0-5020" name="__codelineno-0-5020"></a>
-<a id="__codelineno-0-5021" name="__codelineno-0-5021"></a><span class="sd">    Parameters</span>
-<a id="__codelineno-0-5022" name="__codelineno-0-5022"></a><span class="sd">    ----------</span>
-<a id="__codelineno-0-5023" name="__codelineno-0-5023"></a><span class="sd">    ids : int | list[int] | XqyExpression | list[XqyExpression] | None</span>
-<a id="__codelineno-0-5024" name="__codelineno-0-5024"></a><span class="sd">        Some registered query identifiers.</span>
-<a id="__codelineno-0-5025" name="__codelineno-0-5025"></a><span class="sd">    options : StringInput, optional</span>
-<a id="__codelineno-0-5026" name="__codelineno-0-5026"></a><span class="sd">        Options to this query. The default is (). Options include: &quot;filtered&quot; A</span>
-<a id="__codelineno-0-5027" name="__codelineno-0-5027"></a><span class="sd">        filtered query (the default). Filtered queries eliminate any false-positive</span>
-<a id="__codelineno-0-5028" name="__codelineno-0-5028"></a><span class="sd">        results and properly resolve cases where there are multiple candidate</span>
-<a id="__codelineno-0-5029" name="__codelineno-0-5029"></a><span class="sd">        matches within the same fragment, thereby guaranteeing that the results</span>
-<a id="__codelineno-0-5030" name="__codelineno-0-5030"></a><span class="sd">        fully satisfy the original cts:query item that was registered. This option</span>
-<a id="__codelineno-0-5031" name="__codelineno-0-5031"></a><span class="sd">        is not currently available. &quot;unfiltered&quot; An unfiltered query. Unfiltered</span>
-<a id="__codelineno-0-5032" name="__codelineno-0-5032"></a><span class="sd">        registered queries select fragments from the indexes that are candidates to</span>
-<a id="__codelineno-0-5033" name="__codelineno-0-5033"></a><span class="sd">        satisfy the cts:query . Depending on the original cts:query , the structure</span>
-<a id="__codelineno-0-5034" name="__codelineno-0-5034"></a><span class="sd">        of the documents in the database, and the configuration of the database,</span>
-<a id="__codelineno-0-5035" name="__codelineno-0-5035"></a><span class="sd">        unfiltered registered queries may result in false-positive results or in</span>
-<a id="__codelineno-0-5036" name="__codelineno-0-5036"></a><span class="sd">        incorrect matches when there are multiple candidate matches within the same</span>
-<a id="__codelineno-0-5037" name="__codelineno-0-5037"></a><span class="sd">        fragment. To avoid these problems, you should only use unfiltered queries on</span>
-<a id="__codelineno-0-5038" name="__codelineno-0-5038"></a><span class="sd">        top-level XPath expressions (for example, document nodes, collections,</span>
-<a id="__codelineno-0-5039" name="__codelineno-0-5039"></a><span class="sd">        directories) or on fragment roots. Using unfiltered queries on complex XPath</span>
-<a id="__codelineno-0-5040" name="__codelineno-0-5040"></a><span class="sd">        expressions or on XPath expressions that traverse below a fragment root can</span>
-<a id="__codelineno-0-5041" name="__codelineno-0-5041"></a><span class="sd">        result in unexpected results. This option is required in the current</span>
-<a id="__codelineno-0-5042" name="__codelineno-0-5042"></a><span class="sd">        release.</span>
-<a id="__codelineno-0-5043" name="__codelineno-0-5043"></a><span class="sd">    weight : float | XqyExpression | None, optional</span>
-<a id="__codelineno-0-5044" name="__codelineno-0-5044"></a><span class="sd">        A weight for this query. Higher weights move search results up in the</span>
-<a id="__codelineno-0-5045" name="__codelineno-0-5045"></a><span class="sd">        relevance order. The default is 1.0. The weight should be between 64 and</span>
-<a id="__codelineno-0-5046" name="__codelineno-0-5046"></a><span class="sd">        -16. Weights greater than 64 will have the same effect as a weight of 64.</span>
-<a id="__codelineno-0-5047" name="__codelineno-0-5047"></a><span class="sd">        Weights less than the absolute value of 0.0625 (between -0.0625 and 0.0625)</span>
-<a id="__codelineno-0-5048" name="__codelineno-0-5048"></a><span class="sd">        are rounded to 0, which means that they do not contribute to the score.</span>
-<a id="__codelineno-0-5049" name="__codelineno-0-5049"></a><span class="sd">    &quot;&quot;&quot;</span>
-<a id="__codelineno-0-5050" name="__codelineno-0-5050"></a>    <span class="bp">self</span><span class="o">.</span><span class="n">_snapshot</span><span class="p">(</span>
-<a id="__codelineno-0-5051" name="__codelineno-0-5051"></a>        <span class="n">ids</span><span class="o">=</span><span class="n">as_expr</span><span class="p">(</span><span class="n">ids</span><span class="p">),</span>
-<a id="__codelineno-0-5052" name="__codelineno-0-5052"></a>        <span class="n">options</span><span class="o">=</span><span class="n">_optional</span><span class="p">(</span><span class="n">options</span><span class="p">),</span>
-<a id="__codelineno-0-5053" name="__codelineno-0-5053"></a>        <span class="n">weight</span><span class="o">=</span><span class="n">_optional_double</span><span class="p">(</span><span class="n">weight</span><span class="p">),</span>
-<a id="__codelineno-0-5054" name="__codelineno-0-5054"></a>    <span class="p">)</span>
+                    <div class="highlight"><table class="highlighttable"><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal"><a href="#__codelineno-0-4403">4403</a></span>
+<span class="normal"><a href="#__codelineno-0-4404">4404</a></span>
+<span class="normal"><a href="#__codelineno-0-4405">4405</a></span>
+<span class="normal"><a href="#__codelineno-0-4406">4406</a></span>
+<span class="normal"><a href="#__codelineno-0-4407">4407</a></span>
+<span class="normal"><a href="#__codelineno-0-4408">4408</a></span>
+<span class="normal"><a href="#__codelineno-0-4409">4409</a></span>
+<span class="normal"><a href="#__codelineno-0-4410">4410</a></span>
+<span class="normal"><a href="#__codelineno-0-4411">4411</a></span>
+<span class="normal"><a href="#__codelineno-0-4412">4412</a></span>
+<span class="normal"><a href="#__codelineno-0-4413">4413</a></span>
+<span class="normal"><a href="#__codelineno-0-4414">4414</a></span>
+<span class="normal"><a href="#__codelineno-0-4415">4415</a></span>
+<span class="normal"><a href="#__codelineno-0-4416">4416</a></span>
+<span class="normal"><a href="#__codelineno-0-4417">4417</a></span>
+<span class="normal"><a href="#__codelineno-0-4418">4418</a></span>
+<span class="normal"><a href="#__codelineno-0-4419">4419</a></span>
+<span class="normal"><a href="#__codelineno-0-4420">4420</a></span>
+<span class="normal"><a href="#__codelineno-0-4421">4421</a></span>
+<span class="normal"><a href="#__codelineno-0-4422">4422</a></span>
+<span class="normal"><a href="#__codelineno-0-4423">4423</a></span>
+<span class="normal"><a href="#__codelineno-0-4424">4424</a></span>
+<span class="normal"><a href="#__codelineno-0-4425">4425</a></span>
+<span class="normal"><a href="#__codelineno-0-4426">4426</a></span>
+<span class="normal"><a href="#__codelineno-0-4427">4427</a></span>
+<span class="normal"><a href="#__codelineno-0-4428">4428</a></span>
+<span class="normal"><a href="#__codelineno-0-4429">4429</a></span></pre></div></td><td class="code"><div><pre><span></span><code><a id="__codelineno-0-4403" name="__codelineno-0-4403"></a><span class="k">def</span><span class="w"> </span><span class="fm">__init__</span><span class="p">(</span>
+<a id="__codelineno-0-4404" name="__codelineno-0-4404"></a>    <span class="bp">self</span><span class="p">,</span>
+<a id="__codelineno-0-4405" name="__codelineno-0-4405"></a>    <span class="n">ids</span><span class="p">:</span> <span class="nb">int</span> <span class="o">|</span> <span class="nb">list</span><span class="p">[</span><span class="nb">int</span><span class="p">]</span> <span class="o">|</span> <span class="n">XqyExpression</span> <span class="o">|</span> <span class="nb">list</span><span class="p">[</span><span class="n">XqyExpression</span><span class="p">]</span> <span class="o">|</span> <span class="kc">None</span><span class="p">,</span>
+<a id="__codelineno-0-4406" name="__codelineno-0-4406"></a>    <span class="o">*</span><span class="p">,</span>
+<a id="__codelineno-0-4407" name="__codelineno-0-4407"></a>    <span class="n">options</span><span class="p">:</span> <span class="n">StringInput</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
+<a id="__codelineno-0-4408" name="__codelineno-0-4408"></a>    <span class="n">weight</span><span class="p">:</span> <span class="nb">float</span> <span class="o">|</span> <span class="n">XqyExpression</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
+<a id="__codelineno-0-4409" name="__codelineno-0-4409"></a><span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
+<a id="__codelineno-0-4410" name="__codelineno-0-4410"></a><span class="w">    </span><span class="sd">&quot;&quot;&quot;Snapshot native constructor arguments.</span>
+<a id="__codelineno-0-4411" name="__codelineno-0-4411"></a>
+<a id="__codelineno-0-4412" name="__codelineno-0-4412"></a><span class="sd">    Parameters</span>
+<a id="__codelineno-0-4413" name="__codelineno-0-4413"></a><span class="sd">    ----------</span>
+<a id="__codelineno-0-4414" name="__codelineno-0-4414"></a><span class="sd">    ids : int | list[int] | XqyExpression | list[XqyExpression] | None</span>
+<a id="__codelineno-0-4415" name="__codelineno-0-4415"></a><span class="sd">        Some registered query identifiers.</span>
+<a id="__codelineno-0-4416" name="__codelineno-0-4416"></a><span class="sd">    options : StringInput, optional</span>
+<a id="__codelineno-0-4417" name="__codelineno-0-4417"></a><span class="sd">        Native option strings; none by default. Recognized options: &quot;filtered&quot;,</span>
+<a id="__codelineno-0-4418" name="__codelineno-0-4418"></a><span class="sd">        &quot;unfiltered&quot;; MarkLogic currently requires &quot;unfiltered&quot;. The native</span>
+<a id="__codelineno-0-4419" name="__codelineno-0-4419"></a><span class="sd">        reference describes each option.</span>
+<a id="__codelineno-0-4420" name="__codelineno-0-4420"></a><span class="sd">    weight : float | XqyExpression | None, optional</span>
+<a id="__codelineno-0-4421" name="__codelineno-0-4421"></a><span class="sd">        Relevance weight of this query; the server uses 1.0 when omitted. Keep it</span>
+<a id="__codelineno-0-4422" name="__codelineno-0-4422"></a><span class="sd">        between -16 and 64: weights above 64 act as 64, and weights closer to zero</span>
+<a id="__codelineno-0-4423" name="__codelineno-0-4423"></a><span class="sd">        than 0.0625 do not contribute to the score.</span>
+<a id="__codelineno-0-4424" name="__codelineno-0-4424"></a><span class="sd">    &quot;&quot;&quot;</span>
+<a id="__codelineno-0-4425" name="__codelineno-0-4425"></a>    <span class="bp">self</span><span class="o">.</span><span class="n">_snapshot</span><span class="p">(</span>
+<a id="__codelineno-0-4426" name="__codelineno-0-4426"></a>        <span class="n">ids</span><span class="o">=</span><span class="n">as_expr</span><span class="p">(</span><span class="n">ids</span><span class="p">),</span>
+<a id="__codelineno-0-4427" name="__codelineno-0-4427"></a>        <span class="n">options</span><span class="o">=</span><span class="n">_optional</span><span class="p">(</span><span class="n">options</span><span class="p">),</span>
+<a id="__codelineno-0-4428" name="__codelineno-0-4428"></a>        <span class="n">weight</span><span class="o">=</span><span class="n">_optional_double</span><span class="p">(</span><span class="n">weight</span><span class="p">),</span>
+<a id="__codelineno-0-4429" name="__codelineno-0-4429"></a>    <span class="p">)</span>
 </code></pre></div></td></tr></table></div>
                   </details>
 

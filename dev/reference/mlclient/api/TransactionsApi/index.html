@@ -16462,7 +16462,8 @@ transaction id (<code>/v1/transactions/{txid}</code>); the redirect is not follo
             </td>
             <td>
               <div class="doc-md-description">
-                <p>The maximum number of seconds for the transaction to remain open.</p>
+                <p>Seconds the transaction may stay open; the server rolls it back when it is
+neither committed nor rolled back in time.</p>
               </div>
             </td>
             <td>
@@ -16478,8 +16479,7 @@ transaction id (<code>/v1/transactions/{txid}</code>); the redirect is not follo
             </td>
             <td>
               <div class="doc-md-description">
-                <p>Evaluate against the named content database instead of the default
-content database associated with the REST API instance.</p>
+                <p>Content database to evaluate against instead of the REST server's default.</p>
               </div>
             </td>
             <td>
@@ -16626,10 +16626,10 @@ read timeouts.</p>
 <a id="__codelineno-0-50" name="__codelineno-0-50"></a><span class="sd">    name : str</span>
 <a id="__codelineno-0-51" name="__codelineno-0-51"></a><span class="sd">        A name to assign to the transaction.</span>
 <a id="__codelineno-0-52" name="__codelineno-0-52"></a><span class="sd">    time_limit : int</span>
-<a id="__codelineno-0-53" name="__codelineno-0-53"></a><span class="sd">        The maximum number of seconds for the transaction to remain open.</span>
-<a id="__codelineno-0-54" name="__codelineno-0-54"></a><span class="sd">    database : str</span>
-<a id="__codelineno-0-55" name="__codelineno-0-55"></a><span class="sd">        Evaluate against the named content database instead of the default</span>
-<a id="__codelineno-0-56" name="__codelineno-0-56"></a><span class="sd">        content database associated with the REST API instance.</span>
+<a id="__codelineno-0-53" name="__codelineno-0-53"></a><span class="sd">        Seconds the transaction may stay open; the server rolls it back when it is</span>
+<a id="__codelineno-0-54" name="__codelineno-0-54"></a><span class="sd">        neither committed nor rolled back in time.</span>
+<a id="__codelineno-0-55" name="__codelineno-0-55"></a><span class="sd">    database : str</span>
+<a id="__codelineno-0-56" name="__codelineno-0-56"></a><span class="sd">        Content database to evaluate against instead of the REST server&#39;s default.</span>
 <a id="__codelineno-0-57" name="__codelineno-0-57"></a><span class="sd">    timeout : httpx.Timeout | float | None, default unset</span>
 <a id="__codelineno-0-58" name="__codelineno-0-58"></a><span class="sd">        A per-request timeout for this call. Unset uses the client&#39;s</span>
 <a id="__codelineno-0-59" name="__codelineno-0-59"></a><span class="sd">        configured timeout; None disables every HTTP timeout; a number sets</span>
@@ -16719,7 +16719,8 @@ read timeouts.</p>
             </td>
             <td>
               <div class="doc-md-description">
-                <p>The format of the returned data. Can be either json or xml (default).</p>
+                <p>Response format, <code>json</code> or <code>xml</code> (default, also for None); it
+also sets the Accept header.</p>
               </div>
             </td>
             <td>
@@ -16735,8 +16736,7 @@ read timeouts.</p>
             </td>
             <td>
               <div class="doc-md-description">
-                <p>Evaluate against the named content database instead of the default
-content database associated with the REST API instance.</p>
+                <p>Content database to evaluate against instead of the REST server's default.</p>
               </div>
             </td>
             <td>
@@ -16877,10 +16877,10 @@ read timeouts.</p>
 <a id="__codelineno-0-96" name="__codelineno-0-96"></a><span class="sd">    txid : str</span>
 <a id="__codelineno-0-97" name="__codelineno-0-97"></a><span class="sd">        A transaction identifier.</span>
 <a id="__codelineno-0-98" name="__codelineno-0-98"></a><span class="sd">    data_format : str</span>
-<a id="__codelineno-0-99" name="__codelineno-0-99"></a><span class="sd">        The format of the returned data. Can be either json or xml (default).</span>
-<a id="__codelineno-0-100" name="__codelineno-0-100"></a><span class="sd">    database : str</span>
-<a id="__codelineno-0-101" name="__codelineno-0-101"></a><span class="sd">        Evaluate against the named content database instead of the default</span>
-<a id="__codelineno-0-102" name="__codelineno-0-102"></a><span class="sd">        content database associated with the REST API instance.</span>
+<a id="__codelineno-0-99" name="__codelineno-0-99"></a><span class="sd">        Response format, ``json`` or ``xml`` (default, also for None); it</span>
+<a id="__codelineno-0-100" name="__codelineno-0-100"></a><span class="sd">        also sets the Accept header.</span>
+<a id="__codelineno-0-101" name="__codelineno-0-101"></a><span class="sd">    database : str</span>
+<a id="__codelineno-0-102" name="__codelineno-0-102"></a><span class="sd">        Content database to evaluate against instead of the REST server&#39;s default.</span>
 <a id="__codelineno-0-103" name="__codelineno-0-103"></a><span class="sd">    timeout : httpx.Timeout | float | None, default unset</span>
 <a id="__codelineno-0-104" name="__codelineno-0-104"></a><span class="sd">        A per-request timeout for this call. Unset uses the client&#39;s</span>
 <a id="__codelineno-0-105" name="__codelineno-0-105"></a><span class="sd">        configured timeout; None disables every HTTP timeout; a number sets</span>
@@ -16986,8 +16986,7 @@ read timeouts.</p>
             </td>
             <td>
               <div class="doc-md-description">
-                <p>Evaluate against the named content database instead of the default
-content database associated with the REST API instance.</p>
+                <p>Content database to evaluate against instead of the REST server's default.</p>
               </div>
             </td>
             <td>
@@ -17110,8 +17109,7 @@ read timeouts.</p>
 <span class="normal"><a href="#__codelineno-0-168">168</a></span>
 <span class="normal"><a href="#__codelineno-0-169">169</a></span>
 <span class="normal"><a href="#__codelineno-0-170">170</a></span>
-<span class="normal"><a href="#__codelineno-0-171">171</a></span>
-<span class="normal"><a href="#__codelineno-0-172">172</a></span></pre></div></td><td class="code"><div><pre><span></span><code><a id="__codelineno-0-128" name="__codelineno-0-128"></a><span class="k">def</span><span class="w"> </span><span class="nf">post</span><span class="p">(</span>
+<span class="normal"><a href="#__codelineno-0-171">171</a></span></pre></div></td><td class="code"><div><pre><span></span><code><a id="__codelineno-0-128" name="__codelineno-0-128"></a><span class="k">def</span><span class="w"> </span><span class="nf">post</span><span class="p">(</span>
 <a id="__codelineno-0-129" name="__codelineno-0-129"></a>    <span class="bp">self</span><span class="p">,</span>
 <a id="__codelineno-0-130" name="__codelineno-0-130"></a>    <span class="n">txid</span><span class="p">:</span> <span class="nb">str</span><span class="p">,</span>
 <a id="__codelineno-0-131" name="__codelineno-0-131"></a>    <span class="o">*</span><span class="p">,</span>
@@ -17130,32 +17128,31 @@ read timeouts.</p>
 <a id="__codelineno-0-144" name="__codelineno-0-144"></a><span class="sd">    result : str</span>
 <a id="__codelineno-0-145" name="__codelineno-0-145"></a><span class="sd">        The disposition of the transaction. Can be either commit or rollback.</span>
 <a id="__codelineno-0-146" name="__codelineno-0-146"></a><span class="sd">    database : str</span>
-<a id="__codelineno-0-147" name="__codelineno-0-147"></a><span class="sd">        Evaluate against the named content database instead of the default</span>
-<a id="__codelineno-0-148" name="__codelineno-0-148"></a><span class="sd">        content database associated with the REST API instance.</span>
-<a id="__codelineno-0-149" name="__codelineno-0-149"></a><span class="sd">    timeout : httpx.Timeout | float | None, default unset</span>
-<a id="__codelineno-0-150" name="__codelineno-0-150"></a><span class="sd">        A per-request timeout for this call. Unset uses the client&#39;s</span>
-<a id="__codelineno-0-151" name="__codelineno-0-151"></a><span class="sd">        configured timeout; None disables every HTTP timeout; a number sets</span>
-<a id="__codelineno-0-152" name="__codelineno-0-152"></a><span class="sd">        all four components to that many seconds; an httpx.Timeout overrides</span>
-<a id="__codelineno-0-153" name="__codelineno-0-153"></a><span class="sd">        them. It is an execution option, never sent as a request parameter.</span>
-<a id="__codelineno-0-154" name="__codelineno-0-154"></a>
-<a id="__codelineno-0-155" name="__codelineno-0-155"></a><span class="sd">    Returns</span>
-<a id="__codelineno-0-156" name="__codelineno-0-156"></a><span class="sd">    -------</span>
-<a id="__codelineno-0-157" name="__codelineno-0-157"></a><span class="sd">    Response</span>
-<a id="__codelineno-0-158" name="__codelineno-0-158"></a><span class="sd">        An HTTP response</span>
-<a id="__codelineno-0-159" name="__codelineno-0-159"></a>
-<a id="__codelineno-0-160" name="__codelineno-0-160"></a><span class="sd">    Raises</span>
-<a id="__codelineno-0-161" name="__codelineno-0-161"></a><span class="sd">    ------</span>
-<a id="__codelineno-0-162" name="__codelineno-0-162"></a><span class="sd">    httpx.TimeoutException</span>
-<a id="__codelineno-0-163" name="__codelineno-0-163"></a><span class="sd">        If an HTTP connect, read, write or pool timeout expires on the last</span>
-<a id="__codelineno-0-164" name="__codelineno-0-164"></a><span class="sd">        attempt the retry policy allows. The default policy does not retry</span>
-<a id="__codelineno-0-165" name="__codelineno-0-165"></a><span class="sd">        read timeouts.</span>
-<a id="__codelineno-0-166" name="__codelineno-0-166"></a><span class="sd">    &quot;&quot;&quot;</span>
-<a id="__codelineno-0-167" name="__codelineno-0-167"></a>    <span class="n">call</span> <span class="o">=</span> <span class="n">TransactionPostCall</span><span class="p">(</span>
-<a id="__codelineno-0-168" name="__codelineno-0-168"></a>        <span class="n">txid</span><span class="o">=</span><span class="n">txid</span><span class="p">,</span>
-<a id="__codelineno-0-169" name="__codelineno-0-169"></a>        <span class="n">result</span><span class="o">=</span><span class="n">result</span><span class="p">,</span>
-<a id="__codelineno-0-170" name="__codelineno-0-170"></a>        <span class="n">database</span><span class="o">=</span><span class="n">database</span><span class="p">,</span>
-<a id="__codelineno-0-171" name="__codelineno-0-171"></a>    <span class="p">)</span>
-<a id="__codelineno-0-172" name="__codelineno-0-172"></a>    <span class="k">return</span> <span class="bp">self</span><span class="o">.</span><span class="n">_api</span><span class="o">.</span><span class="n">call</span><span class="p">(</span><span class="n">call</span><span class="p">,</span> <span class="n">timeout</span><span class="o">=</span><span class="n">timeout</span><span class="p">)</span>
+<a id="__codelineno-0-147" name="__codelineno-0-147"></a><span class="sd">        Content database to evaluate against instead of the REST server&#39;s default.</span>
+<a id="__codelineno-0-148" name="__codelineno-0-148"></a><span class="sd">    timeout : httpx.Timeout | float | None, default unset</span>
+<a id="__codelineno-0-149" name="__codelineno-0-149"></a><span class="sd">        A per-request timeout for this call. Unset uses the client&#39;s</span>
+<a id="__codelineno-0-150" name="__codelineno-0-150"></a><span class="sd">        configured timeout; None disables every HTTP timeout; a number sets</span>
+<a id="__codelineno-0-151" name="__codelineno-0-151"></a><span class="sd">        all four components to that many seconds; an httpx.Timeout overrides</span>
+<a id="__codelineno-0-152" name="__codelineno-0-152"></a><span class="sd">        them. It is an execution option, never sent as a request parameter.</span>
+<a id="__codelineno-0-153" name="__codelineno-0-153"></a>
+<a id="__codelineno-0-154" name="__codelineno-0-154"></a><span class="sd">    Returns</span>
+<a id="__codelineno-0-155" name="__codelineno-0-155"></a><span class="sd">    -------</span>
+<a id="__codelineno-0-156" name="__codelineno-0-156"></a><span class="sd">    Response</span>
+<a id="__codelineno-0-157" name="__codelineno-0-157"></a><span class="sd">        An HTTP response</span>
+<a id="__codelineno-0-158" name="__codelineno-0-158"></a>
+<a id="__codelineno-0-159" name="__codelineno-0-159"></a><span class="sd">    Raises</span>
+<a id="__codelineno-0-160" name="__codelineno-0-160"></a><span class="sd">    ------</span>
+<a id="__codelineno-0-161" name="__codelineno-0-161"></a><span class="sd">    httpx.TimeoutException</span>
+<a id="__codelineno-0-162" name="__codelineno-0-162"></a><span class="sd">        If an HTTP connect, read, write or pool timeout expires on the last</span>
+<a id="__codelineno-0-163" name="__codelineno-0-163"></a><span class="sd">        attempt the retry policy allows. The default policy does not retry</span>
+<a id="__codelineno-0-164" name="__codelineno-0-164"></a><span class="sd">        read timeouts.</span>
+<a id="__codelineno-0-165" name="__codelineno-0-165"></a><span class="sd">    &quot;&quot;&quot;</span>
+<a id="__codelineno-0-166" name="__codelineno-0-166"></a>    <span class="n">call</span> <span class="o">=</span> <span class="n">TransactionPostCall</span><span class="p">(</span>
+<a id="__codelineno-0-167" name="__codelineno-0-167"></a>        <span class="n">txid</span><span class="o">=</span><span class="n">txid</span><span class="p">,</span>
+<a id="__codelineno-0-168" name="__codelineno-0-168"></a>        <span class="n">result</span><span class="o">=</span><span class="n">result</span><span class="p">,</span>
+<a id="__codelineno-0-169" name="__codelineno-0-169"></a>        <span class="n">database</span><span class="o">=</span><span class="n">database</span><span class="p">,</span>
+<a id="__codelineno-0-170" name="__codelineno-0-170"></a>    <span class="p">)</span>
+<a id="__codelineno-0-171" name="__codelineno-0-171"></a>    <span class="k">return</span> <span class="bp">self</span><span class="o">.</span><span class="n">_api</span><span class="o">.</span><span class="n">call</span><span class="p">(</span><span class="n">call</span><span class="p">,</span> <span class="n">timeout</span><span class="o">=</span><span class="n">timeout</span><span class="p">)</span>
 </code></pre></div></td></tr></table></div>
             </details>
     </div>

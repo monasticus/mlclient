@@ -16336,6 +16336,11 @@
         <p>A native <code>cts:circle</code> region: a radius around a center point.</p>
 <p>Build it with <code>cts.circle</code>; it serializes as <code>@radius latitude,longitude</code>.</p>
 
+
+<details class="note" open>
+  <summary>Notes</summary>
+  <p>Native reference: https://docs.marklogic.com/cts:circle</p>
+</details>
         <p>Snapshot the radius as a native double and the center.</p>
 
 
@@ -16394,33 +16399,33 @@
 
                   <details class="mkdocstrings-source">
                     <summary>Source code in <code>mlclient/xquery/_cts_query.py</code></summary>
-                    <div class="highlight"><table class="highlighttable"><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal"><a href="#__codelineno-0-490">490</a></span>
-<span class="normal"><a href="#__codelineno-0-491">491</a></span>
-<span class="normal"><a href="#__codelineno-0-492">492</a></span>
-<span class="normal"><a href="#__codelineno-0-493">493</a></span>
-<span class="normal"><a href="#__codelineno-0-494">494</a></span>
-<span class="normal"><a href="#__codelineno-0-495">495</a></span>
-<span class="normal"><a href="#__codelineno-0-496">496</a></span>
-<span class="normal"><a href="#__codelineno-0-497">497</a></span>
-<span class="normal"><a href="#__codelineno-0-498">498</a></span>
+                    <div class="highlight"><table class="highlighttable"><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal"><a href="#__codelineno-0-498">498</a></span>
 <span class="normal"><a href="#__codelineno-0-499">499</a></span>
 <span class="normal"><a href="#__codelineno-0-500">500</a></span>
 <span class="normal"><a href="#__codelineno-0-501">501</a></span>
 <span class="normal"><a href="#__codelineno-0-502">502</a></span>
-<span class="normal"><a href="#__codelineno-0-503">503</a></span></pre></div></td><td class="code"><div><pre><span></span><code><a id="__codelineno-0-490" name="__codelineno-0-490"></a><span class="k">def</span><span class="w"> </span><span class="fm">__init__</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">radius</span><span class="p">:</span> <span class="nb">float</span> <span class="o">|</span> <span class="n">XqyExpression</span><span class="p">,</span> <span class="n">center</span><span class="p">:</span> <span class="n">XqyExpression</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
-<a id="__codelineno-0-491" name="__codelineno-0-491"></a><span class="w">    </span><span class="sd">&quot;&quot;&quot;Snapshot the radius as a native double and the center.</span>
-<a id="__codelineno-0-492" name="__codelineno-0-492"></a>
-<a id="__codelineno-0-493" name="__codelineno-0-493"></a><span class="sd">    Parameters</span>
-<a id="__codelineno-0-494" name="__codelineno-0-494"></a><span class="sd">    ----------</span>
-<a id="__codelineno-0-495" name="__codelineno-0-495"></a><span class="sd">    radius : float | XqyExpression</span>
-<a id="__codelineno-0-496" name="__codelineno-0-496"></a><span class="sd">        Radius in the units of the query options (miles by default).</span>
-<a id="__codelineno-0-497" name="__codelineno-0-497"></a><span class="sd">    center : XqyExpression</span>
-<a id="__codelineno-0-498" name="__codelineno-0-498"></a><span class="sd">        The center point, usually a Point from ``cts.point``.</span>
-<a id="__codelineno-0-499" name="__codelineno-0-499"></a><span class="sd">    &quot;&quot;&quot;</span>
-<a id="__codelineno-0-500" name="__codelineno-0-500"></a>    <span class="bp">self</span><span class="o">.</span><span class="n">_snapshot</span><span class="p">(</span>
-<a id="__codelineno-0-501" name="__codelineno-0-501"></a>        <span class="n">radius</span><span class="o">=</span><span class="n">as_expr</span><span class="p">(</span><span class="n">radius</span><span class="p">,</span> <span class="n">cast</span><span class="o">=</span><span class="s2">&quot;xs:double&quot;</span><span class="p">),</span>
-<a id="__codelineno-0-502" name="__codelineno-0-502"></a>        <span class="n">center</span><span class="o">=</span><span class="n">as_expr</span><span class="p">(</span><span class="n">center</span><span class="p">),</span>
-<a id="__codelineno-0-503" name="__codelineno-0-503"></a>    <span class="p">)</span>
+<span class="normal"><a href="#__codelineno-0-503">503</a></span>
+<span class="normal"><a href="#__codelineno-0-504">504</a></span>
+<span class="normal"><a href="#__codelineno-0-505">505</a></span>
+<span class="normal"><a href="#__codelineno-0-506">506</a></span>
+<span class="normal"><a href="#__codelineno-0-507">507</a></span>
+<span class="normal"><a href="#__codelineno-0-508">508</a></span>
+<span class="normal"><a href="#__codelineno-0-509">509</a></span>
+<span class="normal"><a href="#__codelineno-0-510">510</a></span>
+<span class="normal"><a href="#__codelineno-0-511">511</a></span></pre></div></td><td class="code"><div><pre><span></span><code><a id="__codelineno-0-498" name="__codelineno-0-498"></a><span class="k">def</span><span class="w"> </span><span class="fm">__init__</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">radius</span><span class="p">:</span> <span class="nb">float</span> <span class="o">|</span> <span class="n">XqyExpression</span><span class="p">,</span> <span class="n">center</span><span class="p">:</span> <span class="n">XqyExpression</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
+<a id="__codelineno-0-499" name="__codelineno-0-499"></a><span class="w">    </span><span class="sd">&quot;&quot;&quot;Snapshot the radius as a native double and the center.</span>
+<a id="__codelineno-0-500" name="__codelineno-0-500"></a>
+<a id="__codelineno-0-501" name="__codelineno-0-501"></a><span class="sd">    Parameters</span>
+<a id="__codelineno-0-502" name="__codelineno-0-502"></a><span class="sd">    ----------</span>
+<a id="__codelineno-0-503" name="__codelineno-0-503"></a><span class="sd">    radius : float | XqyExpression</span>
+<a id="__codelineno-0-504" name="__codelineno-0-504"></a><span class="sd">        Radius in the units of the query options (miles by default).</span>
+<a id="__codelineno-0-505" name="__codelineno-0-505"></a><span class="sd">    center : XqyExpression</span>
+<a id="__codelineno-0-506" name="__codelineno-0-506"></a><span class="sd">        The center point, usually a Point from ``cts.point``.</span>
+<a id="__codelineno-0-507" name="__codelineno-0-507"></a><span class="sd">    &quot;&quot;&quot;</span>
+<a id="__codelineno-0-508" name="__codelineno-0-508"></a>    <span class="bp">self</span><span class="o">.</span><span class="n">_snapshot</span><span class="p">(</span>
+<a id="__codelineno-0-509" name="__codelineno-0-509"></a>        <span class="n">radius</span><span class="o">=</span><span class="n">as_expr</span><span class="p">(</span><span class="n">radius</span><span class="p">,</span> <span class="n">cast</span><span class="o">=</span><span class="s2">&quot;xs:double&quot;</span><span class="p">),</span>
+<a id="__codelineno-0-510" name="__codelineno-0-510"></a>        <span class="n">center</span><span class="o">=</span><span class="n">as_expr</span><span class="p">(</span><span class="n">center</span><span class="p">),</span>
+<a id="__codelineno-0-511" name="__codelineno-0-511"></a>    <span class="p">)</span>
 </code></pre></div></td></tr></table></div>
                   </details>
 
@@ -16501,33 +16506,33 @@
 
             <details class="mkdocstrings-source">
               <summary>Source code in <code>mlclient/xquery/_cts_query.py</code></summary>
-              <div class="highlight"><table class="highlighttable"><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal"><a href="#__codelineno-0-505">505</a></span>
-<span class="normal"><a href="#__codelineno-0-506">506</a></span>
-<span class="normal"><a href="#__codelineno-0-507">507</a></span>
-<span class="normal"><a href="#__codelineno-0-508">508</a></span>
-<span class="normal"><a href="#__codelineno-0-509">509</a></span>
-<span class="normal"><a href="#__codelineno-0-510">510</a></span>
-<span class="normal"><a href="#__codelineno-0-511">511</a></span>
-<span class="normal"><a href="#__codelineno-0-512">512</a></span>
-<span class="normal"><a href="#__codelineno-0-513">513</a></span>
+              <div class="highlight"><table class="highlighttable"><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal"><a href="#__codelineno-0-513">513</a></span>
 <span class="normal"><a href="#__codelineno-0-514">514</a></span>
 <span class="normal"><a href="#__codelineno-0-515">515</a></span>
 <span class="normal"><a href="#__codelineno-0-516">516</a></span>
 <span class="normal"><a href="#__codelineno-0-517">517</a></span>
-<span class="normal"><a href="#__codelineno-0-518">518</a></span></pre></div></td><td class="code"><div><pre><span></span><code><a id="__codelineno-0-505" name="__codelineno-0-505"></a><span class="k">def</span><span class="w"> </span><span class="nf">to_text</span><span class="p">(</span><span class="bp">self</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">str</span><span class="p">:</span>
-<a id="__codelineno-0-506" name="__codelineno-0-506"></a><span class="w">    </span><span class="sd">&quot;&quot;&quot;Return the native ``@radius latitude,longitude`` text.</span>
-<a id="__codelineno-0-507" name="__codelineno-0-507"></a>
-<a id="__codelineno-0-508" name="__codelineno-0-508"></a><span class="sd">    Returns</span>
-<a id="__codelineno-0-509" name="__codelineno-0-509"></a><span class="sd">    -------</span>
-<a id="__codelineno-0-510" name="__codelineno-0-510"></a><span class="sd">    str</span>
-<a id="__codelineno-0-511" name="__codelineno-0-511"></a><span class="sd">        Circle text.</span>
-<a id="__codelineno-0-512" name="__codelineno-0-512"></a>
-<a id="__codelineno-0-513" name="__codelineno-0-513"></a><span class="sd">    Raises</span>
-<a id="__codelineno-0-514" name="__codelineno-0-514"></a><span class="sd">    ------</span>
-<a id="__codelineno-0-515" name="__codelineno-0-515"></a><span class="sd">    TypeError</span>
-<a id="__codelineno-0-516" name="__codelineno-0-516"></a><span class="sd">        For a radius or center requiring server evaluation.</span>
-<a id="__codelineno-0-517" name="__codelineno-0-517"></a><span class="sd">    &quot;&quot;&quot;</span>
-<a id="__codelineno-0-518" name="__codelineno-0-518"></a>    <span class="k">return</span> <span class="sa">f</span><span class="s2">&quot;@</span><span class="si">{</span><span class="n">_coordinate</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">radius</span><span class="p">)</span><span class="si">}</span><span class="s2"> </span><span class="si">{</span><span class="n">_point_text</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">center</span><span class="p">)</span><span class="si">}</span><span class="s2">&quot;</span>
+<span class="normal"><a href="#__codelineno-0-518">518</a></span>
+<span class="normal"><a href="#__codelineno-0-519">519</a></span>
+<span class="normal"><a href="#__codelineno-0-520">520</a></span>
+<span class="normal"><a href="#__codelineno-0-521">521</a></span>
+<span class="normal"><a href="#__codelineno-0-522">522</a></span>
+<span class="normal"><a href="#__codelineno-0-523">523</a></span>
+<span class="normal"><a href="#__codelineno-0-524">524</a></span>
+<span class="normal"><a href="#__codelineno-0-525">525</a></span>
+<span class="normal"><a href="#__codelineno-0-526">526</a></span></pre></div></td><td class="code"><div><pre><span></span><code><a id="__codelineno-0-513" name="__codelineno-0-513"></a><span class="k">def</span><span class="w"> </span><span class="nf">to_text</span><span class="p">(</span><span class="bp">self</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">str</span><span class="p">:</span>
+<a id="__codelineno-0-514" name="__codelineno-0-514"></a><span class="w">    </span><span class="sd">&quot;&quot;&quot;Return the native ``@radius latitude,longitude`` text.</span>
+<a id="__codelineno-0-515" name="__codelineno-0-515"></a>
+<a id="__codelineno-0-516" name="__codelineno-0-516"></a><span class="sd">    Returns</span>
+<a id="__codelineno-0-517" name="__codelineno-0-517"></a><span class="sd">    -------</span>
+<a id="__codelineno-0-518" name="__codelineno-0-518"></a><span class="sd">    str</span>
+<a id="__codelineno-0-519" name="__codelineno-0-519"></a><span class="sd">        Circle text.</span>
+<a id="__codelineno-0-520" name="__codelineno-0-520"></a>
+<a id="__codelineno-0-521" name="__codelineno-0-521"></a><span class="sd">    Raises</span>
+<a id="__codelineno-0-522" name="__codelineno-0-522"></a><span class="sd">    ------</span>
+<a id="__codelineno-0-523" name="__codelineno-0-523"></a><span class="sd">    TypeError</span>
+<a id="__codelineno-0-524" name="__codelineno-0-524"></a><span class="sd">        For a radius or center requiring server evaluation.</span>
+<a id="__codelineno-0-525" name="__codelineno-0-525"></a><span class="sd">    &quot;&quot;&quot;</span>
+<a id="__codelineno-0-526" name="__codelineno-0-526"></a>    <span class="k">return</span> <span class="sa">f</span><span class="s2">&quot;@</span><span class="si">{</span><span class="n">_coordinate</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">radius</span><span class="p">)</span><span class="si">}</span><span class="s2"> </span><span class="si">{</span><span class="n">_point_text</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">center</span><span class="p">)</span><span class="si">}</span><span class="s2">&quot;</span>
 </code></pre></div></td></tr></table></div>
             </details>
     </div>

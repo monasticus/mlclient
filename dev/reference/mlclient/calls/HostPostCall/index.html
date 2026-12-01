@@ -16395,7 +16395,10 @@ initiate; allowed values: shutdown, restart) and the optional
 
                   <details class="mkdocstrings-source">
                     <summary>Source code in <code>mlclient/calls/hosts.py</code></summary>
-                    <div class="highlight"><table class="highlighttable"><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal"><a href="#__codelineno-0-268">268</a></span>
+                    <div class="highlight"><table class="highlighttable"><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal"><a href="#__codelineno-0-265">265</a></span>
+<span class="normal"><a href="#__codelineno-0-266">266</a></span>
+<span class="normal"><a href="#__codelineno-0-267">267</a></span>
+<span class="normal"><a href="#__codelineno-0-268">268</a></span>
 <span class="normal"><a href="#__codelineno-0-269">269</a></span>
 <span class="normal"><a href="#__codelineno-0-270">270</a></span>
 <span class="normal"><a href="#__codelineno-0-271">271</a></span>
@@ -16414,32 +16417,29 @@ initiate; allowed values: shutdown, restart) and the optional
 <span class="normal"><a href="#__codelineno-0-284">284</a></span>
 <span class="normal"><a href="#__codelineno-0-285">285</a></span>
 <span class="normal"><a href="#__codelineno-0-286">286</a></span>
-<span class="normal"><a href="#__codelineno-0-287">287</a></span>
-<span class="normal"><a href="#__codelineno-0-288">288</a></span>
-<span class="normal"><a href="#__codelineno-0-289">289</a></span>
-<span class="normal"><a href="#__codelineno-0-290">290</a></span></pre></div></td><td class="code"><div><pre><span></span><code><a id="__codelineno-0-268" name="__codelineno-0-268"></a><span class="k">def</span><span class="w"> </span><span class="fm">__init__</span><span class="p">(</span>
-<a id="__codelineno-0-269" name="__codelineno-0-269"></a>    <span class="bp">self</span><span class="p">,</span>
-<a id="__codelineno-0-270" name="__codelineno-0-270"></a>    <span class="n">host</span><span class="p">:</span> <span class="nb">str</span><span class="p">,</span>
-<a id="__codelineno-0-271" name="__codelineno-0-271"></a>    <span class="n">body</span><span class="p">:</span> <span class="nb">dict</span><span class="p">,</span>
-<a id="__codelineno-0-272" name="__codelineno-0-272"></a><span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
-<a id="__codelineno-0-273" name="__codelineno-0-273"></a><span class="w">    </span><span class="sd">&quot;&quot;&quot;Initialize HostPostCall instance.</span>
-<a id="__codelineno-0-274" name="__codelineno-0-274"></a>
-<a id="__codelineno-0-275" name="__codelineno-0-275"></a><span class="sd">    Parameters</span>
-<a id="__codelineno-0-276" name="__codelineno-0-276"></a><span class="sd">    ----------</span>
-<a id="__codelineno-0-277" name="__codelineno-0-277"></a><span class="sd">    host : str</span>
-<a id="__codelineno-0-278" name="__codelineno-0-278"></a><span class="sd">        A host identifier. The host can be identified either by ID or name.</span>
-<a id="__codelineno-0-279" name="__codelineno-0-279"></a><span class="sd">    body : dict</span>
-<a id="__codelineno-0-280" name="__codelineno-0-280"></a><span class="sd">        Form data with the &#39;state&#39; property (the type of state change to</span>
-<a id="__codelineno-0-281" name="__codelineno-0-281"></a><span class="sd">        initiate; allowed values: shutdown, restart) and the optional</span>
-<a id="__codelineno-0-282" name="__codelineno-0-282"></a><span class="sd">        &#39;failover&#39; property (true to enable fast failover, false by default).</span>
-<a id="__codelineno-0-283" name="__codelineno-0-283"></a><span class="sd">    &quot;&quot;&quot;</span>
-<a id="__codelineno-0-284" name="__codelineno-0-284"></a>    <span class="bp">self</span><span class="o">.</span><span class="n">_validate_params</span><span class="p">(</span><span class="n">body</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">_STATE_PARAM</span><span class="p">))</span>
-<a id="__codelineno-0-285" name="__codelineno-0-285"></a>    <span class="nb">super</span><span class="p">()</span><span class="o">.</span><span class="fm">__init__</span><span class="p">(</span>
-<a id="__codelineno-0-286" name="__codelineno-0-286"></a>        <span class="n">method</span><span class="o">=</span><span class="n">constants</span><span class="o">.</span><span class="n">METHOD_POST</span><span class="p">,</span>
-<a id="__codelineno-0-287" name="__codelineno-0-287"></a>        <span class="n">content_type</span><span class="o">=</span><span class="n">constants</span><span class="o">.</span><span class="n">HEADER_X_WWW_FORM_URLENCODED</span><span class="p">,</span>
-<a id="__codelineno-0-288" name="__codelineno-0-288"></a>        <span class="n">body</span><span class="o">=</span><span class="n">body</span><span class="p">,</span>
-<a id="__codelineno-0-289" name="__codelineno-0-289"></a>    <span class="p">)</span>
-<a id="__codelineno-0-290" name="__codelineno-0-290"></a>    <span class="bp">self</span><span class="o">.</span><span class="n">_host</span> <span class="o">=</span> <span class="n">host</span>
+<span class="normal"><a href="#__codelineno-0-287">287</a></span></pre></div></td><td class="code"><div><pre><span></span><code><a id="__codelineno-0-265" name="__codelineno-0-265"></a><span class="k">def</span><span class="w"> </span><span class="fm">__init__</span><span class="p">(</span>
+<a id="__codelineno-0-266" name="__codelineno-0-266"></a>    <span class="bp">self</span><span class="p">,</span>
+<a id="__codelineno-0-267" name="__codelineno-0-267"></a>    <span class="n">host</span><span class="p">:</span> <span class="nb">str</span><span class="p">,</span>
+<a id="__codelineno-0-268" name="__codelineno-0-268"></a>    <span class="n">body</span><span class="p">:</span> <span class="nb">dict</span><span class="p">,</span>
+<a id="__codelineno-0-269" name="__codelineno-0-269"></a><span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
+<a id="__codelineno-0-270" name="__codelineno-0-270"></a><span class="w">    </span><span class="sd">&quot;&quot;&quot;Initialize HostPostCall instance.</span>
+<a id="__codelineno-0-271" name="__codelineno-0-271"></a>
+<a id="__codelineno-0-272" name="__codelineno-0-272"></a><span class="sd">    Parameters</span>
+<a id="__codelineno-0-273" name="__codelineno-0-273"></a><span class="sd">    ----------</span>
+<a id="__codelineno-0-274" name="__codelineno-0-274"></a><span class="sd">    host : str</span>
+<a id="__codelineno-0-275" name="__codelineno-0-275"></a><span class="sd">        A host identifier. The host can be identified either by ID or name.</span>
+<a id="__codelineno-0-276" name="__codelineno-0-276"></a><span class="sd">    body : dict</span>
+<a id="__codelineno-0-277" name="__codelineno-0-277"></a><span class="sd">        Form data with the &#39;state&#39; property (the type of state change to</span>
+<a id="__codelineno-0-278" name="__codelineno-0-278"></a><span class="sd">        initiate; allowed values: shutdown, restart) and the optional</span>
+<a id="__codelineno-0-279" name="__codelineno-0-279"></a><span class="sd">        &#39;failover&#39; property (true to enable fast failover, false by default).</span>
+<a id="__codelineno-0-280" name="__codelineno-0-280"></a><span class="sd">    &quot;&quot;&quot;</span>
+<a id="__codelineno-0-281" name="__codelineno-0-281"></a>    <span class="bp">self</span><span class="o">.</span><span class="n">_validate_params</span><span class="p">(</span><span class="n">body</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">_STATE_PARAM</span><span class="p">))</span>
+<a id="__codelineno-0-282" name="__codelineno-0-282"></a>    <span class="nb">super</span><span class="p">()</span><span class="o">.</span><span class="fm">__init__</span><span class="p">(</span>
+<a id="__codelineno-0-283" name="__codelineno-0-283"></a>        <span class="n">method</span><span class="o">=</span><span class="n">constants</span><span class="o">.</span><span class="n">METHOD_POST</span><span class="p">,</span>
+<a id="__codelineno-0-284" name="__codelineno-0-284"></a>        <span class="n">content_type</span><span class="o">=</span><span class="n">constants</span><span class="o">.</span><span class="n">HEADER_X_WWW_FORM_URLENCODED</span><span class="p">,</span>
+<a id="__codelineno-0-285" name="__codelineno-0-285"></a>        <span class="n">body</span><span class="o">=</span><span class="n">body</span><span class="p">,</span>
+<a id="__codelineno-0-286" name="__codelineno-0-286"></a>    <span class="p">)</span>
+<a id="__codelineno-0-287" name="__codelineno-0-287"></a>    <span class="bp">self</span><span class="o">.</span><span class="n">_host</span> <span class="o">=</span> <span class="n">host</span>
 </code></pre></div></td></tr></table></div>
                   </details>
 

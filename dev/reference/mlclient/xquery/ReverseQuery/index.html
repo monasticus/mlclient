@@ -16303,6 +16303,11 @@
 
         <p>Compile and serialize native <code>cts:reverse-query</code> queries.</p>
 
+
+<details class="note" open>
+  <summary>Notes</summary>
+  <p>Native reference: https://docs.marklogic.com/cts:reverse-query</p>
+</details>
         <p>Snapshot native constructor arguments.</p>
 
 
@@ -16331,8 +16336,8 @@
             </td>
             <td>
               <div class="doc-md-description">
-                <p>Model nodes that must be matchable by queries matched by this reverse query.
-See the Usage Notes for more details.</p>
+                <p>Nodes to test stored queries against; the query matches stored queries that
+these nodes would satisfy.</p>
               </div>
             </td>
             <td>
@@ -16348,8 +16353,8 @@ See the Usage Notes for more details.</p>
             </td>
             <td>
               <div class="doc-md-description">
-                <p>A weight for this query. This parameter has no effect because a reverse
-query does not contribute to score. That is, the score is always 0.</p>
+                <p>Accepted for signature parity; reverse queries never contribute to the
+score.</p>
               </div>
             </td>
             <td>
@@ -16368,47 +16373,47 @@ query does not contribute to score. That is, the score is always 0.</p>
 
                   <details class="mkdocstrings-source">
                     <summary>Source code in <code>mlclient/xquery/_cts_query.py</code></summary>
-                    <div class="highlight"><table class="highlighttable"><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal"><a href="#__codelineno-0-5096">5096</a></span>
-<span class="normal"><a href="#__codelineno-0-5097">5097</a></span>
-<span class="normal"><a href="#__codelineno-0-5098">5098</a></span>
-<span class="normal"><a href="#__codelineno-0-5099">5099</a></span>
-<span class="normal"><a href="#__codelineno-0-5100">5100</a></span>
-<span class="normal"><a href="#__codelineno-0-5101">5101</a></span>
-<span class="normal"><a href="#__codelineno-0-5102">5102</a></span>
-<span class="normal"><a href="#__codelineno-0-5103">5103</a></span>
-<span class="normal"><a href="#__codelineno-0-5104">5104</a></span>
-<span class="normal"><a href="#__codelineno-0-5105">5105</a></span>
-<span class="normal"><a href="#__codelineno-0-5106">5106</a></span>
-<span class="normal"><a href="#__codelineno-0-5107">5107</a></span>
-<span class="normal"><a href="#__codelineno-0-5108">5108</a></span>
-<span class="normal"><a href="#__codelineno-0-5109">5109</a></span>
-<span class="normal"><a href="#__codelineno-0-5110">5110</a></span>
-<span class="normal"><a href="#__codelineno-0-5111">5111</a></span>
-<span class="normal"><a href="#__codelineno-0-5112">5112</a></span>
-<span class="normal"><a href="#__codelineno-0-5113">5113</a></span>
-<span class="normal"><a href="#__codelineno-0-5114">5114</a></span>
-<span class="normal"><a href="#__codelineno-0-5115">5115</a></span>
-<span class="normal"><a href="#__codelineno-0-5116">5116</a></span></pre></div></td><td class="code"><div><pre><span></span><code><a id="__codelineno-0-5096" name="__codelineno-0-5096"></a><span class="k">def</span><span class="w"> </span><span class="fm">__init__</span><span class="p">(</span>
-<a id="__codelineno-0-5097" name="__codelineno-0-5097"></a>    <span class="bp">self</span><span class="p">,</span>
-<a id="__codelineno-0-5098" name="__codelineno-0-5098"></a>    <span class="n">nodes</span><span class="p">:</span> <span class="n">NodeInput</span><span class="p">,</span>
-<a id="__codelineno-0-5099" name="__codelineno-0-5099"></a>    <span class="o">*</span><span class="p">,</span>
-<a id="__codelineno-0-5100" name="__codelineno-0-5100"></a>    <span class="n">weight</span><span class="p">:</span> <span class="nb">float</span> <span class="o">|</span> <span class="n">XqyExpression</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
-<a id="__codelineno-0-5101" name="__codelineno-0-5101"></a><span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
-<a id="__codelineno-0-5102" name="__codelineno-0-5102"></a><span class="w">    </span><span class="sd">&quot;&quot;&quot;Snapshot native constructor arguments.</span>
-<a id="__codelineno-0-5103" name="__codelineno-0-5103"></a>
-<a id="__codelineno-0-5104" name="__codelineno-0-5104"></a><span class="sd">    Parameters</span>
-<a id="__codelineno-0-5105" name="__codelineno-0-5105"></a><span class="sd">    ----------</span>
-<a id="__codelineno-0-5106" name="__codelineno-0-5106"></a><span class="sd">    nodes : NodeInput</span>
-<a id="__codelineno-0-5107" name="__codelineno-0-5107"></a><span class="sd">        Model nodes that must be matchable by queries matched by this reverse query.</span>
-<a id="__codelineno-0-5108" name="__codelineno-0-5108"></a><span class="sd">        See the Usage Notes for more details.</span>
-<a id="__codelineno-0-5109" name="__codelineno-0-5109"></a><span class="sd">    weight : float | XqyExpression | None, optional</span>
-<a id="__codelineno-0-5110" name="__codelineno-0-5110"></a><span class="sd">        A weight for this query. This parameter has no effect because a reverse</span>
-<a id="__codelineno-0-5111" name="__codelineno-0-5111"></a><span class="sd">        query does not contribute to score. That is, the score is always 0.</span>
-<a id="__codelineno-0-5112" name="__codelineno-0-5112"></a><span class="sd">    &quot;&quot;&quot;</span>
-<a id="__codelineno-0-5113" name="__codelineno-0-5113"></a>    <span class="bp">self</span><span class="o">.</span><span class="n">_snapshot</span><span class="p">(</span>
-<a id="__codelineno-0-5114" name="__codelineno-0-5114"></a>        <span class="n">nodes</span><span class="o">=</span><span class="n">as_expr</span><span class="p">(</span><span class="n">nodes</span><span class="p">),</span>
-<a id="__codelineno-0-5115" name="__codelineno-0-5115"></a>        <span class="n">weight</span><span class="o">=</span><span class="n">_optional_double</span><span class="p">(</span><span class="n">weight</span><span class="p">),</span>
-<a id="__codelineno-0-5116" name="__codelineno-0-5116"></a>    <span class="p">)</span>
+                    <div class="highlight"><table class="highlighttable"><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal"><a href="#__codelineno-0-4476">4476</a></span>
+<span class="normal"><a href="#__codelineno-0-4477">4477</a></span>
+<span class="normal"><a href="#__codelineno-0-4478">4478</a></span>
+<span class="normal"><a href="#__codelineno-0-4479">4479</a></span>
+<span class="normal"><a href="#__codelineno-0-4480">4480</a></span>
+<span class="normal"><a href="#__codelineno-0-4481">4481</a></span>
+<span class="normal"><a href="#__codelineno-0-4482">4482</a></span>
+<span class="normal"><a href="#__codelineno-0-4483">4483</a></span>
+<span class="normal"><a href="#__codelineno-0-4484">4484</a></span>
+<span class="normal"><a href="#__codelineno-0-4485">4485</a></span>
+<span class="normal"><a href="#__codelineno-0-4486">4486</a></span>
+<span class="normal"><a href="#__codelineno-0-4487">4487</a></span>
+<span class="normal"><a href="#__codelineno-0-4488">4488</a></span>
+<span class="normal"><a href="#__codelineno-0-4489">4489</a></span>
+<span class="normal"><a href="#__codelineno-0-4490">4490</a></span>
+<span class="normal"><a href="#__codelineno-0-4491">4491</a></span>
+<span class="normal"><a href="#__codelineno-0-4492">4492</a></span>
+<span class="normal"><a href="#__codelineno-0-4493">4493</a></span>
+<span class="normal"><a href="#__codelineno-0-4494">4494</a></span>
+<span class="normal"><a href="#__codelineno-0-4495">4495</a></span>
+<span class="normal"><a href="#__codelineno-0-4496">4496</a></span></pre></div></td><td class="code"><div><pre><span></span><code><a id="__codelineno-0-4476" name="__codelineno-0-4476"></a><span class="k">def</span><span class="w"> </span><span class="fm">__init__</span><span class="p">(</span>
+<a id="__codelineno-0-4477" name="__codelineno-0-4477"></a>    <span class="bp">self</span><span class="p">,</span>
+<a id="__codelineno-0-4478" name="__codelineno-0-4478"></a>    <span class="n">nodes</span><span class="p">:</span> <span class="n">NodeInput</span><span class="p">,</span>
+<a id="__codelineno-0-4479" name="__codelineno-0-4479"></a>    <span class="o">*</span><span class="p">,</span>
+<a id="__codelineno-0-4480" name="__codelineno-0-4480"></a>    <span class="n">weight</span><span class="p">:</span> <span class="nb">float</span> <span class="o">|</span> <span class="n">XqyExpression</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
+<a id="__codelineno-0-4481" name="__codelineno-0-4481"></a><span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
+<a id="__codelineno-0-4482" name="__codelineno-0-4482"></a><span class="w">    </span><span class="sd">&quot;&quot;&quot;Snapshot native constructor arguments.</span>
+<a id="__codelineno-0-4483" name="__codelineno-0-4483"></a>
+<a id="__codelineno-0-4484" name="__codelineno-0-4484"></a><span class="sd">    Parameters</span>
+<a id="__codelineno-0-4485" name="__codelineno-0-4485"></a><span class="sd">    ----------</span>
+<a id="__codelineno-0-4486" name="__codelineno-0-4486"></a><span class="sd">    nodes : NodeInput</span>
+<a id="__codelineno-0-4487" name="__codelineno-0-4487"></a><span class="sd">        Nodes to test stored queries against; the query matches stored queries that</span>
+<a id="__codelineno-0-4488" name="__codelineno-0-4488"></a><span class="sd">        these nodes would satisfy.</span>
+<a id="__codelineno-0-4489" name="__codelineno-0-4489"></a><span class="sd">    weight : float | XqyExpression | None, optional</span>
+<a id="__codelineno-0-4490" name="__codelineno-0-4490"></a><span class="sd">        Accepted for signature parity; reverse queries never contribute to the</span>
+<a id="__codelineno-0-4491" name="__codelineno-0-4491"></a><span class="sd">        score.</span>
+<a id="__codelineno-0-4492" name="__codelineno-0-4492"></a><span class="sd">    &quot;&quot;&quot;</span>
+<a id="__codelineno-0-4493" name="__codelineno-0-4493"></a>    <span class="bp">self</span><span class="o">.</span><span class="n">_snapshot</span><span class="p">(</span>
+<a id="__codelineno-0-4494" name="__codelineno-0-4494"></a>        <span class="n">nodes</span><span class="o">=</span><span class="n">as_expr</span><span class="p">(</span><span class="n">nodes</span><span class="p">),</span>
+<a id="__codelineno-0-4495" name="__codelineno-0-4495"></a>        <span class="n">weight</span><span class="o">=</span><span class="n">_optional_double</span><span class="p">(</span><span class="n">weight</span><span class="p">),</span>
+<a id="__codelineno-0-4496" name="__codelineno-0-4496"></a>    <span class="p">)</span>
 </code></pre></div></td></tr></table></div>
                   </details>
 

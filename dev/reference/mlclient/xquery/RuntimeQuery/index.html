@@ -16375,23 +16375,23 @@
 
                   <details class="mkdocstrings-source">
                     <summary>Source code in <code>mlclient/xquery/_cts_query.py</code></summary>
-                    <div class="highlight"><table class="highlighttable"><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal"><a href="#__codelineno-0-5153">5153</a></span>
-<span class="normal"><a href="#__codelineno-0-5154">5154</a></span>
-<span class="normal"><a href="#__codelineno-0-5155">5155</a></span>
-<span class="normal"><a href="#__codelineno-0-5156">5156</a></span>
-<span class="normal"><a href="#__codelineno-0-5157">5157</a></span>
-<span class="normal"><a href="#__codelineno-0-5158">5158</a></span>
-<span class="normal"><a href="#__codelineno-0-5159">5159</a></span>
-<span class="normal"><a href="#__codelineno-0-5160">5160</a></span>
-<span class="normal"><a href="#__codelineno-0-5161">5161</a></span></pre></div></td><td class="code"><div><pre><span></span><code><a id="__codelineno-0-5153" name="__codelineno-0-5153"></a><span class="k">def</span><span class="w"> </span><span class="fm">__init__</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">expression</span><span class="p">:</span> <span class="n">XqyExpression</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
-<a id="__codelineno-0-5154" name="__codelineno-0-5154"></a><span class="w">    </span><span class="sd">&quot;&quot;&quot;Retain the expression producing a query.</span>
-<a id="__codelineno-0-5155" name="__codelineno-0-5155"></a>
-<a id="__codelineno-0-5156" name="__codelineno-0-5156"></a><span class="sd">    Parameters</span>
-<a id="__codelineno-0-5157" name="__codelineno-0-5157"></a><span class="sd">    ----------</span>
-<a id="__codelineno-0-5158" name="__codelineno-0-5158"></a><span class="sd">    expression : XqyExpression</span>
-<a id="__codelineno-0-5159" name="__codelineno-0-5159"></a><span class="sd">        Query-producing expression evaluated by MarkLogic.</span>
-<a id="__codelineno-0-5160" name="__codelineno-0-5160"></a><span class="sd">    &quot;&quot;&quot;</span>
-<a id="__codelineno-0-5161" name="__codelineno-0-5161"></a>    <span class="bp">self</span><span class="o">.</span><span class="n">_snapshot</span><span class="p">(</span><span class="n">expression</span><span class="o">=</span><span class="n">expression</span><span class="p">)</span>
+                    <div class="highlight"><table class="highlighttable"><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal"><a href="#__codelineno-0-4533">4533</a></span>
+<span class="normal"><a href="#__codelineno-0-4534">4534</a></span>
+<span class="normal"><a href="#__codelineno-0-4535">4535</a></span>
+<span class="normal"><a href="#__codelineno-0-4536">4536</a></span>
+<span class="normal"><a href="#__codelineno-0-4537">4537</a></span>
+<span class="normal"><a href="#__codelineno-0-4538">4538</a></span>
+<span class="normal"><a href="#__codelineno-0-4539">4539</a></span>
+<span class="normal"><a href="#__codelineno-0-4540">4540</a></span>
+<span class="normal"><a href="#__codelineno-0-4541">4541</a></span></pre></div></td><td class="code"><div><pre><span></span><code><a id="__codelineno-0-4533" name="__codelineno-0-4533"></a><span class="k">def</span><span class="w"> </span><span class="fm">__init__</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">expression</span><span class="p">:</span> <span class="n">XqyExpression</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
+<a id="__codelineno-0-4534" name="__codelineno-0-4534"></a><span class="w">    </span><span class="sd">&quot;&quot;&quot;Retain the expression producing a query.</span>
+<a id="__codelineno-0-4535" name="__codelineno-0-4535"></a>
+<a id="__codelineno-0-4536" name="__codelineno-0-4536"></a><span class="sd">    Parameters</span>
+<a id="__codelineno-0-4537" name="__codelineno-0-4537"></a><span class="sd">    ----------</span>
+<a id="__codelineno-0-4538" name="__codelineno-0-4538"></a><span class="sd">    expression : XqyExpression</span>
+<a id="__codelineno-0-4539" name="__codelineno-0-4539"></a><span class="sd">        Query-producing expression evaluated by MarkLogic.</span>
+<a id="__codelineno-0-4540" name="__codelineno-0-4540"></a><span class="sd">    &quot;&quot;&quot;</span>
+<a id="__codelineno-0-4541" name="__codelineno-0-4541"></a>    <span class="bp">self</span><span class="o">.</span><span class="n">_snapshot</span><span class="p">(</span><span class="n">expression</span><span class="o">=</span><span class="n">expression</span><span class="p">)</span>
 </code></pre></div></td></tr></table></div>
                   </details>
 
@@ -16480,33 +16480,33 @@
 
             <details class="mkdocstrings-source">
               <summary>Source code in <code>mlclient/xquery/_cts_query.py</code></summary>
-              <div class="highlight"><table class="highlighttable"><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal"><a href="#__codelineno-0-5174">5174</a></span>
-<span class="normal"><a href="#__codelineno-0-5175">5175</a></span>
-<span class="normal"><a href="#__codelineno-0-5176">5176</a></span>
-<span class="normal"><a href="#__codelineno-0-5177">5177</a></span>
-<span class="normal"><a href="#__codelineno-0-5178">5178</a></span>
-<span class="normal"><a href="#__codelineno-0-5179">5179</a></span>
-<span class="normal"><a href="#__codelineno-0-5180">5180</a></span>
-<span class="normal"><a href="#__codelineno-0-5181">5181</a></span>
-<span class="normal"><a href="#__codelineno-0-5182">5182</a></span>
-<span class="normal"><a href="#__codelineno-0-5183">5183</a></span>
-<span class="normal"><a href="#__codelineno-0-5184">5184</a></span>
-<span class="normal"><a href="#__codelineno-0-5185">5185</a></span>
-<span class="normal"><a href="#__codelineno-0-5186">5186</a></span>
-<span class="normal"><a href="#__codelineno-0-5187">5187</a></span></pre></div></td><td class="code"><div><pre><span></span><code><a id="__codelineno-0-5174" name="__codelineno-0-5174"></a><span class="k">def</span><span class="w"> </span><span class="nf">render</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">ctx</span><span class="p">:</span> <span class="n">XqyCompilationContext</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">str</span><span class="p">:</span>
-<a id="__codelineno-0-5175" name="__codelineno-0-5175"></a><span class="w">    </span><span class="sd">&quot;&quot;&quot;Render the query-producing expression.</span>
-<a id="__codelineno-0-5176" name="__codelineno-0-5176"></a>
-<a id="__codelineno-0-5177" name="__codelineno-0-5177"></a><span class="sd">    Parameters</span>
-<a id="__codelineno-0-5178" name="__codelineno-0-5178"></a><span class="sd">    ----------</span>
-<a id="__codelineno-0-5179" name="__codelineno-0-5179"></a><span class="sd">    ctx : XqyCompilationContext</span>
-<a id="__codelineno-0-5180" name="__codelineno-0-5180"></a><span class="sd">        Shared compilation context.</span>
-<a id="__codelineno-0-5181" name="__codelineno-0-5181"></a>
-<a id="__codelineno-0-5182" name="__codelineno-0-5182"></a><span class="sd">    Returns</span>
-<a id="__codelineno-0-5183" name="__codelineno-0-5183"></a><span class="sd">    -------</span>
-<a id="__codelineno-0-5184" name="__codelineno-0-5184"></a><span class="sd">    str</span>
-<a id="__codelineno-0-5185" name="__codelineno-0-5185"></a><span class="sd">        Native call with externally bound arguments.</span>
-<a id="__codelineno-0-5186" name="__codelineno-0-5186"></a><span class="sd">    &quot;&quot;&quot;</span>
-<a id="__codelineno-0-5187" name="__codelineno-0-5187"></a>    <span class="k">return</span> <span class="bp">self</span><span class="o">.</span><span class="n">expression</span><span class="o">.</span><span class="n">render</span><span class="p">(</span><span class="n">ctx</span><span class="p">)</span>
+              <div class="highlight"><table class="highlighttable"><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal"><a href="#__codelineno-0-4554">4554</a></span>
+<span class="normal"><a href="#__codelineno-0-4555">4555</a></span>
+<span class="normal"><a href="#__codelineno-0-4556">4556</a></span>
+<span class="normal"><a href="#__codelineno-0-4557">4557</a></span>
+<span class="normal"><a href="#__codelineno-0-4558">4558</a></span>
+<span class="normal"><a href="#__codelineno-0-4559">4559</a></span>
+<span class="normal"><a href="#__codelineno-0-4560">4560</a></span>
+<span class="normal"><a href="#__codelineno-0-4561">4561</a></span>
+<span class="normal"><a href="#__codelineno-0-4562">4562</a></span>
+<span class="normal"><a href="#__codelineno-0-4563">4563</a></span>
+<span class="normal"><a href="#__codelineno-0-4564">4564</a></span>
+<span class="normal"><a href="#__codelineno-0-4565">4565</a></span>
+<span class="normal"><a href="#__codelineno-0-4566">4566</a></span>
+<span class="normal"><a href="#__codelineno-0-4567">4567</a></span></pre></div></td><td class="code"><div><pre><span></span><code><a id="__codelineno-0-4554" name="__codelineno-0-4554"></a><span class="k">def</span><span class="w"> </span><span class="nf">render</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">ctx</span><span class="p">:</span> <span class="n">XqyCompilationContext</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">str</span><span class="p">:</span>
+<a id="__codelineno-0-4555" name="__codelineno-0-4555"></a><span class="w">    </span><span class="sd">&quot;&quot;&quot;Render the query-producing expression.</span>
+<a id="__codelineno-0-4556" name="__codelineno-0-4556"></a>
+<a id="__codelineno-0-4557" name="__codelineno-0-4557"></a><span class="sd">    Parameters</span>
+<a id="__codelineno-0-4558" name="__codelineno-0-4558"></a><span class="sd">    ----------</span>
+<a id="__codelineno-0-4559" name="__codelineno-0-4559"></a><span class="sd">    ctx : XqyCompilationContext</span>
+<a id="__codelineno-0-4560" name="__codelineno-0-4560"></a><span class="sd">        Shared compilation context.</span>
+<a id="__codelineno-0-4561" name="__codelineno-0-4561"></a>
+<a id="__codelineno-0-4562" name="__codelineno-0-4562"></a><span class="sd">    Returns</span>
+<a id="__codelineno-0-4563" name="__codelineno-0-4563"></a><span class="sd">    -------</span>
+<a id="__codelineno-0-4564" name="__codelineno-0-4564"></a><span class="sd">    str</span>
+<a id="__codelineno-0-4565" name="__codelineno-0-4565"></a><span class="sd">        Native call with externally bound arguments.</span>
+<a id="__codelineno-0-4566" name="__codelineno-0-4566"></a><span class="sd">    &quot;&quot;&quot;</span>
+<a id="__codelineno-0-4567" name="__codelineno-0-4567"></a>    <span class="k">return</span> <span class="bp">self</span><span class="o">.</span><span class="n">expression</span><span class="o">.</span><span class="n">render</span><span class="p">(</span><span class="n">ctx</span><span class="p">)</span>
 </code></pre></div></td></tr></table></div>
             </details>
     </div>

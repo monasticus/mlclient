@@ -16299,6 +16299,11 @@
 
         <p>Select documents belonging to any of the given collections.</p>
 
+
+<details class="note" open>
+  <summary>Notes</summary>
+  <p>Native reference: https://docs.marklogic.com/cts:collection-query</p>
+</details>
         <p>Snapshot collection URIs while retaining expression composition.</p>
 
 
@@ -16341,27 +16346,27 @@
 
                   <details class="mkdocstrings-source">
                     <summary>Source code in <code>mlclient/xquery/_cts_query.py</code></summary>
-                    <div class="highlight"><table class="highlighttable"><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal"><a href="#__codelineno-0-926">926</a></span>
-<span class="normal"><a href="#__codelineno-0-927">927</a></span>
-<span class="normal"><a href="#__codelineno-0-928">928</a></span>
-<span class="normal"><a href="#__codelineno-0-929">929</a></span>
-<span class="normal"><a href="#__codelineno-0-930">930</a></span>
-<span class="normal"><a href="#__codelineno-0-931">931</a></span>
-<span class="normal"><a href="#__codelineno-0-932">932</a></span>
-<span class="normal"><a href="#__codelineno-0-933">933</a></span>
-<span class="normal"><a href="#__codelineno-0-934">934</a></span>
-<span class="normal"><a href="#__codelineno-0-935">935</a></span>
-<span class="normal"><a href="#__codelineno-0-936">936</a></span></pre></div></td><td class="code"><div><pre><span></span><code><a id="__codelineno-0-926" name="__codelineno-0-926"></a><span class="k">def</span><span class="w"> </span><span class="fm">__init__</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">uris</span><span class="p">:</span> <span class="n">StringInput</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
-<a id="__codelineno-0-927" name="__codelineno-0-927"></a><span class="w">    </span><span class="sd">&quot;&quot;&quot;Snapshot collection URIs while retaining expression composition.</span>
-<a id="__codelineno-0-928" name="__codelineno-0-928"></a>
-<a id="__codelineno-0-929" name="__codelineno-0-929"></a><span class="sd">    Parameters</span>
-<a id="__codelineno-0-930" name="__codelineno-0-930"></a><span class="sd">    ----------</span>
-<a id="__codelineno-0-931" name="__codelineno-0-931"></a><span class="sd">    uris : StringInput</span>
-<a id="__codelineno-0-932" name="__codelineno-0-932"></a><span class="sd">        Collection URIs or an expression evaluated by MarkLogic.</span>
-<a id="__codelineno-0-933" name="__codelineno-0-933"></a><span class="sd">    &quot;&quot;&quot;</span>
-<a id="__codelineno-0-934" name="__codelineno-0-934"></a>    <span class="bp">self</span><span class="o">.</span><span class="n">_snapshot</span><span class="p">(</span>
-<a id="__codelineno-0-935" name="__codelineno-0-935"></a>        <span class="n">uris</span><span class="o">=</span><span class="n">as_expr</span><span class="p">(</span><span class="n">uris</span><span class="p">),</span>
-<a id="__codelineno-0-936" name="__codelineno-0-936"></a>    <span class="p">)</span>
+                    <div class="highlight"><table class="highlighttable"><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal"><a href="#__codelineno-0-976">976</a></span>
+<span class="normal"><a href="#__codelineno-0-977">977</a></span>
+<span class="normal"><a href="#__codelineno-0-978">978</a></span>
+<span class="normal"><a href="#__codelineno-0-979">979</a></span>
+<span class="normal"><a href="#__codelineno-0-980">980</a></span>
+<span class="normal"><a href="#__codelineno-0-981">981</a></span>
+<span class="normal"><a href="#__codelineno-0-982">982</a></span>
+<span class="normal"><a href="#__codelineno-0-983">983</a></span>
+<span class="normal"><a href="#__codelineno-0-984">984</a></span>
+<span class="normal"><a href="#__codelineno-0-985">985</a></span>
+<span class="normal"><a href="#__codelineno-0-986">986</a></span></pre></div></td><td class="code"><div><pre><span></span><code><a id="__codelineno-0-976" name="__codelineno-0-976"></a><span class="k">def</span><span class="w"> </span><span class="fm">__init__</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">uris</span><span class="p">:</span> <span class="n">StringInput</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
+<a id="__codelineno-0-977" name="__codelineno-0-977"></a><span class="w">    </span><span class="sd">&quot;&quot;&quot;Snapshot collection URIs while retaining expression composition.</span>
+<a id="__codelineno-0-978" name="__codelineno-0-978"></a>
+<a id="__codelineno-0-979" name="__codelineno-0-979"></a><span class="sd">    Parameters</span>
+<a id="__codelineno-0-980" name="__codelineno-0-980"></a><span class="sd">    ----------</span>
+<a id="__codelineno-0-981" name="__codelineno-0-981"></a><span class="sd">    uris : StringInput</span>
+<a id="__codelineno-0-982" name="__codelineno-0-982"></a><span class="sd">        Collection URIs or an expression evaluated by MarkLogic.</span>
+<a id="__codelineno-0-983" name="__codelineno-0-983"></a><span class="sd">    &quot;&quot;&quot;</span>
+<a id="__codelineno-0-984" name="__codelineno-0-984"></a>    <span class="bp">self</span><span class="o">.</span><span class="n">_snapshot</span><span class="p">(</span>
+<a id="__codelineno-0-985" name="__codelineno-0-985"></a>        <span class="n">uris</span><span class="o">=</span><span class="n">as_expr</span><span class="p">(</span><span class="n">uris</span><span class="p">),</span>
+<a id="__codelineno-0-986" name="__codelineno-0-986"></a>    <span class="p">)</span>
 </code></pre></div></td></tr></table></div>
                   </details>
 

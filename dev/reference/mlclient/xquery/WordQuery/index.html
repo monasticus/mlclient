@@ -16304,6 +16304,11 @@
 
         <p>Match words using a compilable and locally serializable CTS query.</p>
 
+
+<details class="note" open>
+  <summary>Notes</summary>
+  <p>Native reference: https://docs.marklogic.com/cts:word-query</p>
+</details>
         <p>Snapshot text, options and weight without changing native compilation.</p>
 
 
@@ -16378,51 +16383,51 @@
 
                   <details class="mkdocstrings-source">
                     <summary>Source code in <code>mlclient/xquery/_cts_query.py</code></summary>
-                    <div class="highlight"><table class="highlighttable"><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal"><a href="#__codelineno-0-5439">5439</a></span>
-<span class="normal"><a href="#__codelineno-0-5440">5440</a></span>
-<span class="normal"><a href="#__codelineno-0-5441">5441</a></span>
-<span class="normal"><a href="#__codelineno-0-5442">5442</a></span>
-<span class="normal"><a href="#__codelineno-0-5443">5443</a></span>
-<span class="normal"><a href="#__codelineno-0-5444">5444</a></span>
-<span class="normal"><a href="#__codelineno-0-5445">5445</a></span>
-<span class="normal"><a href="#__codelineno-0-5446">5446</a></span>
-<span class="normal"><a href="#__codelineno-0-5447">5447</a></span>
-<span class="normal"><a href="#__codelineno-0-5448">5448</a></span>
-<span class="normal"><a href="#__codelineno-0-5449">5449</a></span>
-<span class="normal"><a href="#__codelineno-0-5450">5450</a></span>
-<span class="normal"><a href="#__codelineno-0-5451">5451</a></span>
-<span class="normal"><a href="#__codelineno-0-5452">5452</a></span>
-<span class="normal"><a href="#__codelineno-0-5453">5453</a></span>
-<span class="normal"><a href="#__codelineno-0-5454">5454</a></span>
-<span class="normal"><a href="#__codelineno-0-5455">5455</a></span>
-<span class="normal"><a href="#__codelineno-0-5456">5456</a></span>
-<span class="normal"><a href="#__codelineno-0-5457">5457</a></span>
-<span class="normal"><a href="#__codelineno-0-5458">5458</a></span>
-<span class="normal"><a href="#__codelineno-0-5459">5459</a></span>
-<span class="normal"><a href="#__codelineno-0-5460">5460</a></span>
-<span class="normal"><a href="#__codelineno-0-5461">5461</a></span></pre></div></td><td class="code"><div><pre><span></span><code><a id="__codelineno-0-5439" name="__codelineno-0-5439"></a><span class="k">def</span><span class="w"> </span><span class="fm">__init__</span><span class="p">(</span>
-<a id="__codelineno-0-5440" name="__codelineno-0-5440"></a>    <span class="bp">self</span><span class="p">,</span>
-<a id="__codelineno-0-5441" name="__codelineno-0-5441"></a>    <span class="n">text</span><span class="p">:</span> <span class="n">StringInput</span><span class="p">,</span>
-<a id="__codelineno-0-5442" name="__codelineno-0-5442"></a>    <span class="o">*</span><span class="p">,</span>
-<a id="__codelineno-0-5443" name="__codelineno-0-5443"></a>    <span class="n">options</span><span class="p">:</span> <span class="n">StringInput</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
-<a id="__codelineno-0-5444" name="__codelineno-0-5444"></a>    <span class="n">weight</span><span class="p">:</span> <span class="nb">float</span> <span class="o">|</span> <span class="n">XqyExpression</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
-<a id="__codelineno-0-5445" name="__codelineno-0-5445"></a><span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
-<a id="__codelineno-0-5446" name="__codelineno-0-5446"></a><span class="w">    </span><span class="sd">&quot;&quot;&quot;Snapshot text, options and weight without changing native compilation.</span>
-<a id="__codelineno-0-5447" name="__codelineno-0-5447"></a>
-<a id="__codelineno-0-5448" name="__codelineno-0-5448"></a><span class="sd">    Parameters</span>
-<a id="__codelineno-0-5449" name="__codelineno-0-5449"></a><span class="sd">    ----------</span>
-<a id="__codelineno-0-5450" name="__codelineno-0-5450"></a><span class="sd">    text : StringInput</span>
-<a id="__codelineno-0-5451" name="__codelineno-0-5451"></a><span class="sd">        Words or phrases, including arbitrary server-evaluated expressions.</span>
-<a id="__codelineno-0-5452" name="__codelineno-0-5452"></a><span class="sd">    options : StringInput, default None</span>
-<a id="__codelineno-0-5453" name="__codelineno-0-5453"></a><span class="sd">        Native word-query options.</span>
-<a id="__codelineno-0-5454" name="__codelineno-0-5454"></a><span class="sd">    weight : float or XqyExpression or None, default None</span>
-<a id="__codelineno-0-5455" name="__codelineno-0-5455"></a><span class="sd">        Native double weight, omitted when None.</span>
-<a id="__codelineno-0-5456" name="__codelineno-0-5456"></a><span class="sd">    &quot;&quot;&quot;</span>
-<a id="__codelineno-0-5457" name="__codelineno-0-5457"></a>    <span class="bp">self</span><span class="o">.</span><span class="n">_snapshot</span><span class="p">(</span>
-<a id="__codelineno-0-5458" name="__codelineno-0-5458"></a>        <span class="n">text</span><span class="o">=</span><span class="n">as_expr</span><span class="p">(</span><span class="n">text</span><span class="p">),</span>
-<a id="__codelineno-0-5459" name="__codelineno-0-5459"></a>        <span class="n">options</span><span class="o">=</span><span class="n">_optional</span><span class="p">(</span><span class="n">options</span><span class="p">),</span>
-<a id="__codelineno-0-5460" name="__codelineno-0-5460"></a>        <span class="n">weight</span><span class="o">=</span><span class="n">_optional_double</span><span class="p">(</span><span class="n">weight</span><span class="p">),</span>
-<a id="__codelineno-0-5461" name="__codelineno-0-5461"></a>    <span class="p">)</span>
+                    <div class="highlight"><table class="highlighttable"><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal"><a href="#__codelineno-0-4819">4819</a></span>
+<span class="normal"><a href="#__codelineno-0-4820">4820</a></span>
+<span class="normal"><a href="#__codelineno-0-4821">4821</a></span>
+<span class="normal"><a href="#__codelineno-0-4822">4822</a></span>
+<span class="normal"><a href="#__codelineno-0-4823">4823</a></span>
+<span class="normal"><a href="#__codelineno-0-4824">4824</a></span>
+<span class="normal"><a href="#__codelineno-0-4825">4825</a></span>
+<span class="normal"><a href="#__codelineno-0-4826">4826</a></span>
+<span class="normal"><a href="#__codelineno-0-4827">4827</a></span>
+<span class="normal"><a href="#__codelineno-0-4828">4828</a></span>
+<span class="normal"><a href="#__codelineno-0-4829">4829</a></span>
+<span class="normal"><a href="#__codelineno-0-4830">4830</a></span>
+<span class="normal"><a href="#__codelineno-0-4831">4831</a></span>
+<span class="normal"><a href="#__codelineno-0-4832">4832</a></span>
+<span class="normal"><a href="#__codelineno-0-4833">4833</a></span>
+<span class="normal"><a href="#__codelineno-0-4834">4834</a></span>
+<span class="normal"><a href="#__codelineno-0-4835">4835</a></span>
+<span class="normal"><a href="#__codelineno-0-4836">4836</a></span>
+<span class="normal"><a href="#__codelineno-0-4837">4837</a></span>
+<span class="normal"><a href="#__codelineno-0-4838">4838</a></span>
+<span class="normal"><a href="#__codelineno-0-4839">4839</a></span>
+<span class="normal"><a href="#__codelineno-0-4840">4840</a></span>
+<span class="normal"><a href="#__codelineno-0-4841">4841</a></span></pre></div></td><td class="code"><div><pre><span></span><code><a id="__codelineno-0-4819" name="__codelineno-0-4819"></a><span class="k">def</span><span class="w"> </span><span class="fm">__init__</span><span class="p">(</span>
+<a id="__codelineno-0-4820" name="__codelineno-0-4820"></a>    <span class="bp">self</span><span class="p">,</span>
+<a id="__codelineno-0-4821" name="__codelineno-0-4821"></a>    <span class="n">text</span><span class="p">:</span> <span class="n">StringInput</span><span class="p">,</span>
+<a id="__codelineno-0-4822" name="__codelineno-0-4822"></a>    <span class="o">*</span><span class="p">,</span>
+<a id="__codelineno-0-4823" name="__codelineno-0-4823"></a>    <span class="n">options</span><span class="p">:</span> <span class="n">StringInput</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
+<a id="__codelineno-0-4824" name="__codelineno-0-4824"></a>    <span class="n">weight</span><span class="p">:</span> <span class="nb">float</span> <span class="o">|</span> <span class="n">XqyExpression</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
+<a id="__codelineno-0-4825" name="__codelineno-0-4825"></a><span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
+<a id="__codelineno-0-4826" name="__codelineno-0-4826"></a><span class="w">    </span><span class="sd">&quot;&quot;&quot;Snapshot text, options and weight without changing native compilation.</span>
+<a id="__codelineno-0-4827" name="__codelineno-0-4827"></a>
+<a id="__codelineno-0-4828" name="__codelineno-0-4828"></a><span class="sd">    Parameters</span>
+<a id="__codelineno-0-4829" name="__codelineno-0-4829"></a><span class="sd">    ----------</span>
+<a id="__codelineno-0-4830" name="__codelineno-0-4830"></a><span class="sd">    text : StringInput</span>
+<a id="__codelineno-0-4831" name="__codelineno-0-4831"></a><span class="sd">        Words or phrases, including arbitrary server-evaluated expressions.</span>
+<a id="__codelineno-0-4832" name="__codelineno-0-4832"></a><span class="sd">    options : StringInput, default None</span>
+<a id="__codelineno-0-4833" name="__codelineno-0-4833"></a><span class="sd">        Native word-query options.</span>
+<a id="__codelineno-0-4834" name="__codelineno-0-4834"></a><span class="sd">    weight : float or XqyExpression or None, default None</span>
+<a id="__codelineno-0-4835" name="__codelineno-0-4835"></a><span class="sd">        Native double weight, omitted when None.</span>
+<a id="__codelineno-0-4836" name="__codelineno-0-4836"></a><span class="sd">    &quot;&quot;&quot;</span>
+<a id="__codelineno-0-4837" name="__codelineno-0-4837"></a>    <span class="bp">self</span><span class="o">.</span><span class="n">_snapshot</span><span class="p">(</span>
+<a id="__codelineno-0-4838" name="__codelineno-0-4838"></a>        <span class="n">text</span><span class="o">=</span><span class="n">as_expr</span><span class="p">(</span><span class="n">text</span><span class="p">),</span>
+<a id="__codelineno-0-4839" name="__codelineno-0-4839"></a>        <span class="n">options</span><span class="o">=</span><span class="n">_optional</span><span class="p">(</span><span class="n">options</span><span class="p">),</span>
+<a id="__codelineno-0-4840" name="__codelineno-0-4840"></a>        <span class="n">weight</span><span class="o">=</span><span class="n">_optional_double</span><span class="p">(</span><span class="n">weight</span><span class="p">),</span>
+<a id="__codelineno-0-4841" name="__codelineno-0-4841"></a>    <span class="p">)</span>
 </code></pre></div></td></tr></table></div>
                   </details>
 

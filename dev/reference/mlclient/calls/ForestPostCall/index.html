@@ -16330,7 +16330,7 @@
         <p>A POST request to change a forest's state.</p>
 <p>An ApiCall implementation representing a single POST request
 to the /manage/v2/forests/{id|name} endpoint.</p>
-<p>Initiate a state change on a forest, such as a merge, restart, or attach.
+<p>Changes the state of one forest, for example merging, restarting or attaching it.
 Documentation of the REST Resource API: https://docs.marklogic.com/REST/POST/manage/v2/forests/[id-or-name]</p>
 
         <p>Initialize ForestPostCall instance.</p>
@@ -16356,7 +16356,7 @@ Documentation of the REST Resource API: https://docs.marklogic.com/REST/POST/man
             </td>
             <td>
               <div class="doc-md-description">
-                <p>A forest identifier. The forest can be identified either by ID or name.</p>
+                <p>Forest id or name.</p>
               </div>
             </td>
             <td>
@@ -16372,9 +16372,8 @@ Documentation of the REST Resource API: https://docs.marklogic.com/REST/POST/man
             </td>
             <td>
               <div class="doc-md-description">
-                <p>A list of properties. Need to include the 'state' property (the type
-of state change to initiate).
-Allowed values: clear, merge, restart, attach, detach, retire, employ.</p>
+                <p>Form properties; must contain 'state', one of clear, merge, restart, attach,
+detach, retire or employ.</p>
               </div>
             </td>
             <td>
@@ -16393,7 +16392,13 @@ Allowed values: clear, merge, restart, attach, detach, retire, employ.</p>
 
                   <details class="mkdocstrings-source">
                     <summary>Source code in <code>mlclient/calls/forests.py</code></summary>
-                    <div class="highlight"><table class="highlighttable"><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal"><a href="#__codelineno-0-399">399</a></span>
+                    <div class="highlight"><table class="highlighttable"><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal"><a href="#__codelineno-0-393">393</a></span>
+<span class="normal"><a href="#__codelineno-0-394">394</a></span>
+<span class="normal"><a href="#__codelineno-0-395">395</a></span>
+<span class="normal"><a href="#__codelineno-0-396">396</a></span>
+<span class="normal"><a href="#__codelineno-0-397">397</a></span>
+<span class="normal"><a href="#__codelineno-0-398">398</a></span>
+<span class="normal"><a href="#__codelineno-0-399">399</a></span>
 <span class="normal"><a href="#__codelineno-0-400">400</a></span>
 <span class="normal"><a href="#__codelineno-0-401">401</a></span>
 <span class="normal"><a href="#__codelineno-0-402">402</a></span>
@@ -16408,36 +16413,28 @@ Allowed values: clear, merge, restart, attach, detach, retire, employ.</p>
 <span class="normal"><a href="#__codelineno-0-411">411</a></span>
 <span class="normal"><a href="#__codelineno-0-412">412</a></span>
 <span class="normal"><a href="#__codelineno-0-413">413</a></span>
-<span class="normal"><a href="#__codelineno-0-414">414</a></span>
-<span class="normal"><a href="#__codelineno-0-415">415</a></span>
-<span class="normal"><a href="#__codelineno-0-416">416</a></span>
-<span class="normal"><a href="#__codelineno-0-417">417</a></span>
-<span class="normal"><a href="#__codelineno-0-418">418</a></span>
-<span class="normal"><a href="#__codelineno-0-419">419</a></span>
-<span class="normal"><a href="#__codelineno-0-420">420</a></span>
-<span class="normal"><a href="#__codelineno-0-421">421</a></span></pre></div></td><td class="code"><div><pre><span></span><code><a id="__codelineno-0-399" name="__codelineno-0-399"></a><span class="k">def</span><span class="w"> </span><span class="fm">__init__</span><span class="p">(</span>
-<a id="__codelineno-0-400" name="__codelineno-0-400"></a>    <span class="bp">self</span><span class="p">,</span>
-<a id="__codelineno-0-401" name="__codelineno-0-401"></a>    <span class="n">forest</span><span class="p">:</span> <span class="nb">str</span><span class="p">,</span>
-<a id="__codelineno-0-402" name="__codelineno-0-402"></a>    <span class="n">body</span><span class="p">:</span> <span class="nb">dict</span><span class="p">,</span>
-<a id="__codelineno-0-403" name="__codelineno-0-403"></a><span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
-<a id="__codelineno-0-404" name="__codelineno-0-404"></a><span class="w">    </span><span class="sd">&quot;&quot;&quot;Initialize ForestPostCall instance.</span>
-<a id="__codelineno-0-405" name="__codelineno-0-405"></a>
-<a id="__codelineno-0-406" name="__codelineno-0-406"></a><span class="sd">    Parameters</span>
-<a id="__codelineno-0-407" name="__codelineno-0-407"></a><span class="sd">    ----------</span>
-<a id="__codelineno-0-408" name="__codelineno-0-408"></a><span class="sd">    forest : str</span>
-<a id="__codelineno-0-409" name="__codelineno-0-409"></a><span class="sd">        A forest identifier. The forest can be identified either by ID or name.</span>
-<a id="__codelineno-0-410" name="__codelineno-0-410"></a><span class="sd">    body : dict</span>
-<a id="__codelineno-0-411" name="__codelineno-0-411"></a><span class="sd">        A list of properties. Need to include the &#39;state&#39; property (the type</span>
-<a id="__codelineno-0-412" name="__codelineno-0-412"></a><span class="sd">        of state change to initiate).</span>
-<a id="__codelineno-0-413" name="__codelineno-0-413"></a><span class="sd">        Allowed values: clear, merge, restart, attach, detach, retire, employ.</span>
-<a id="__codelineno-0-414" name="__codelineno-0-414"></a><span class="sd">    &quot;&quot;&quot;</span>
-<a id="__codelineno-0-415" name="__codelineno-0-415"></a>    <span class="bp">self</span><span class="o">.</span><span class="n">_validate_params</span><span class="p">(</span><span class="n">body</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">_STATE_PARAM</span><span class="p">))</span>
-<a id="__codelineno-0-416" name="__codelineno-0-416"></a>    <span class="nb">super</span><span class="p">()</span><span class="o">.</span><span class="fm">__init__</span><span class="p">(</span>
-<a id="__codelineno-0-417" name="__codelineno-0-417"></a>        <span class="n">method</span><span class="o">=</span><span class="s2">&quot;POST&quot;</span><span class="p">,</span>
-<a id="__codelineno-0-418" name="__codelineno-0-418"></a>        <span class="n">content_type</span><span class="o">=</span><span class="n">constants</span><span class="o">.</span><span class="n">HEADER_X_WWW_FORM_URLENCODED</span><span class="p">,</span>
-<a id="__codelineno-0-419" name="__codelineno-0-419"></a>        <span class="n">body</span><span class="o">=</span><span class="n">body</span><span class="p">,</span>
-<a id="__codelineno-0-420" name="__codelineno-0-420"></a>    <span class="p">)</span>
-<a id="__codelineno-0-421" name="__codelineno-0-421"></a>    <span class="bp">self</span><span class="o">.</span><span class="n">_forest</span> <span class="o">=</span> <span class="n">forest</span>
+<span class="normal"><a href="#__codelineno-0-414">414</a></span></pre></div></td><td class="code"><div><pre><span></span><code><a id="__codelineno-0-393" name="__codelineno-0-393"></a><span class="k">def</span><span class="w"> </span><span class="fm">__init__</span><span class="p">(</span>
+<a id="__codelineno-0-394" name="__codelineno-0-394"></a>    <span class="bp">self</span><span class="p">,</span>
+<a id="__codelineno-0-395" name="__codelineno-0-395"></a>    <span class="n">forest</span><span class="p">:</span> <span class="nb">str</span><span class="p">,</span>
+<a id="__codelineno-0-396" name="__codelineno-0-396"></a>    <span class="n">body</span><span class="p">:</span> <span class="nb">dict</span><span class="p">,</span>
+<a id="__codelineno-0-397" name="__codelineno-0-397"></a><span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
+<a id="__codelineno-0-398" name="__codelineno-0-398"></a><span class="w">    </span><span class="sd">&quot;&quot;&quot;Initialize ForestPostCall instance.</span>
+<a id="__codelineno-0-399" name="__codelineno-0-399"></a>
+<a id="__codelineno-0-400" name="__codelineno-0-400"></a><span class="sd">    Parameters</span>
+<a id="__codelineno-0-401" name="__codelineno-0-401"></a><span class="sd">    ----------</span>
+<a id="__codelineno-0-402" name="__codelineno-0-402"></a><span class="sd">    forest : str</span>
+<a id="__codelineno-0-403" name="__codelineno-0-403"></a><span class="sd">        Forest id or name.</span>
+<a id="__codelineno-0-404" name="__codelineno-0-404"></a><span class="sd">    body : dict</span>
+<a id="__codelineno-0-405" name="__codelineno-0-405"></a><span class="sd">        Form properties; must contain &#39;state&#39;, one of clear, merge, restart, attach,</span>
+<a id="__codelineno-0-406" name="__codelineno-0-406"></a><span class="sd">        detach, retire or employ.</span>
+<a id="__codelineno-0-407" name="__codelineno-0-407"></a><span class="sd">    &quot;&quot;&quot;</span>
+<a id="__codelineno-0-408" name="__codelineno-0-408"></a>    <span class="bp">self</span><span class="o">.</span><span class="n">_validate_params</span><span class="p">(</span><span class="n">body</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">_STATE_PARAM</span><span class="p">))</span>
+<a id="__codelineno-0-409" name="__codelineno-0-409"></a>    <span class="nb">super</span><span class="p">()</span><span class="o">.</span><span class="fm">__init__</span><span class="p">(</span>
+<a id="__codelineno-0-410" name="__codelineno-0-410"></a>        <span class="n">method</span><span class="o">=</span><span class="s2">&quot;POST&quot;</span><span class="p">,</span>
+<a id="__codelineno-0-411" name="__codelineno-0-411"></a>        <span class="n">content_type</span><span class="o">=</span><span class="n">constants</span><span class="o">.</span><span class="n">HEADER_X_WWW_FORM_URLENCODED</span><span class="p">,</span>
+<a id="__codelineno-0-412" name="__codelineno-0-412"></a>        <span class="n">body</span><span class="o">=</span><span class="n">body</span><span class="p">,</span>
+<a id="__codelineno-0-413" name="__codelineno-0-413"></a>    <span class="p">)</span>
+<a id="__codelineno-0-414" name="__codelineno-0-414"></a>    <span class="bp">self</span><span class="o">.</span><span class="n">_forest</span> <span class="o">=</span> <span class="n">forest</span>
 </code></pre></div></td></tr></table></div>
                   </details>
 

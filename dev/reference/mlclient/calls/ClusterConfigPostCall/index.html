@@ -16335,8 +16335,7 @@
         <p>A POST request to exchange the configuration for a cluster join.</p>
 <p>An ApiCall implementation representing a single POST request
 to the /admin/v1/cluster-config endpoint.</p>
-<p>Provide host or cluster configuration information suitable for adding a new
-host to an existing cluster.</p>
+<p>Exchanges the configuration needed to add a new host to an existing cluster.</p>
 <p>This request must be directed to the Admin Interface on port 8001.</p>
 <p>A cluster join takes two requests. Sent to a fully initialized host of the
 cluster with the joining host's server configuration (GET
@@ -16372,11 +16371,9 @@ https://docs.marklogic.com/REST/POST/admin/v1/cluster-config</p>
             </td>
             <td>
               <div class="doc-md-description">
-                <p>The server configuration of a new host to be joined to this cluster.
-Its value should be the output of a previous call to
-GET /admin/v1/server-config. Sent as form data in the request body.
-You must include either this parameter or the cluster_config
-parameter, but not both.</p>
+                <p>The joining host's configuration as returned by
+GET /admin/v1/server-config, sent as form data. Exactly one of
+server_config and cluster_config is required.</p>
               </div>
             </td>
             <td>
@@ -16409,9 +16406,8 @@ not permitted otherwise.</p>
             </td>
             <td>
               <div class="doc-md-description">
-                <p>Optional text describing the location of the new host, such as the
-name of an Amazon EC2 Availability Zone. Used by the Tiered Storage
-API to configure local disk failover. Permitted only with the
+                <p>Free-text location of the new host (for example a cloud availability
+zone), used for local disk failover. Permitted only with the
 server_config parameter.</p>
               </div>
             </td>
@@ -16450,7 +16446,31 @@ or the server_config parameter, but not both.</p>
 
                   <details class="mkdocstrings-source">
                     <summary>Source code in <code>mlclient/calls/admin.py</code></summary>
-                    <div class="highlight"><table class="highlighttable"><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal"><a href="#__codelineno-0-319">319</a></span>
+                    <div class="highlight"><table class="highlighttable"><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal"><a href="#__codelineno-0-295">295</a></span>
+<span class="normal"><a href="#__codelineno-0-296">296</a></span>
+<span class="normal"><a href="#__codelineno-0-297">297</a></span>
+<span class="normal"><a href="#__codelineno-0-298">298</a></span>
+<span class="normal"><a href="#__codelineno-0-299">299</a></span>
+<span class="normal"><a href="#__codelineno-0-300">300</a></span>
+<span class="normal"><a href="#__codelineno-0-301">301</a></span>
+<span class="normal"><a href="#__codelineno-0-302">302</a></span>
+<span class="normal"><a href="#__codelineno-0-303">303</a></span>
+<span class="normal"><a href="#__codelineno-0-304">304</a></span>
+<span class="normal"><a href="#__codelineno-0-305">305</a></span>
+<span class="normal"><a href="#__codelineno-0-306">306</a></span>
+<span class="normal"><a href="#__codelineno-0-307">307</a></span>
+<span class="normal"><a href="#__codelineno-0-308">308</a></span>
+<span class="normal"><a href="#__codelineno-0-309">309</a></span>
+<span class="normal"><a href="#__codelineno-0-310">310</a></span>
+<span class="normal"><a href="#__codelineno-0-311">311</a></span>
+<span class="normal"><a href="#__codelineno-0-312">312</a></span>
+<span class="normal"><a href="#__codelineno-0-313">313</a></span>
+<span class="normal"><a href="#__codelineno-0-314">314</a></span>
+<span class="normal"><a href="#__codelineno-0-315">315</a></span>
+<span class="normal"><a href="#__codelineno-0-316">316</a></span>
+<span class="normal"><a href="#__codelineno-0-317">317</a></span>
+<span class="normal"><a href="#__codelineno-0-318">318</a></span>
+<span class="normal"><a href="#__codelineno-0-319">319</a></span>
 <span class="normal"><a href="#__codelineno-0-320">320</a></span>
 <span class="normal"><a href="#__codelineno-0-321">321</a></span>
 <span class="normal"><a href="#__codelineno-0-322">322</a></span>
@@ -16466,77 +16486,47 @@ or the server_config parameter, but not both.</p>
 <span class="normal"><a href="#__codelineno-0-332">332</a></span>
 <span class="normal"><a href="#__codelineno-0-333">333</a></span>
 <span class="normal"><a href="#__codelineno-0-334">334</a></span>
-<span class="normal"><a href="#__codelineno-0-335">335</a></span>
-<span class="normal"><a href="#__codelineno-0-336">336</a></span>
-<span class="normal"><a href="#__codelineno-0-337">337</a></span>
-<span class="normal"><a href="#__codelineno-0-338">338</a></span>
-<span class="normal"><a href="#__codelineno-0-339">339</a></span>
-<span class="normal"><a href="#__codelineno-0-340">340</a></span>
-<span class="normal"><a href="#__codelineno-0-341">341</a></span>
-<span class="normal"><a href="#__codelineno-0-342">342</a></span>
-<span class="normal"><a href="#__codelineno-0-343">343</a></span>
-<span class="normal"><a href="#__codelineno-0-344">344</a></span>
-<span class="normal"><a href="#__codelineno-0-345">345</a></span>
-<span class="normal"><a href="#__codelineno-0-346">346</a></span>
-<span class="normal"><a href="#__codelineno-0-347">347</a></span>
-<span class="normal"><a href="#__codelineno-0-348">348</a></span>
-<span class="normal"><a href="#__codelineno-0-349">349</a></span>
-<span class="normal"><a href="#__codelineno-0-350">350</a></span>
-<span class="normal"><a href="#__codelineno-0-351">351</a></span>
-<span class="normal"><a href="#__codelineno-0-352">352</a></span>
-<span class="normal"><a href="#__codelineno-0-353">353</a></span>
-<span class="normal"><a href="#__codelineno-0-354">354</a></span>
-<span class="normal"><a href="#__codelineno-0-355">355</a></span>
-<span class="normal"><a href="#__codelineno-0-356">356</a></span>
-<span class="normal"><a href="#__codelineno-0-357">357</a></span>
-<span class="normal"><a href="#__codelineno-0-358">358</a></span>
-<span class="normal"><a href="#__codelineno-0-359">359</a></span>
-<span class="normal"><a href="#__codelineno-0-360">360</a></span>
-<span class="normal"><a href="#__codelineno-0-361">361</a></span>
-<span class="normal"><a href="#__codelineno-0-362">362</a></span></pre></div></td><td class="code"><div><pre><span></span><code><a id="__codelineno-0-319" name="__codelineno-0-319"></a><span class="k">def</span><span class="w"> </span><span class="fm">__init__</span><span class="p">(</span>
-<a id="__codelineno-0-320" name="__codelineno-0-320"></a>    <span class="bp">self</span><span class="p">,</span>
-<a id="__codelineno-0-321" name="__codelineno-0-321"></a>    <span class="n">server_config</span><span class="p">:</span> <span class="nb">str</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
-<a id="__codelineno-0-322" name="__codelineno-0-322"></a>    <span class="n">group</span><span class="p">:</span> <span class="nb">str</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
-<a id="__codelineno-0-323" name="__codelineno-0-323"></a>    <span class="n">zone</span><span class="p">:</span> <span class="nb">str</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
-<a id="__codelineno-0-324" name="__codelineno-0-324"></a>    <span class="n">cluster_config</span><span class="p">:</span> <span class="nb">bytes</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
-<a id="__codelineno-0-325" name="__codelineno-0-325"></a><span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
-<a id="__codelineno-0-326" name="__codelineno-0-326"></a><span class="w">    </span><span class="sd">&quot;&quot;&quot;Initialize ClusterConfigPostCall instance.</span>
-<a id="__codelineno-0-327" name="__codelineno-0-327"></a>
-<a id="__codelineno-0-328" name="__codelineno-0-328"></a><span class="sd">    Parameters</span>
-<a id="__codelineno-0-329" name="__codelineno-0-329"></a><span class="sd">    ----------</span>
-<a id="__codelineno-0-330" name="__codelineno-0-330"></a><span class="sd">    server_config : str | None</span>
-<a id="__codelineno-0-331" name="__codelineno-0-331"></a><span class="sd">        The server configuration of a new host to be joined to this cluster.</span>
-<a id="__codelineno-0-332" name="__codelineno-0-332"></a><span class="sd">        Its value should be the output of a previous call to</span>
-<a id="__codelineno-0-333" name="__codelineno-0-333"></a><span class="sd">        GET /admin/v1/server-config. Sent as form data in the request body.</span>
-<a id="__codelineno-0-334" name="__codelineno-0-334"></a><span class="sd">        You must include either this parameter or the cluster_config</span>
-<a id="__codelineno-0-335" name="__codelineno-0-335"></a><span class="sd">        parameter, but not both.</span>
-<a id="__codelineno-0-336" name="__codelineno-0-336"></a><span class="sd">    group : str | None</span>
-<a id="__codelineno-0-337" name="__codelineno-0-337"></a><span class="sd">        The group of the new host. Required with the server_config parameter,</span>
-<a id="__codelineno-0-338" name="__codelineno-0-338"></a><span class="sd">        not permitted otherwise.</span>
-<a id="__codelineno-0-339" name="__codelineno-0-339"></a><span class="sd">    zone : str | None</span>
-<a id="__codelineno-0-340" name="__codelineno-0-340"></a><span class="sd">        Optional text describing the location of the new host, such as the</span>
-<a id="__codelineno-0-341" name="__codelineno-0-341"></a><span class="sd">        name of an Amazon EC2 Availability Zone. Used by the Tiered Storage</span>
-<a id="__codelineno-0-342" name="__codelineno-0-342"></a><span class="sd">        API to configure local disk failover. Permitted only with the</span>
-<a id="__codelineno-0-343" name="__codelineno-0-343"></a><span class="sd">        server_config parameter.</span>
-<a id="__codelineno-0-344" name="__codelineno-0-344"></a><span class="sd">    cluster_config : bytes | None</span>
-<a id="__codelineno-0-345" name="__codelineno-0-345"></a><span class="sd">        The cluster configuration in ZIP format, as returned by a previous</span>
-<a id="__codelineno-0-346" name="__codelineno-0-346"></a><span class="sd">        request with the server_config parameter. Sent to the joining host</span>
-<a id="__codelineno-0-347" name="__codelineno-0-347"></a><span class="sd">        to complete the cluster join. You must include either this parameter</span>
-<a id="__codelineno-0-348" name="__codelineno-0-348"></a><span class="sd">        or the server_config parameter, but not both.</span>
-<a id="__codelineno-0-349" name="__codelineno-0-349"></a><span class="sd">    &quot;&quot;&quot;</span>
-<a id="__codelineno-0-350" name="__codelineno-0-350"></a>    <span class="bp">self</span><span class="o">.</span><span class="n">_validate_params</span><span class="p">(</span><span class="n">server_config</span><span class="p">,</span> <span class="n">group</span><span class="p">,</span> <span class="n">zone</span><span class="p">,</span> <span class="n">cluster_config</span><span class="p">)</span>
-<a id="__codelineno-0-351" name="__codelineno-0-351"></a>    <span class="k">if</span> <span class="n">cluster_config</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
-<a id="__codelineno-0-352" name="__codelineno-0-352"></a>        <span class="nb">super</span><span class="p">()</span><span class="o">.</span><span class="fm">__init__</span><span class="p">(</span>
-<a id="__codelineno-0-353" name="__codelineno-0-353"></a>            <span class="n">method</span><span class="o">=</span><span class="n">constants</span><span class="o">.</span><span class="n">METHOD_POST</span><span class="p">,</span>
-<a id="__codelineno-0-354" name="__codelineno-0-354"></a>            <span class="n">content_type</span><span class="o">=</span><span class="n">constants</span><span class="o">.</span><span class="n">HEADER_ZIP</span><span class="p">,</span>
-<a id="__codelineno-0-355" name="__codelineno-0-355"></a>            <span class="n">body</span><span class="o">=</span><span class="n">cluster_config</span><span class="p">,</span>
-<a id="__codelineno-0-356" name="__codelineno-0-356"></a>        <span class="p">)</span>
-<a id="__codelineno-0-357" name="__codelineno-0-357"></a>    <span class="k">else</span><span class="p">:</span>
-<a id="__codelineno-0-358" name="__codelineno-0-358"></a>        <span class="nb">super</span><span class="p">()</span><span class="o">.</span><span class="fm">__init__</span><span class="p">(</span>
-<a id="__codelineno-0-359" name="__codelineno-0-359"></a>            <span class="n">method</span><span class="o">=</span><span class="n">constants</span><span class="o">.</span><span class="n">METHOD_POST</span><span class="p">,</span>
-<a id="__codelineno-0-360" name="__codelineno-0-360"></a>            <span class="n">content_type</span><span class="o">=</span><span class="n">constants</span><span class="o">.</span><span class="n">HEADER_X_WWW_FORM_URLENCODED</span><span class="p">,</span>
-<a id="__codelineno-0-361" name="__codelineno-0-361"></a>            <span class="n">body</span><span class="o">=</span><span class="bp">self</span><span class="o">.</span><span class="n">_build_form</span><span class="p">(</span><span class="n">server_config</span><span class="p">,</span> <span class="n">group</span><span class="p">,</span> <span class="n">zone</span><span class="p">),</span>
-<a id="__codelineno-0-362" name="__codelineno-0-362"></a>        <span class="p">)</span>
+<span class="normal"><a href="#__codelineno-0-335">335</a></span></pre></div></td><td class="code"><div><pre><span></span><code><a id="__codelineno-0-295" name="__codelineno-0-295"></a><span class="k">def</span><span class="w"> </span><span class="fm">__init__</span><span class="p">(</span>
+<a id="__codelineno-0-296" name="__codelineno-0-296"></a>    <span class="bp">self</span><span class="p">,</span>
+<a id="__codelineno-0-297" name="__codelineno-0-297"></a>    <span class="n">server_config</span><span class="p">:</span> <span class="nb">str</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
+<a id="__codelineno-0-298" name="__codelineno-0-298"></a>    <span class="n">group</span><span class="p">:</span> <span class="nb">str</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
+<a id="__codelineno-0-299" name="__codelineno-0-299"></a>    <span class="n">zone</span><span class="p">:</span> <span class="nb">str</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
+<a id="__codelineno-0-300" name="__codelineno-0-300"></a>    <span class="n">cluster_config</span><span class="p">:</span> <span class="nb">bytes</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
+<a id="__codelineno-0-301" name="__codelineno-0-301"></a><span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
+<a id="__codelineno-0-302" name="__codelineno-0-302"></a><span class="w">    </span><span class="sd">&quot;&quot;&quot;Initialize ClusterConfigPostCall instance.</span>
+<a id="__codelineno-0-303" name="__codelineno-0-303"></a>
+<a id="__codelineno-0-304" name="__codelineno-0-304"></a><span class="sd">    Parameters</span>
+<a id="__codelineno-0-305" name="__codelineno-0-305"></a><span class="sd">    ----------</span>
+<a id="__codelineno-0-306" name="__codelineno-0-306"></a><span class="sd">    server_config : str | None</span>
+<a id="__codelineno-0-307" name="__codelineno-0-307"></a><span class="sd">        The joining host&#39;s configuration as returned by</span>
+<a id="__codelineno-0-308" name="__codelineno-0-308"></a><span class="sd">        GET /admin/v1/server-config, sent as form data. Exactly one of</span>
+<a id="__codelineno-0-309" name="__codelineno-0-309"></a><span class="sd">        server_config and cluster_config is required.</span>
+<a id="__codelineno-0-310" name="__codelineno-0-310"></a><span class="sd">    group : str | None</span>
+<a id="__codelineno-0-311" name="__codelineno-0-311"></a><span class="sd">        The group of the new host. Required with the server_config parameter,</span>
+<a id="__codelineno-0-312" name="__codelineno-0-312"></a><span class="sd">        not permitted otherwise.</span>
+<a id="__codelineno-0-313" name="__codelineno-0-313"></a><span class="sd">    zone : str | None</span>
+<a id="__codelineno-0-314" name="__codelineno-0-314"></a><span class="sd">        Free-text location of the new host (for example a cloud availability</span>
+<a id="__codelineno-0-315" name="__codelineno-0-315"></a><span class="sd">        zone), used for local disk failover. Permitted only with the</span>
+<a id="__codelineno-0-316" name="__codelineno-0-316"></a><span class="sd">        server_config parameter.</span>
+<a id="__codelineno-0-317" name="__codelineno-0-317"></a><span class="sd">    cluster_config : bytes | None</span>
+<a id="__codelineno-0-318" name="__codelineno-0-318"></a><span class="sd">        The cluster configuration in ZIP format, as returned by a previous</span>
+<a id="__codelineno-0-319" name="__codelineno-0-319"></a><span class="sd">        request with the server_config parameter. Sent to the joining host</span>
+<a id="__codelineno-0-320" name="__codelineno-0-320"></a><span class="sd">        to complete the cluster join. You must include either this parameter</span>
+<a id="__codelineno-0-321" name="__codelineno-0-321"></a><span class="sd">        or the server_config parameter, but not both.</span>
+<a id="__codelineno-0-322" name="__codelineno-0-322"></a><span class="sd">    &quot;&quot;&quot;</span>
+<a id="__codelineno-0-323" name="__codelineno-0-323"></a>    <span class="bp">self</span><span class="o">.</span><span class="n">_validate_params</span><span class="p">(</span><span class="n">server_config</span><span class="p">,</span> <span class="n">group</span><span class="p">,</span> <span class="n">zone</span><span class="p">,</span> <span class="n">cluster_config</span><span class="p">)</span>
+<a id="__codelineno-0-324" name="__codelineno-0-324"></a>    <span class="k">if</span> <span class="n">cluster_config</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
+<a id="__codelineno-0-325" name="__codelineno-0-325"></a>        <span class="nb">super</span><span class="p">()</span><span class="o">.</span><span class="fm">__init__</span><span class="p">(</span>
+<a id="__codelineno-0-326" name="__codelineno-0-326"></a>            <span class="n">method</span><span class="o">=</span><span class="n">constants</span><span class="o">.</span><span class="n">METHOD_POST</span><span class="p">,</span>
+<a id="__codelineno-0-327" name="__codelineno-0-327"></a>            <span class="n">content_type</span><span class="o">=</span><span class="n">constants</span><span class="o">.</span><span class="n">HEADER_ZIP</span><span class="p">,</span>
+<a id="__codelineno-0-328" name="__codelineno-0-328"></a>            <span class="n">body</span><span class="o">=</span><span class="n">cluster_config</span><span class="p">,</span>
+<a id="__codelineno-0-329" name="__codelineno-0-329"></a>        <span class="p">)</span>
+<a id="__codelineno-0-330" name="__codelineno-0-330"></a>    <span class="k">else</span><span class="p">:</span>
+<a id="__codelineno-0-331" name="__codelineno-0-331"></a>        <span class="nb">super</span><span class="p">()</span><span class="o">.</span><span class="fm">__init__</span><span class="p">(</span>
+<a id="__codelineno-0-332" name="__codelineno-0-332"></a>            <span class="n">method</span><span class="o">=</span><span class="n">constants</span><span class="o">.</span><span class="n">METHOD_POST</span><span class="p">,</span>
+<a id="__codelineno-0-333" name="__codelineno-0-333"></a>            <span class="n">content_type</span><span class="o">=</span><span class="n">constants</span><span class="o">.</span><span class="n">HEADER_X_WWW_FORM_URLENCODED</span><span class="p">,</span>
+<a id="__codelineno-0-334" name="__codelineno-0-334"></a>            <span class="n">body</span><span class="o">=</span><span class="bp">self</span><span class="o">.</span><span class="n">_build_form</span><span class="p">(</span><span class="n">server_config</span><span class="p">,</span> <span class="n">group</span><span class="p">,</span> <span class="n">zone</span><span class="p">),</span>
+<a id="__codelineno-0-335" name="__codelineno-0-335"></a>        <span class="p">)</span>
 </code></pre></div></td></tr></table></div>
                   </details>
 

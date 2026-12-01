@@ -16305,6 +16305,11 @@
 
         <p>Compile and serialize native <code>cts:lsqt-query</code> queries.</p>
 
+
+<details class="note" open>
+  <summary>Notes</summary>
+  <p>Native reference: https://docs.marklogic.com/cts:lsqt-query</p>
+</details>
         <p>Snapshot native constructor arguments.</p>
 
 
@@ -16344,9 +16349,8 @@
             </td>
             <td>
               <div class="doc-md-description">
-                <p>Return only temporal documents with a system start time less than or equal
-to this value. Default is temporal:get-lsqt($temporal-collection) .
-Timestamps larger than LSQT are rejected.</p>
+                <p>Upper bound on the system start time of matched documents; defaults to the
+collection's LSQT, and later timestamps are rejected.</p>
               </div>
             </td>
             <td>
@@ -16362,19 +16366,10 @@ Timestamps larger than LSQT are rejected.</p>
             </td>
             <td>
               <div class="doc-md-description">
-                <p>Options to this query. The default is (). Options include: "cached" Cache
-the results of this query in the list cache. "uncached" Do not cache the
-results of this query in the list cache. "cached-incremental" Break down the
-query into sub-queries and then cache each one of them for better
-performance. This is enabled, by default. "score-function= function " Use
-the selected scoring function. The score function may be: linear Use a
-linear function of the difference between the specified query value and the
-matching value in the index to calculate a score for this range query.
-reciprocal Use a reciprocal function of the difference between the specified
-query value and the matching value in the index to calculate a score for
-this range query. zero This range query does not contribute to the score.
-This is the default. "slope-factor= number " Apply the given number as a
-scaling factor to the slope of the scoring function. The default is 1.0.</p>
+                <p>Native option strings; none by default. Options by purpose - evaluation:
+"cached", "uncached", "cached-incremental"; scoring:
+"score-function=function", "slope-factor=number". The native reference
+describes each option.</p>
               </div>
             </td>
             <td>
@@ -16390,11 +16385,9 @@ scaling factor to the slope of the scoring function. The default is 1.0.</p>
             </td>
             <td>
               <div class="doc-md-description">
-                <p>A weight for this query. Higher weights move search results up in the
-relevance order. The default is 1.0. The weight should be between 64 and
--16. Weights greater than 64 will have the same effect as a weight of 64.
-Weights less than the absolute value of 0.0625 (between -0.0625 and 0.0625)
-are rounded to 0, which means that they do not contribute to the score.</p>
+                <p>Relevance weight of this query; the server uses 1.0 when omitted. Keep it
+between -16 and 64: weights above 64 act as 64, and weights closer to zero
+than 0.0625 do not contribute to the score.</p>
               </div>
             </td>
             <td>
@@ -16413,95 +16406,71 @@ are rounded to 0, which means that they do not contribute to the score.</p>
 
                   <details class="mkdocstrings-source">
                     <summary>Source code in <code>mlclient/xquery/_cts_query.py</code></summary>
-                    <div class="highlight"><table class="highlighttable"><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal"><a href="#__codelineno-0-4083">4083</a></span>
-<span class="normal"><a href="#__codelineno-0-4084">4084</a></span>
-<span class="normal"><a href="#__codelineno-0-4085">4085</a></span>
-<span class="normal"><a href="#__codelineno-0-4086">4086</a></span>
-<span class="normal"><a href="#__codelineno-0-4087">4087</a></span>
-<span class="normal"><a href="#__codelineno-0-4088">4088</a></span>
-<span class="normal"><a href="#__codelineno-0-4089">4089</a></span>
-<span class="normal"><a href="#__codelineno-0-4090">4090</a></span>
-<span class="normal"><a href="#__codelineno-0-4091">4091</a></span>
-<span class="normal"><a href="#__codelineno-0-4092">4092</a></span>
-<span class="normal"><a href="#__codelineno-0-4093">4093</a></span>
-<span class="normal"><a href="#__codelineno-0-4094">4094</a></span>
-<span class="normal"><a href="#__codelineno-0-4095">4095</a></span>
-<span class="normal"><a href="#__codelineno-0-4096">4096</a></span>
-<span class="normal"><a href="#__codelineno-0-4097">4097</a></span>
-<span class="normal"><a href="#__codelineno-0-4098">4098</a></span>
-<span class="normal"><a href="#__codelineno-0-4099">4099</a></span>
-<span class="normal"><a href="#__codelineno-0-4100">4100</a></span>
-<span class="normal"><a href="#__codelineno-0-4101">4101</a></span>
-<span class="normal"><a href="#__codelineno-0-4102">4102</a></span>
-<span class="normal"><a href="#__codelineno-0-4103">4103</a></span>
-<span class="normal"><a href="#__codelineno-0-4104">4104</a></span>
-<span class="normal"><a href="#__codelineno-0-4105">4105</a></span>
-<span class="normal"><a href="#__codelineno-0-4106">4106</a></span>
-<span class="normal"><a href="#__codelineno-0-4107">4107</a></span>
-<span class="normal"><a href="#__codelineno-0-4108">4108</a></span>
-<span class="normal"><a href="#__codelineno-0-4109">4109</a></span>
-<span class="normal"><a href="#__codelineno-0-4110">4110</a></span>
-<span class="normal"><a href="#__codelineno-0-4111">4111</a></span>
-<span class="normal"><a href="#__codelineno-0-4112">4112</a></span>
-<span class="normal"><a href="#__codelineno-0-4113">4113</a></span>
-<span class="normal"><a href="#__codelineno-0-4114">4114</a></span>
-<span class="normal"><a href="#__codelineno-0-4115">4115</a></span>
-<span class="normal"><a href="#__codelineno-0-4116">4116</a></span>
-<span class="normal"><a href="#__codelineno-0-4117">4117</a></span>
-<span class="normal"><a href="#__codelineno-0-4118">4118</a></span>
-<span class="normal"><a href="#__codelineno-0-4119">4119</a></span>
-<span class="normal"><a href="#__codelineno-0-4120">4120</a></span>
-<span class="normal"><a href="#__codelineno-0-4121">4121</a></span>
-<span class="normal"><a href="#__codelineno-0-4122">4122</a></span>
-<span class="normal"><a href="#__codelineno-0-4123">4123</a></span>
-<span class="normal"><a href="#__codelineno-0-4124">4124</a></span>
-<span class="normal"><a href="#__codelineno-0-4125">4125</a></span>
-<span class="normal"><a href="#__codelineno-0-4126">4126</a></span>
-<span class="normal"><a href="#__codelineno-0-4127">4127</a></span></pre></div></td><td class="code"><div><pre><span></span><code><a id="__codelineno-0-4083" name="__codelineno-0-4083"></a><span class="k">def</span><span class="w"> </span><span class="fm">__init__</span><span class="p">(</span>
-<a id="__codelineno-0-4084" name="__codelineno-0-4084"></a>    <span class="bp">self</span><span class="p">,</span>
-<a id="__codelineno-0-4085" name="__codelineno-0-4085"></a>    <span class="n">temporal_collection</span><span class="p">:</span> <span class="nb">str</span> <span class="o">|</span> <span class="n">XqyExpression</span><span class="p">,</span>
-<a id="__codelineno-0-4086" name="__codelineno-0-4086"></a>    <span class="o">*</span><span class="p">,</span>
-<a id="__codelineno-0-4087" name="__codelineno-0-4087"></a>    <span class="n">timestamp</span><span class="p">:</span> <span class="n">datetime</span><span class="o">.</span><span class="n">datetime</span> <span class="o">|</span> <span class="n">XqyExpression</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
-<a id="__codelineno-0-4088" name="__codelineno-0-4088"></a>    <span class="n">options</span><span class="p">:</span> <span class="n">StringInput</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
-<a id="__codelineno-0-4089" name="__codelineno-0-4089"></a>    <span class="n">weight</span><span class="p">:</span> <span class="nb">float</span> <span class="o">|</span> <span class="n">XqyExpression</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
-<a id="__codelineno-0-4090" name="__codelineno-0-4090"></a><span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
-<a id="__codelineno-0-4091" name="__codelineno-0-4091"></a><span class="w">    </span><span class="sd">&quot;&quot;&quot;Snapshot native constructor arguments.</span>
-<a id="__codelineno-0-4092" name="__codelineno-0-4092"></a>
-<a id="__codelineno-0-4093" name="__codelineno-0-4093"></a><span class="sd">    Parameters</span>
-<a id="__codelineno-0-4094" name="__codelineno-0-4094"></a><span class="sd">    ----------</span>
-<a id="__codelineno-0-4095" name="__codelineno-0-4095"></a><span class="sd">    temporal_collection : str | XqyExpression</span>
-<a id="__codelineno-0-4096" name="__codelineno-0-4096"></a><span class="sd">        The name of the temporal collection.</span>
-<a id="__codelineno-0-4097" name="__codelineno-0-4097"></a><span class="sd">    timestamp : datetime.datetime | XqyExpression | None, optional</span>
-<a id="__codelineno-0-4098" name="__codelineno-0-4098"></a><span class="sd">        Return only temporal documents with a system start time less than or equal</span>
-<a id="__codelineno-0-4099" name="__codelineno-0-4099"></a><span class="sd">        to this value. Default is temporal:get-lsqt($temporal-collection) .</span>
-<a id="__codelineno-0-4100" name="__codelineno-0-4100"></a><span class="sd">        Timestamps larger than LSQT are rejected.</span>
-<a id="__codelineno-0-4101" name="__codelineno-0-4101"></a><span class="sd">    options : StringInput, optional</span>
-<a id="__codelineno-0-4102" name="__codelineno-0-4102"></a><span class="sd">        Options to this query. The default is (). Options include: &quot;cached&quot; Cache</span>
-<a id="__codelineno-0-4103" name="__codelineno-0-4103"></a><span class="sd">        the results of this query in the list cache. &quot;uncached&quot; Do not cache the</span>
-<a id="__codelineno-0-4104" name="__codelineno-0-4104"></a><span class="sd">        results of this query in the list cache. &quot;cached-incremental&quot; Break down the</span>
-<a id="__codelineno-0-4105" name="__codelineno-0-4105"></a><span class="sd">        query into sub-queries and then cache each one of them for better</span>
-<a id="__codelineno-0-4106" name="__codelineno-0-4106"></a><span class="sd">        performance. This is enabled, by default. &quot;score-function= function &quot; Use</span>
-<a id="__codelineno-0-4107" name="__codelineno-0-4107"></a><span class="sd">        the selected scoring function. The score function may be: linear Use a</span>
-<a id="__codelineno-0-4108" name="__codelineno-0-4108"></a><span class="sd">        linear function of the difference between the specified query value and the</span>
-<a id="__codelineno-0-4109" name="__codelineno-0-4109"></a><span class="sd">        matching value in the index to calculate a score for this range query.</span>
-<a id="__codelineno-0-4110" name="__codelineno-0-4110"></a><span class="sd">        reciprocal Use a reciprocal function of the difference between the specified</span>
-<a id="__codelineno-0-4111" name="__codelineno-0-4111"></a><span class="sd">        query value and the matching value in the index to calculate a score for</span>
-<a id="__codelineno-0-4112" name="__codelineno-0-4112"></a><span class="sd">        this range query. zero This range query does not contribute to the score.</span>
-<a id="__codelineno-0-4113" name="__codelineno-0-4113"></a><span class="sd">        This is the default. &quot;slope-factor= number &quot; Apply the given number as a</span>
-<a id="__codelineno-0-4114" name="__codelineno-0-4114"></a><span class="sd">        scaling factor to the slope of the scoring function. The default is 1.0.</span>
-<a id="__codelineno-0-4115" name="__codelineno-0-4115"></a><span class="sd">    weight : float | XqyExpression | None, optional</span>
-<a id="__codelineno-0-4116" name="__codelineno-0-4116"></a><span class="sd">        A weight for this query. Higher weights move search results up in the</span>
-<a id="__codelineno-0-4117" name="__codelineno-0-4117"></a><span class="sd">        relevance order. The default is 1.0. The weight should be between 64 and</span>
-<a id="__codelineno-0-4118" name="__codelineno-0-4118"></a><span class="sd">        -16. Weights greater than 64 will have the same effect as a weight of 64.</span>
-<a id="__codelineno-0-4119" name="__codelineno-0-4119"></a><span class="sd">        Weights less than the absolute value of 0.0625 (between -0.0625 and 0.0625)</span>
-<a id="__codelineno-0-4120" name="__codelineno-0-4120"></a><span class="sd">        are rounded to 0, which means that they do not contribute to the score.</span>
-<a id="__codelineno-0-4121" name="__codelineno-0-4121"></a><span class="sd">    &quot;&quot;&quot;</span>
-<a id="__codelineno-0-4122" name="__codelineno-0-4122"></a>    <span class="bp">self</span><span class="o">.</span><span class="n">_snapshot</span><span class="p">(</span>
-<a id="__codelineno-0-4123" name="__codelineno-0-4123"></a>        <span class="n">temporal_collection</span><span class="o">=</span><span class="n">as_expr</span><span class="p">(</span><span class="n">temporal_collection</span><span class="p">),</span>
-<a id="__codelineno-0-4124" name="__codelineno-0-4124"></a>        <span class="n">timestamp</span><span class="o">=</span><span class="n">_optional</span><span class="p">(</span><span class="n">timestamp</span><span class="p">),</span>
-<a id="__codelineno-0-4125" name="__codelineno-0-4125"></a>        <span class="n">options</span><span class="o">=</span><span class="n">_optional</span><span class="p">(</span><span class="n">options</span><span class="p">),</span>
-<a id="__codelineno-0-4126" name="__codelineno-0-4126"></a>        <span class="n">weight</span><span class="o">=</span><span class="n">_optional_double</span><span class="p">(</span><span class="n">weight</span><span class="p">),</span>
-<a id="__codelineno-0-4127" name="__codelineno-0-4127"></a>    <span class="p">)</span>
+                    <div class="highlight"><table class="highlighttable"><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal"><a href="#__codelineno-0-3583">3583</a></span>
+<span class="normal"><a href="#__codelineno-0-3584">3584</a></span>
+<span class="normal"><a href="#__codelineno-0-3585">3585</a></span>
+<span class="normal"><a href="#__codelineno-0-3586">3586</a></span>
+<span class="normal"><a href="#__codelineno-0-3587">3587</a></span>
+<span class="normal"><a href="#__codelineno-0-3588">3588</a></span>
+<span class="normal"><a href="#__codelineno-0-3589">3589</a></span>
+<span class="normal"><a href="#__codelineno-0-3590">3590</a></span>
+<span class="normal"><a href="#__codelineno-0-3591">3591</a></span>
+<span class="normal"><a href="#__codelineno-0-3592">3592</a></span>
+<span class="normal"><a href="#__codelineno-0-3593">3593</a></span>
+<span class="normal"><a href="#__codelineno-0-3594">3594</a></span>
+<span class="normal"><a href="#__codelineno-0-3595">3595</a></span>
+<span class="normal"><a href="#__codelineno-0-3596">3596</a></span>
+<span class="normal"><a href="#__codelineno-0-3597">3597</a></span>
+<span class="normal"><a href="#__codelineno-0-3598">3598</a></span>
+<span class="normal"><a href="#__codelineno-0-3599">3599</a></span>
+<span class="normal"><a href="#__codelineno-0-3600">3600</a></span>
+<span class="normal"><a href="#__codelineno-0-3601">3601</a></span>
+<span class="normal"><a href="#__codelineno-0-3602">3602</a></span>
+<span class="normal"><a href="#__codelineno-0-3603">3603</a></span>
+<span class="normal"><a href="#__codelineno-0-3604">3604</a></span>
+<span class="normal"><a href="#__codelineno-0-3605">3605</a></span>
+<span class="normal"><a href="#__codelineno-0-3606">3606</a></span>
+<span class="normal"><a href="#__codelineno-0-3607">3607</a></span>
+<span class="normal"><a href="#__codelineno-0-3608">3608</a></span>
+<span class="normal"><a href="#__codelineno-0-3609">3609</a></span>
+<span class="normal"><a href="#__codelineno-0-3610">3610</a></span>
+<span class="normal"><a href="#__codelineno-0-3611">3611</a></span>
+<span class="normal"><a href="#__codelineno-0-3612">3612</a></span>
+<span class="normal"><a href="#__codelineno-0-3613">3613</a></span>
+<span class="normal"><a href="#__codelineno-0-3614">3614</a></span>
+<span class="normal"><a href="#__codelineno-0-3615">3615</a></span></pre></div></td><td class="code"><div><pre><span></span><code><a id="__codelineno-0-3583" name="__codelineno-0-3583"></a><span class="k">def</span><span class="w"> </span><span class="fm">__init__</span><span class="p">(</span>
+<a id="__codelineno-0-3584" name="__codelineno-0-3584"></a>    <span class="bp">self</span><span class="p">,</span>
+<a id="__codelineno-0-3585" name="__codelineno-0-3585"></a>    <span class="n">temporal_collection</span><span class="p">:</span> <span class="nb">str</span> <span class="o">|</span> <span class="n">XqyExpression</span><span class="p">,</span>
+<a id="__codelineno-0-3586" name="__codelineno-0-3586"></a>    <span class="o">*</span><span class="p">,</span>
+<a id="__codelineno-0-3587" name="__codelineno-0-3587"></a>    <span class="n">timestamp</span><span class="p">:</span> <span class="n">datetime</span><span class="o">.</span><span class="n">datetime</span> <span class="o">|</span> <span class="n">XqyExpression</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
+<a id="__codelineno-0-3588" name="__codelineno-0-3588"></a>    <span class="n">options</span><span class="p">:</span> <span class="n">StringInput</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
+<a id="__codelineno-0-3589" name="__codelineno-0-3589"></a>    <span class="n">weight</span><span class="p">:</span> <span class="nb">float</span> <span class="o">|</span> <span class="n">XqyExpression</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
+<a id="__codelineno-0-3590" name="__codelineno-0-3590"></a><span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
+<a id="__codelineno-0-3591" name="__codelineno-0-3591"></a><span class="w">    </span><span class="sd">&quot;&quot;&quot;Snapshot native constructor arguments.</span>
+<a id="__codelineno-0-3592" name="__codelineno-0-3592"></a>
+<a id="__codelineno-0-3593" name="__codelineno-0-3593"></a><span class="sd">    Parameters</span>
+<a id="__codelineno-0-3594" name="__codelineno-0-3594"></a><span class="sd">    ----------</span>
+<a id="__codelineno-0-3595" name="__codelineno-0-3595"></a><span class="sd">    temporal_collection : str | XqyExpression</span>
+<a id="__codelineno-0-3596" name="__codelineno-0-3596"></a><span class="sd">        The name of the temporal collection.</span>
+<a id="__codelineno-0-3597" name="__codelineno-0-3597"></a><span class="sd">    timestamp : datetime.datetime | XqyExpression | None, optional</span>
+<a id="__codelineno-0-3598" name="__codelineno-0-3598"></a><span class="sd">        Upper bound on the system start time of matched documents; defaults to the</span>
+<a id="__codelineno-0-3599" name="__codelineno-0-3599"></a><span class="sd">        collection&#39;s LSQT, and later timestamps are rejected.</span>
+<a id="__codelineno-0-3600" name="__codelineno-0-3600"></a><span class="sd">    options : StringInput, optional</span>
+<a id="__codelineno-0-3601" name="__codelineno-0-3601"></a><span class="sd">        Native option strings; none by default. Options by purpose - evaluation:</span>
+<a id="__codelineno-0-3602" name="__codelineno-0-3602"></a><span class="sd">        &quot;cached&quot;, &quot;uncached&quot;, &quot;cached-incremental&quot;; scoring:</span>
+<a id="__codelineno-0-3603" name="__codelineno-0-3603"></a><span class="sd">        &quot;score-function=function&quot;, &quot;slope-factor=number&quot;. The native reference</span>
+<a id="__codelineno-0-3604" name="__codelineno-0-3604"></a><span class="sd">        describes each option.</span>
+<a id="__codelineno-0-3605" name="__codelineno-0-3605"></a><span class="sd">    weight : float | XqyExpression | None, optional</span>
+<a id="__codelineno-0-3606" name="__codelineno-0-3606"></a><span class="sd">        Relevance weight of this query; the server uses 1.0 when omitted. Keep it</span>
+<a id="__codelineno-0-3607" name="__codelineno-0-3607"></a><span class="sd">        between -16 and 64: weights above 64 act as 64, and weights closer to zero</span>
+<a id="__codelineno-0-3608" name="__codelineno-0-3608"></a><span class="sd">        than 0.0625 do not contribute to the score.</span>
+<a id="__codelineno-0-3609" name="__codelineno-0-3609"></a><span class="sd">    &quot;&quot;&quot;</span>
+<a id="__codelineno-0-3610" name="__codelineno-0-3610"></a>    <span class="bp">self</span><span class="o">.</span><span class="n">_snapshot</span><span class="p">(</span>
+<a id="__codelineno-0-3611" name="__codelineno-0-3611"></a>        <span class="n">temporal_collection</span><span class="o">=</span><span class="n">as_expr</span><span class="p">(</span><span class="n">temporal_collection</span><span class="p">),</span>
+<a id="__codelineno-0-3612" name="__codelineno-0-3612"></a>        <span class="n">timestamp</span><span class="o">=</span><span class="n">_optional</span><span class="p">(</span><span class="n">timestamp</span><span class="p">),</span>
+<a id="__codelineno-0-3613" name="__codelineno-0-3613"></a>        <span class="n">options</span><span class="o">=</span><span class="n">_optional</span><span class="p">(</span><span class="n">options</span><span class="p">),</span>
+<a id="__codelineno-0-3614" name="__codelineno-0-3614"></a>        <span class="n">weight</span><span class="o">=</span><span class="n">_optional_double</span><span class="p">(</span><span class="n">weight</span><span class="p">),</span>
+<a id="__codelineno-0-3615" name="__codelineno-0-3615"></a>    <span class="p">)</span>
 </code></pre></div></td></tr></table></div>
                   </details>
 

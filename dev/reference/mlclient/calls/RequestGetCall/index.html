@@ -16336,8 +16336,7 @@
         <p>A GET request to get request details.</p>
 <p>An ApiCall implementation representing a single GET request
 to the /manage/v2/requests/{id|uri} endpoint.</p>
-<p>This resource address returns information on the specified request.
-The request can be identified either by id or URI.
+<p>Reads one running request, given by its numeric id.
 Documentation of the REST Resource API:
 https://docs.marklogic.com/REST/GET/manage/v2/requests/[id-or-uri]</p>
 
@@ -16382,8 +16381,8 @@ or URI, but MarkLogic 10.0-11, 11.3.7 and 12.1.0 return
             </td>
             <td>
               <div class="doc-md-description">
-                <p>The format of the returned data. Can be either html, json, or xml (default).
-This value overrides the Accept header if both are present.</p>
+                <p>Response format, <code>html</code>, <code>json</code> or <code>xml</code> (default, also for None); it
+also sets the Accept header.</p>
               </div>
             </td>
             <td>
@@ -16399,8 +16398,7 @@ This value overrides the Accept header if both are present.</p>
             </td>
             <td>
               <div class="doc-md-description">
-                <p>Limits the information to the request in the specified group.
-The group can be identified either by id or name.</p>
+                <p>Group (id or name) the request runs in.</p>
               </div>
             </td>
             <td>
@@ -16416,8 +16414,7 @@ The group can be identified either by id or name.</p>
             </td>
             <td>
               <div class="doc-md-description">
-                <p>Limits the information to the request in the specified host.
-The host can be identified either by id or name.</p>
+                <p>Host (id or name) the request runs on.</p>
               </div>
             </td>
             <td>
@@ -16433,8 +16430,7 @@ The host can be identified either by id or name.</p>
             </td>
             <td>
               <div class="doc-md-description">
-                <p>Limits the information to the request in the specified server.
-The server can be identified either by id or name;
+                <p>App Server (id or name) the request runs on;
 a name requires group_id.</p>
               </div>
             </td>
@@ -16477,7 +16473,11 @@ a name requires group_id.</p>
 
                   <details class="mkdocstrings-source">
                     <summary>Source code in <code>mlclient/calls/requests.py</code></summary>
-                    <div class="highlight"><table class="highlighttable"><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal"><a href="#__codelineno-0-195">195</a></span>
+                    <div class="highlight"><table class="highlighttable"><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal"><a href="#__codelineno-0-191">191</a></span>
+<span class="normal"><a href="#__codelineno-0-192">192</a></span>
+<span class="normal"><a href="#__codelineno-0-193">193</a></span>
+<span class="normal"><a href="#__codelineno-0-194">194</a></span>
+<span class="normal"><a href="#__codelineno-0-195">195</a></span>
 <span class="normal"><a href="#__codelineno-0-196">196</a></span>
 <span class="normal"><a href="#__codelineno-0-197">197</a></span>
 <span class="normal"><a href="#__codelineno-0-198">198</a></span>
@@ -16521,65 +16521,55 @@ a name requires group_id.</p>
 <span class="normal"><a href="#__codelineno-0-236">236</a></span>
 <span class="normal"><a href="#__codelineno-0-237">237</a></span>
 <span class="normal"><a href="#__codelineno-0-238">238</a></span>
-<span class="normal"><a href="#__codelineno-0-239">239</a></span>
-<span class="normal"><a href="#__codelineno-0-240">240</a></span>
-<span class="normal"><a href="#__codelineno-0-241">241</a></span>
-<span class="normal"><a href="#__codelineno-0-242">242</a></span>
-<span class="normal"><a href="#__codelineno-0-243">243</a></span>
-<span class="normal"><a href="#__codelineno-0-244">244</a></span>
-<span class="normal"><a href="#__codelineno-0-245">245</a></span>
-<span class="normal"><a href="#__codelineno-0-246">246</a></span></pre></div></td><td class="code"><div><pre><span></span><code><a id="__codelineno-0-195" name="__codelineno-0-195"></a><span class="k">def</span><span class="w"> </span><span class="fm">__init__</span><span class="p">(</span>
-<a id="__codelineno-0-196" name="__codelineno-0-196"></a>    <span class="bp">self</span><span class="p">,</span>
-<a id="__codelineno-0-197" name="__codelineno-0-197"></a>    <span class="n">request</span><span class="p">:</span> <span class="nb">str</span><span class="p">,</span>
-<a id="__codelineno-0-198" name="__codelineno-0-198"></a>    <span class="n">data_format</span><span class="p">:</span> <span class="nb">str</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="s2">&quot;xml&quot;</span><span class="p">,</span>
-<a id="__codelineno-0-199" name="__codelineno-0-199"></a>    <span class="n">group_id</span><span class="p">:</span> <span class="nb">str</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
-<a id="__codelineno-0-200" name="__codelineno-0-200"></a>    <span class="n">host_id</span><span class="p">:</span> <span class="nb">str</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
-<a id="__codelineno-0-201" name="__codelineno-0-201"></a>    <span class="n">server_id</span><span class="p">:</span> <span class="nb">str</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
-<a id="__codelineno-0-202" name="__codelineno-0-202"></a><span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
-<a id="__codelineno-0-203" name="__codelineno-0-203"></a><span class="w">    </span><span class="sd">&quot;&quot;&quot;Initialize RequestGetCall instance.</span>
-<a id="__codelineno-0-204" name="__codelineno-0-204"></a>
-<a id="__codelineno-0-205" name="__codelineno-0-205"></a><span class="sd">    Parameters</span>
-<a id="__codelineno-0-206" name="__codelineno-0-206"></a><span class="sd">    ----------</span>
-<a id="__codelineno-0-207" name="__codelineno-0-207"></a><span class="sd">    request : str</span>
-<a id="__codelineno-0-208" name="__codelineno-0-208"></a><span class="sd">        Use a numeric request id. The endpoint reference documents an id</span>
-<a id="__codelineno-0-209" name="__codelineno-0-209"></a><span class="sd">        or URI, but MarkLogic 10.0-11, 11.3.7 and 12.1.0 return</span>
-<a id="__codelineno-0-210" name="__codelineno-0-210"></a><span class="sd">        500 XDMP-CAST for a listed request&#39;s URI or a non-numeric identifier.</span>
-<a id="__codelineno-0-211" name="__codelineno-0-211"></a><span class="sd">    data_format : str</span>
-<a id="__codelineno-0-212" name="__codelineno-0-212"></a><span class="sd">        The format of the returned data. Can be either html, json, or xml (default).</span>
-<a id="__codelineno-0-213" name="__codelineno-0-213"></a><span class="sd">        This value overrides the Accept header if both are present.</span>
-<a id="__codelineno-0-214" name="__codelineno-0-214"></a><span class="sd">    group_id : str</span>
-<a id="__codelineno-0-215" name="__codelineno-0-215"></a><span class="sd">        Limits the information to the request in the specified group.</span>
-<a id="__codelineno-0-216" name="__codelineno-0-216"></a><span class="sd">        The group can be identified either by id or name.</span>
-<a id="__codelineno-0-217" name="__codelineno-0-217"></a><span class="sd">    host_id : str</span>
-<a id="__codelineno-0-218" name="__codelineno-0-218"></a><span class="sd">        Limits the information to the request in the specified host.</span>
-<a id="__codelineno-0-219" name="__codelineno-0-219"></a><span class="sd">        The host can be identified either by id or name.</span>
-<a id="__codelineno-0-220" name="__codelineno-0-220"></a><span class="sd">    server_id : str</span>
-<a id="__codelineno-0-221" name="__codelineno-0-221"></a><span class="sd">        Limits the information to the request in the specified server.</span>
-<a id="__codelineno-0-222" name="__codelineno-0-222"></a><span class="sd">        The server can be identified either by id or name;</span>
-<a id="__codelineno-0-223" name="__codelineno-0-223"></a><span class="sd">        a name requires group_id.</span>
-<a id="__codelineno-0-224" name="__codelineno-0-224"></a>
-<a id="__codelineno-0-225" name="__codelineno-0-225"></a><span class="sd">    Raises</span>
-<a id="__codelineno-0-226" name="__codelineno-0-226"></a><span class="sd">    ------</span>
-<a id="__codelineno-0-227" name="__codelineno-0-227"></a><span class="sd">    WrongParametersError</span>
-<a id="__codelineno-0-228" name="__codelineno-0-228"></a><span class="sd">        If the format is unsupported.</span>
-<a id="__codelineno-0-229" name="__codelineno-0-229"></a><span class="sd">    &quot;&quot;&quot;</span>
-<a id="__codelineno-0-230" name="__codelineno-0-230"></a>    <span class="n">data_format</span> <span class="o">=</span> <span class="n">data_format</span> <span class="k">if</span> <span class="n">data_format</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span> <span class="k">else</span> <span class="s2">&quot;xml&quot;</span>
-<a id="__codelineno-0-231" name="__codelineno-0-231"></a>    <span class="n">call_utils</span><span class="o">.</span><span class="n">validate_supported</span><span class="p">(</span>
-<a id="__codelineno-0-232" name="__codelineno-0-232"></a>        <span class="p">[</span><span class="n">data_format</span><span class="p">],</span>
-<a id="__codelineno-0-233" name="__codelineno-0-233"></a>        <span class="bp">self</span><span class="o">.</span><span class="n">_SUPPORTED_FORMATS</span><span class="p">,</span>
-<a id="__codelineno-0-234" name="__codelineno-0-234"></a>        <span class="s2">&quot;formats&quot;</span><span class="p">,</span>
-<a id="__codelineno-0-235" name="__codelineno-0-235"></a>        <span class="n">required</span><span class="o">=</span><span class="kc">True</span><span class="p">,</span>
-<a id="__codelineno-0-236" name="__codelineno-0-236"></a>    <span class="p">)</span>
-<a id="__codelineno-0-237" name="__codelineno-0-237"></a>
-<a id="__codelineno-0-238" name="__codelineno-0-238"></a>    <span class="nb">super</span><span class="p">()</span><span class="o">.</span><span class="fm">__init__</span><span class="p">(</span>
-<a id="__codelineno-0-239" name="__codelineno-0-239"></a>        <span class="n">method</span><span class="o">=</span><span class="n">constants</span><span class="o">.</span><span class="n">METHOD_GET</span><span class="p">,</span>
-<a id="__codelineno-0-240" name="__codelineno-0-240"></a>        <span class="n">accept</span><span class="o">=</span><span class="n">utils</span><span class="o">.</span><span class="n">get_accept_header_for_format</span><span class="p">(</span><span class="n">data_format</span><span class="p">),</span>
-<a id="__codelineno-0-241" name="__codelineno-0-241"></a>    <span class="p">)</span>
-<a id="__codelineno-0-242" name="__codelineno-0-242"></a>    <span class="bp">self</span><span class="o">.</span><span class="n">_request</span> <span class="o">=</span> <span class="n">request</span>
-<a id="__codelineno-0-243" name="__codelineno-0-243"></a>    <span class="bp">self</span><span class="o">.</span><span class="n">add_param</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">_FORMAT_PARAM</span><span class="p">,</span> <span class="n">data_format</span><span class="p">)</span>
-<a id="__codelineno-0-244" name="__codelineno-0-244"></a>    <span class="bp">self</span><span class="o">.</span><span class="n">add_param</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">_GROUP_ID_PARAM</span><span class="p">,</span> <span class="n">group_id</span><span class="p">)</span>
-<a id="__codelineno-0-245" name="__codelineno-0-245"></a>    <span class="bp">self</span><span class="o">.</span><span class="n">add_param</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">_HOST_ID_PARAM</span><span class="p">,</span> <span class="n">host_id</span><span class="p">)</span>
-<a id="__codelineno-0-246" name="__codelineno-0-246"></a>    <span class="bp">self</span><span class="o">.</span><span class="n">add_param</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">_SERVER_ID_PARAM</span><span class="p">,</span> <span class="n">server_id</span><span class="p">)</span>
+<span class="normal"><a href="#__codelineno-0-239">239</a></span></pre></div></td><td class="code"><div><pre><span></span><code><a id="__codelineno-0-191" name="__codelineno-0-191"></a><span class="k">def</span><span class="w"> </span><span class="fm">__init__</span><span class="p">(</span>
+<a id="__codelineno-0-192" name="__codelineno-0-192"></a>    <span class="bp">self</span><span class="p">,</span>
+<a id="__codelineno-0-193" name="__codelineno-0-193"></a>    <span class="n">request</span><span class="p">:</span> <span class="nb">str</span><span class="p">,</span>
+<a id="__codelineno-0-194" name="__codelineno-0-194"></a>    <span class="n">data_format</span><span class="p">:</span> <span class="nb">str</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="s2">&quot;xml&quot;</span><span class="p">,</span>
+<a id="__codelineno-0-195" name="__codelineno-0-195"></a>    <span class="n">group_id</span><span class="p">:</span> <span class="nb">str</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
+<a id="__codelineno-0-196" name="__codelineno-0-196"></a>    <span class="n">host_id</span><span class="p">:</span> <span class="nb">str</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
+<a id="__codelineno-0-197" name="__codelineno-0-197"></a>    <span class="n">server_id</span><span class="p">:</span> <span class="nb">str</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
+<a id="__codelineno-0-198" name="__codelineno-0-198"></a><span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
+<a id="__codelineno-0-199" name="__codelineno-0-199"></a><span class="w">    </span><span class="sd">&quot;&quot;&quot;Initialize RequestGetCall instance.</span>
+<a id="__codelineno-0-200" name="__codelineno-0-200"></a>
+<a id="__codelineno-0-201" name="__codelineno-0-201"></a><span class="sd">    Parameters</span>
+<a id="__codelineno-0-202" name="__codelineno-0-202"></a><span class="sd">    ----------</span>
+<a id="__codelineno-0-203" name="__codelineno-0-203"></a><span class="sd">    request : str</span>
+<a id="__codelineno-0-204" name="__codelineno-0-204"></a><span class="sd">        Use a numeric request id. The endpoint reference documents an id</span>
+<a id="__codelineno-0-205" name="__codelineno-0-205"></a><span class="sd">        or URI, but MarkLogic 10.0-11, 11.3.7 and 12.1.0 return</span>
+<a id="__codelineno-0-206" name="__codelineno-0-206"></a><span class="sd">        500 XDMP-CAST for a listed request&#39;s URI or a non-numeric identifier.</span>
+<a id="__codelineno-0-207" name="__codelineno-0-207"></a><span class="sd">    data_format : str</span>
+<a id="__codelineno-0-208" name="__codelineno-0-208"></a><span class="sd">        Response format, ``html``, ``json`` or ``xml`` (default, also for None); it</span>
+<a id="__codelineno-0-209" name="__codelineno-0-209"></a><span class="sd">        also sets the Accept header.</span>
+<a id="__codelineno-0-210" name="__codelineno-0-210"></a><span class="sd">    group_id : str</span>
+<a id="__codelineno-0-211" name="__codelineno-0-211"></a><span class="sd">        Group (id or name) the request runs in.</span>
+<a id="__codelineno-0-212" name="__codelineno-0-212"></a><span class="sd">    host_id : str</span>
+<a id="__codelineno-0-213" name="__codelineno-0-213"></a><span class="sd">        Host (id or name) the request runs on.</span>
+<a id="__codelineno-0-214" name="__codelineno-0-214"></a><span class="sd">    server_id : str</span>
+<a id="__codelineno-0-215" name="__codelineno-0-215"></a><span class="sd">        App Server (id or name) the request runs on;</span>
+<a id="__codelineno-0-216" name="__codelineno-0-216"></a><span class="sd">        a name requires group_id.</span>
+<a id="__codelineno-0-217" name="__codelineno-0-217"></a>
+<a id="__codelineno-0-218" name="__codelineno-0-218"></a><span class="sd">    Raises</span>
+<a id="__codelineno-0-219" name="__codelineno-0-219"></a><span class="sd">    ------</span>
+<a id="__codelineno-0-220" name="__codelineno-0-220"></a><span class="sd">    WrongParametersError</span>
+<a id="__codelineno-0-221" name="__codelineno-0-221"></a><span class="sd">        If the format is unsupported.</span>
+<a id="__codelineno-0-222" name="__codelineno-0-222"></a><span class="sd">    &quot;&quot;&quot;</span>
+<a id="__codelineno-0-223" name="__codelineno-0-223"></a>    <span class="n">data_format</span> <span class="o">=</span> <span class="n">data_format</span> <span class="k">if</span> <span class="n">data_format</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span> <span class="k">else</span> <span class="s2">&quot;xml&quot;</span>
+<a id="__codelineno-0-224" name="__codelineno-0-224"></a>    <span class="n">call_utils</span><span class="o">.</span><span class="n">validate_supported</span><span class="p">(</span>
+<a id="__codelineno-0-225" name="__codelineno-0-225"></a>        <span class="p">[</span><span class="n">data_format</span><span class="p">],</span>
+<a id="__codelineno-0-226" name="__codelineno-0-226"></a>        <span class="bp">self</span><span class="o">.</span><span class="n">_SUPPORTED_FORMATS</span><span class="p">,</span>
+<a id="__codelineno-0-227" name="__codelineno-0-227"></a>        <span class="s2">&quot;formats&quot;</span><span class="p">,</span>
+<a id="__codelineno-0-228" name="__codelineno-0-228"></a>        <span class="n">required</span><span class="o">=</span><span class="kc">True</span><span class="p">,</span>
+<a id="__codelineno-0-229" name="__codelineno-0-229"></a>    <span class="p">)</span>
+<a id="__codelineno-0-230" name="__codelineno-0-230"></a>
+<a id="__codelineno-0-231" name="__codelineno-0-231"></a>    <span class="nb">super</span><span class="p">()</span><span class="o">.</span><span class="fm">__init__</span><span class="p">(</span>
+<a id="__codelineno-0-232" name="__codelineno-0-232"></a>        <span class="n">method</span><span class="o">=</span><span class="n">constants</span><span class="o">.</span><span class="n">METHOD_GET</span><span class="p">,</span>
+<a id="__codelineno-0-233" name="__codelineno-0-233"></a>        <span class="n">accept</span><span class="o">=</span><span class="n">utils</span><span class="o">.</span><span class="n">get_accept_header_for_format</span><span class="p">(</span><span class="n">data_format</span><span class="p">),</span>
+<a id="__codelineno-0-234" name="__codelineno-0-234"></a>    <span class="p">)</span>
+<a id="__codelineno-0-235" name="__codelineno-0-235"></a>    <span class="bp">self</span><span class="o">.</span><span class="n">_request</span> <span class="o">=</span> <span class="n">request</span>
+<a id="__codelineno-0-236" name="__codelineno-0-236"></a>    <span class="bp">self</span><span class="o">.</span><span class="n">add_param</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">_FORMAT_PARAM</span><span class="p">,</span> <span class="n">data_format</span><span class="p">)</span>
+<a id="__codelineno-0-237" name="__codelineno-0-237"></a>    <span class="bp">self</span><span class="o">.</span><span class="n">add_param</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">_GROUP_ID_PARAM</span><span class="p">,</span> <span class="n">group_id</span><span class="p">)</span>
+<a id="__codelineno-0-238" name="__codelineno-0-238"></a>    <span class="bp">self</span><span class="o">.</span><span class="n">add_param</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">_HOST_ID_PARAM</span><span class="p">,</span> <span class="n">host_id</span><span class="p">)</span>
+<a id="__codelineno-0-239" name="__codelineno-0-239"></a>    <span class="bp">self</span><span class="o">.</span><span class="n">add_param</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">_SERVER_ID_PARAM</span><span class="p">,</span> <span class="n">server_id</span><span class="p">)</span>
 </code></pre></div></td></tr></table></div>
                   </details>
 

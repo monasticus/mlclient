@@ -16382,8 +16382,8 @@ an explicit content_type; use the service for JSON serialization.</p>
             </td>
             <td>
               <div class="doc-md-description">
-                <p>The type of the request body. The accepted values are service
-dependent. No type is inferred. <code>multipart/mixed</code> with a boundary
+                <p>Media type of the request body; which types work depends on the extension.
+No type is inferred. <code>multipart/mixed</code> with a boundary
 sends several documents.</p>
               </div>
             </td>
@@ -16400,9 +16400,7 @@ sends several documents.</p>
             </td>
             <td>
               <div class="doc-md-description">
-                <p>Perform this operation on the named content database
-instead of the default content database associated with the REST API
-instance. The database can be identified by name or by database id.</p>
+                <p>Content database name or ID to use instead of the REST server's default.</p>
               </div>
             </td>
             <td>
@@ -16418,8 +16416,7 @@ instance. The database can be identified by name or by database id.</p>
             </td>
             <td>
               <div class="doc-md-description">
-                <p>The transaction identifier of the multi-statement transaction
-in which to service this request.</p>
+                <p>Identifier of an open multi-statement transaction to run the request in.</p>
               </div>
             </td>
             <td>
@@ -16477,7 +16474,14 @@ in which to service this request.</p>
 
                   <details class="mkdocstrings-source">
                     <summary>Source code in <code>mlclient/calls/resources.py</code></summary>
-                    <div class="highlight"><table class="highlighttable"><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal"><a href="#__codelineno-0-290">290</a></span>
+                    <div class="highlight"><table class="highlighttable"><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal"><a href="#__codelineno-0-283">283</a></span>
+<span class="normal"><a href="#__codelineno-0-284">284</a></span>
+<span class="normal"><a href="#__codelineno-0-285">285</a></span>
+<span class="normal"><a href="#__codelineno-0-286">286</a></span>
+<span class="normal"><a href="#__codelineno-0-287">287</a></span>
+<span class="normal"><a href="#__codelineno-0-288">288</a></span>
+<span class="normal"><a href="#__codelineno-0-289">289</a></span>
+<span class="normal"><a href="#__codelineno-0-290">290</a></span>
 <span class="normal"><a href="#__codelineno-0-291">291</a></span>
 <span class="normal"><a href="#__codelineno-0-292">292</a></span>
 <span class="normal"><a href="#__codelineno-0-293">293</a></span>
@@ -16519,69 +16523,56 @@ in which to service this request.</p>
 <span class="normal"><a href="#__codelineno-0-329">329</a></span>
 <span class="normal"><a href="#__codelineno-0-330">330</a></span>
 <span class="normal"><a href="#__codelineno-0-331">331</a></span>
-<span class="normal"><a href="#__codelineno-0-332">332</a></span>
-<span class="normal"><a href="#__codelineno-0-333">333</a></span>
-<span class="normal"><a href="#__codelineno-0-334">334</a></span>
-<span class="normal"><a href="#__codelineno-0-335">335</a></span>
-<span class="normal"><a href="#__codelineno-0-336">336</a></span>
-<span class="normal"><a href="#__codelineno-0-337">337</a></span>
-<span class="normal"><a href="#__codelineno-0-338">338</a></span>
-<span class="normal"><a href="#__codelineno-0-339">339</a></span>
-<span class="normal"><a href="#__codelineno-0-340">340</a></span>
-<span class="normal"><a href="#__codelineno-0-341">341</a></span>
-<span class="normal"><a href="#__codelineno-0-342">342</a></span></pre></div></td><td class="code"><div><pre><span></span><code><a id="__codelineno-0-290" name="__codelineno-0-290"></a><span class="k">def</span><span class="w"> </span><span class="fm">__init__</span><span class="p">(</span>
-<a id="__codelineno-0-291" name="__codelineno-0-291"></a>    <span class="bp">self</span><span class="p">,</span>
-<a id="__codelineno-0-292" name="__codelineno-0-292"></a>    <span class="n">name</span><span class="p">:</span> <span class="nb">str</span><span class="p">,</span>
-<a id="__codelineno-0-293" name="__codelineno-0-293"></a>    <span class="n">params</span><span class="p">:</span> <span class="nb">dict</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
-<a id="__codelineno-0-294" name="__codelineno-0-294"></a>    <span class="n">body</span><span class="p">:</span> <span class="nb">str</span> <span class="o">|</span> <span class="nb">bytes</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
-<a id="__codelineno-0-295" name="__codelineno-0-295"></a>    <span class="n">content_type</span><span class="p">:</span> <span class="nb">str</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
-<a id="__codelineno-0-296" name="__codelineno-0-296"></a>    <span class="n">database</span><span class="p">:</span> <span class="nb">str</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
-<a id="__codelineno-0-297" name="__codelineno-0-297"></a>    <span class="n">txid</span><span class="p">:</span> <span class="nb">str</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
-<a id="__codelineno-0-298" name="__codelineno-0-298"></a>    <span class="n">accept</span><span class="p">:</span> <span class="nb">str</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
-<a id="__codelineno-0-299" name="__codelineno-0-299"></a><span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
-<a id="__codelineno-0-300" name="__codelineno-0-300"></a><span class="w">    </span><span class="sd">&quot;&quot;&quot;Initialize ResourcePutCall instance.</span>
-<a id="__codelineno-0-301" name="__codelineno-0-301"></a>
-<a id="__codelineno-0-302" name="__codelineno-0-302"></a><span class="sd">    Parameters</span>
-<a id="__codelineno-0-303" name="__codelineno-0-303"></a><span class="sd">    ----------</span>
-<a id="__codelineno-0-304" name="__codelineno-0-304"></a><span class="sd">    name : str</span>
-<a id="__codelineno-0-305" name="__codelineno-0-305"></a><span class="sd">        The name of a resource service extension installed in the REST API</span>
-<a id="__codelineno-0-306" name="__codelineno-0-306"></a><span class="sd">        instance.</span>
-<a id="__codelineno-0-307" name="__codelineno-0-307"></a><span class="sd">    params : dict | None</span>
-<a id="__codelineno-0-308" name="__codelineno-0-308"></a><span class="sd">        URL parameters exactly as supplied, with the ``rs:`` prefix already</span>
-<a id="__codelineno-0-309" name="__codelineno-0-309"></a><span class="sd">        present for extension arguments. No prefixing or value conversion</span>
-<a id="__codelineno-0-310" name="__codelineno-0-310"></a><span class="sd">        is performed by this layer.</span>
-<a id="__codelineno-0-311" name="__codelineno-0-311"></a><span class="sd">    body : str | bytes | None</span>
-<a id="__codelineno-0-312" name="__codelineno-0-312"></a><span class="sd">        Pre-encoded request body, sent unchanged. A non-None body requires</span>
-<a id="__codelineno-0-313" name="__codelineno-0-313"></a><span class="sd">        an explicit content_type; use the service for JSON serialization.</span>
-<a id="__codelineno-0-314" name="__codelineno-0-314"></a><span class="sd">    content_type : str | None</span>
-<a id="__codelineno-0-315" name="__codelineno-0-315"></a><span class="sd">        The type of the request body. The accepted values are service</span>
-<a id="__codelineno-0-316" name="__codelineno-0-316"></a><span class="sd">        dependent. No type is inferred. ``multipart/mixed`` with a boundary</span>
-<a id="__codelineno-0-317" name="__codelineno-0-317"></a><span class="sd">        sends several documents.</span>
-<a id="__codelineno-0-318" name="__codelineno-0-318"></a><span class="sd">    database : str | None</span>
-<a id="__codelineno-0-319" name="__codelineno-0-319"></a><span class="sd">        Perform this operation on the named content database</span>
-<a id="__codelineno-0-320" name="__codelineno-0-320"></a><span class="sd">        instead of the default content database associated with the REST API</span>
-<a id="__codelineno-0-321" name="__codelineno-0-321"></a><span class="sd">        instance. The database can be identified by name or by database id.</span>
-<a id="__codelineno-0-322" name="__codelineno-0-322"></a><span class="sd">    txid : str | None</span>
-<a id="__codelineno-0-323" name="__codelineno-0-323"></a><span class="sd">        The transaction identifier of the multi-statement transaction</span>
-<a id="__codelineno-0-324" name="__codelineno-0-324"></a><span class="sd">        in which to service this request.</span>
-<a id="__codelineno-0-325" name="__codelineno-0-325"></a><span class="sd">    accept : str | None</span>
-<a id="__codelineno-0-326" name="__codelineno-0-326"></a><span class="sd">        The literal Accept header, sent unchanged. None sends no header.</span>
-<a id="__codelineno-0-327" name="__codelineno-0-327"></a>
-<a id="__codelineno-0-328" name="__codelineno-0-328"></a><span class="sd">    Raises</span>
-<a id="__codelineno-0-329" name="__codelineno-0-329"></a><span class="sd">    ------</span>
-<a id="__codelineno-0-330" name="__codelineno-0-330"></a><span class="sd">    WrongParametersError</span>
-<a id="__codelineno-0-331" name="__codelineno-0-331"></a><span class="sd">        If the name is blank or the body is unsupported or lacks a type.</span>
-<a id="__codelineno-0-332" name="__codelineno-0-332"></a><span class="sd">    &quot;&quot;&quot;</span>
-<a id="__codelineno-0-333" name="__codelineno-0-333"></a>    <span class="nb">super</span><span class="p">()</span><span class="o">.</span><span class="fm">__init__</span><span class="p">(</span>
-<a id="__codelineno-0-334" name="__codelineno-0-334"></a>        <span class="n">name</span><span class="p">,</span>
-<a id="__codelineno-0-335" name="__codelineno-0-335"></a>        <span class="n">constants</span><span class="o">.</span><span class="n">METHOD_PUT</span><span class="p">,</span>
-<a id="__codelineno-0-336" name="__codelineno-0-336"></a>        <span class="n">params</span><span class="p">,</span>
-<a id="__codelineno-0-337" name="__codelineno-0-337"></a>        <span class="n">database</span><span class="p">,</span>
-<a id="__codelineno-0-338" name="__codelineno-0-338"></a>        <span class="n">txid</span><span class="p">,</span>
-<a id="__codelineno-0-339" name="__codelineno-0-339"></a>        <span class="n">accept</span><span class="p">,</span>
-<a id="__codelineno-0-340" name="__codelineno-0-340"></a>        <span class="n">body</span><span class="p">,</span>
-<a id="__codelineno-0-341" name="__codelineno-0-341"></a>        <span class="n">content_type</span><span class="p">,</span>
-<a id="__codelineno-0-342" name="__codelineno-0-342"></a>    <span class="p">)</span>
+<span class="normal"><a href="#__codelineno-0-332">332</a></span></pre></div></td><td class="code"><div><pre><span></span><code><a id="__codelineno-0-283" name="__codelineno-0-283"></a><span class="k">def</span><span class="w"> </span><span class="fm">__init__</span><span class="p">(</span>
+<a id="__codelineno-0-284" name="__codelineno-0-284"></a>    <span class="bp">self</span><span class="p">,</span>
+<a id="__codelineno-0-285" name="__codelineno-0-285"></a>    <span class="n">name</span><span class="p">:</span> <span class="nb">str</span><span class="p">,</span>
+<a id="__codelineno-0-286" name="__codelineno-0-286"></a>    <span class="n">params</span><span class="p">:</span> <span class="nb">dict</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
+<a id="__codelineno-0-287" name="__codelineno-0-287"></a>    <span class="n">body</span><span class="p">:</span> <span class="nb">str</span> <span class="o">|</span> <span class="nb">bytes</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
+<a id="__codelineno-0-288" name="__codelineno-0-288"></a>    <span class="n">content_type</span><span class="p">:</span> <span class="nb">str</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
+<a id="__codelineno-0-289" name="__codelineno-0-289"></a>    <span class="n">database</span><span class="p">:</span> <span class="nb">str</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
+<a id="__codelineno-0-290" name="__codelineno-0-290"></a>    <span class="n">txid</span><span class="p">:</span> <span class="nb">str</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
+<a id="__codelineno-0-291" name="__codelineno-0-291"></a>    <span class="n">accept</span><span class="p">:</span> <span class="nb">str</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
+<a id="__codelineno-0-292" name="__codelineno-0-292"></a><span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
+<a id="__codelineno-0-293" name="__codelineno-0-293"></a><span class="w">    </span><span class="sd">&quot;&quot;&quot;Initialize ResourcePutCall instance.</span>
+<a id="__codelineno-0-294" name="__codelineno-0-294"></a>
+<a id="__codelineno-0-295" name="__codelineno-0-295"></a><span class="sd">    Parameters</span>
+<a id="__codelineno-0-296" name="__codelineno-0-296"></a><span class="sd">    ----------</span>
+<a id="__codelineno-0-297" name="__codelineno-0-297"></a><span class="sd">    name : str</span>
+<a id="__codelineno-0-298" name="__codelineno-0-298"></a><span class="sd">        The name of a resource service extension installed in the REST API</span>
+<a id="__codelineno-0-299" name="__codelineno-0-299"></a><span class="sd">        instance.</span>
+<a id="__codelineno-0-300" name="__codelineno-0-300"></a><span class="sd">    params : dict | None</span>
+<a id="__codelineno-0-301" name="__codelineno-0-301"></a><span class="sd">        URL parameters exactly as supplied, with the ``rs:`` prefix already</span>
+<a id="__codelineno-0-302" name="__codelineno-0-302"></a><span class="sd">        present for extension arguments. No prefixing or value conversion</span>
+<a id="__codelineno-0-303" name="__codelineno-0-303"></a><span class="sd">        is performed by this layer.</span>
+<a id="__codelineno-0-304" name="__codelineno-0-304"></a><span class="sd">    body : str | bytes | None</span>
+<a id="__codelineno-0-305" name="__codelineno-0-305"></a><span class="sd">        Pre-encoded request body, sent unchanged. A non-None body requires</span>
+<a id="__codelineno-0-306" name="__codelineno-0-306"></a><span class="sd">        an explicit content_type; use the service for JSON serialization.</span>
+<a id="__codelineno-0-307" name="__codelineno-0-307"></a><span class="sd">    content_type : str | None</span>
+<a id="__codelineno-0-308" name="__codelineno-0-308"></a><span class="sd">        Media type of the request body; which types work depends on the extension.</span>
+<a id="__codelineno-0-309" name="__codelineno-0-309"></a><span class="sd">        No type is inferred. ``multipart/mixed`` with a boundary</span>
+<a id="__codelineno-0-310" name="__codelineno-0-310"></a><span class="sd">        sends several documents.</span>
+<a id="__codelineno-0-311" name="__codelineno-0-311"></a><span class="sd">    database : str | None</span>
+<a id="__codelineno-0-312" name="__codelineno-0-312"></a><span class="sd">        Content database name or ID to use instead of the REST server&#39;s default.</span>
+<a id="__codelineno-0-313" name="__codelineno-0-313"></a><span class="sd">    txid : str | None</span>
+<a id="__codelineno-0-314" name="__codelineno-0-314"></a><span class="sd">        Identifier of an open multi-statement transaction to run the request in.</span>
+<a id="__codelineno-0-315" name="__codelineno-0-315"></a><span class="sd">    accept : str | None</span>
+<a id="__codelineno-0-316" name="__codelineno-0-316"></a><span class="sd">        The literal Accept header, sent unchanged. None sends no header.</span>
+<a id="__codelineno-0-317" name="__codelineno-0-317"></a>
+<a id="__codelineno-0-318" name="__codelineno-0-318"></a><span class="sd">    Raises</span>
+<a id="__codelineno-0-319" name="__codelineno-0-319"></a><span class="sd">    ------</span>
+<a id="__codelineno-0-320" name="__codelineno-0-320"></a><span class="sd">    WrongParametersError</span>
+<a id="__codelineno-0-321" name="__codelineno-0-321"></a><span class="sd">        If the name is blank or the body is unsupported or lacks a type.</span>
+<a id="__codelineno-0-322" name="__codelineno-0-322"></a><span class="sd">    &quot;&quot;&quot;</span>
+<a id="__codelineno-0-323" name="__codelineno-0-323"></a>    <span class="nb">super</span><span class="p">()</span><span class="o">.</span><span class="fm">__init__</span><span class="p">(</span>
+<a id="__codelineno-0-324" name="__codelineno-0-324"></a>        <span class="n">name</span><span class="p">,</span>
+<a id="__codelineno-0-325" name="__codelineno-0-325"></a>        <span class="n">constants</span><span class="o">.</span><span class="n">METHOD_PUT</span><span class="p">,</span>
+<a id="__codelineno-0-326" name="__codelineno-0-326"></a>        <span class="n">params</span><span class="p">,</span>
+<a id="__codelineno-0-327" name="__codelineno-0-327"></a>        <span class="n">database</span><span class="p">,</span>
+<a id="__codelineno-0-328" name="__codelineno-0-328"></a>        <span class="n">txid</span><span class="p">,</span>
+<a id="__codelineno-0-329" name="__codelineno-0-329"></a>        <span class="n">accept</span><span class="p">,</span>
+<a id="__codelineno-0-330" name="__codelineno-0-330"></a>        <span class="n">body</span><span class="p">,</span>
+<a id="__codelineno-0-331" name="__codelineno-0-331"></a>        <span class="n">content_type</span><span class="p">,</span>
+<a id="__codelineno-0-332" name="__codelineno-0-332"></a>    <span class="p">)</span>
 </code></pre></div></td></tr></table></div>
                   </details>
 

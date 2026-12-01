@@ -16305,6 +16305,11 @@
 
         <p>Compile and serialize native <code>cts:period-compare-query</code> queries.</p>
 
+
+<details class="note" open>
+  <summary>Notes</summary>
+  <p>Native reference: https://docs.marklogic.com/cts:period-compare-query</p>
+</details>
         <p>Snapshot native constructor arguments.</p>
 
 
@@ -16344,43 +16349,12 @@
             </td>
             <td>
               <div class="doc-md-description">
-                <p>A comparison operator. Period is the two timestamps contained in the axis.
-Operators include: "aln_equals" Match documents whose period1 equals
-period2. "aln_contains" Match documents whose period1 contains period2. i.e.
-period1 starts before period2 starts and ends before period2 ends.
-"aln_contained_by" Match documents whose period1 is contained by period2.
-"aln_meets" Match documents whose period1 meets period2, i.e. period1 ends
-at period2 start. "aln_met_by" Match documents whose period1 meets period2,
-i.e. period1 starts at period2 end. "aln_before" Match documents whose
-period1 is before period2, i.e. period1 ends before period2 starts.
-"aln_after" Match documents whose period1 is after period2, i.e. period1
-starts after period2 ends. "aln_starts" Match documents whose period1 starts
-period2, i.e. period1 starts at period2 start and ends before period2 ends.
-"aln_started_by" Match documents whose period2 starts period1, i.e. period1
-starts at period2 start and ends after period2 ends. "aln_finishes" Match
-documents whose period1 finishes period2, i.e. period1 finishes at period2
-finish and starts after period2 starts. "aln_finished_by" Match documents
-whose period2 finishes period1, i.e. period1 finishes at period2 finish and
-starts before period2 starts. "aln_overlaps" Match documents whose period1
-overlaps period2, i.e. period1 starts before period2 start and ends before
-period2 ends but after period2 starts. "aln_overlapped_by" Match documents
-whose period2 overlaps period1, i.e. period1 starts after period2 start but
-before period2 ends and ends after period2 ends. "iso_contains" Match
-documents whose period1 contains period2 in sql 2011 standard. i.e. period1
-starts before or at period2 starts and ends after or at period2 ends.
-"iso_overlaps" Match documents whose period1 overlaps period2 in sql 2011
-standard. i.e. period1 and period2 have common time period. "iso_succeeds"
-Match documents whose period1 succeeds period2 in sql 2011 standard. i.e.
-period1 starts at or after period2 ends "iso_precedes" Match documents whose
-period1 precedes period2 in sql 2011 standard. i.e. period1 ends at or
-before period2 ends "iso_succeeds" Match documents whose period1 succeeds
-period2 in sql 2011 standard. i.e. period1 starts at or after period2 ends
-"iso_precedes" Match documents whose period1 precedes period2 in sql 2011
-standard. i.e. period1 ends at or before period2 ends "iso_imm_succeeds"
-Match documents whose period1 immediately succeeds period2 in sql 2011
-standard. i.e. period1 starts at period2 ends "iso_imm_precedes" Match
-documents whose period1 immediately precedes period2 in sql 2011 standard.
-i.e. period1 ends at period2 ends</p>
+                <p>Comparison operator. Accepted operators: "aln_equals", "aln_contains",
+"aln_contained_by", "aln_meets", "aln_met_by", "aln_before", "aln_after",
+"aln_starts", "aln_started_by", "aln_finishes", "aln_finished_by",
+"aln_overlaps", "aln_overlapped_by", "iso_contains", "iso_overlaps",
+"iso_succeeds", "iso_precedes", "iso_imm_succeeds", "iso_imm_precedes". The
+native reference defines each comparison.</p>
               </div>
             </td>
             <td>
@@ -16412,9 +16386,8 @@ i.e. period1 ends at period2 ends</p>
             </td>
             <td>
               <div class="doc-md-description">
-                <p>Options to this query. The default is (). Options include: "cached" Cache
-the results of this query in the list cache. "uncached" Do not cache the
-results of this query in the list cache.</p>
+                <p>Native option strings; none by default. Recognized options: "cached",
+"uncached". The native reference describes each option.</p>
               </div>
             </td>
             <td>
@@ -16433,135 +16406,71 @@ results of this query in the list cache.</p>
 
                   <details class="mkdocstrings-source">
                     <summary>Source code in <code>mlclient/xquery/_cts_query.py</code></summary>
-                    <div class="highlight"><table class="highlighttable"><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal"><a href="#__codelineno-0-4638">4638</a></span>
-<span class="normal"><a href="#__codelineno-0-4639">4639</a></span>
-<span class="normal"><a href="#__codelineno-0-4640">4640</a></span>
-<span class="normal"><a href="#__codelineno-0-4641">4641</a></span>
-<span class="normal"><a href="#__codelineno-0-4642">4642</a></span>
-<span class="normal"><a href="#__codelineno-0-4643">4643</a></span>
-<span class="normal"><a href="#__codelineno-0-4644">4644</a></span>
-<span class="normal"><a href="#__codelineno-0-4645">4645</a></span>
-<span class="normal"><a href="#__codelineno-0-4646">4646</a></span>
-<span class="normal"><a href="#__codelineno-0-4647">4647</a></span>
-<span class="normal"><a href="#__codelineno-0-4648">4648</a></span>
-<span class="normal"><a href="#__codelineno-0-4649">4649</a></span>
-<span class="normal"><a href="#__codelineno-0-4650">4650</a></span>
-<span class="normal"><a href="#__codelineno-0-4651">4651</a></span>
-<span class="normal"><a href="#__codelineno-0-4652">4652</a></span>
-<span class="normal"><a href="#__codelineno-0-4653">4653</a></span>
-<span class="normal"><a href="#__codelineno-0-4654">4654</a></span>
-<span class="normal"><a href="#__codelineno-0-4655">4655</a></span>
-<span class="normal"><a href="#__codelineno-0-4656">4656</a></span>
-<span class="normal"><a href="#__codelineno-0-4657">4657</a></span>
-<span class="normal"><a href="#__codelineno-0-4658">4658</a></span>
-<span class="normal"><a href="#__codelineno-0-4659">4659</a></span>
-<span class="normal"><a href="#__codelineno-0-4660">4660</a></span>
-<span class="normal"><a href="#__codelineno-0-4661">4661</a></span>
-<span class="normal"><a href="#__codelineno-0-4662">4662</a></span>
-<span class="normal"><a href="#__codelineno-0-4663">4663</a></span>
-<span class="normal"><a href="#__codelineno-0-4664">4664</a></span>
-<span class="normal"><a href="#__codelineno-0-4665">4665</a></span>
-<span class="normal"><a href="#__codelineno-0-4666">4666</a></span>
-<span class="normal"><a href="#__codelineno-0-4667">4667</a></span>
-<span class="normal"><a href="#__codelineno-0-4668">4668</a></span>
-<span class="normal"><a href="#__codelineno-0-4669">4669</a></span>
-<span class="normal"><a href="#__codelineno-0-4670">4670</a></span>
-<span class="normal"><a href="#__codelineno-0-4671">4671</a></span>
-<span class="normal"><a href="#__codelineno-0-4672">4672</a></span>
-<span class="normal"><a href="#__codelineno-0-4673">4673</a></span>
-<span class="normal"><a href="#__codelineno-0-4674">4674</a></span>
-<span class="normal"><a href="#__codelineno-0-4675">4675</a></span>
-<span class="normal"><a href="#__codelineno-0-4676">4676</a></span>
-<span class="normal"><a href="#__codelineno-0-4677">4677</a></span>
-<span class="normal"><a href="#__codelineno-0-4678">4678</a></span>
-<span class="normal"><a href="#__codelineno-0-4679">4679</a></span>
-<span class="normal"><a href="#__codelineno-0-4680">4680</a></span>
-<span class="normal"><a href="#__codelineno-0-4681">4681</a></span>
-<span class="normal"><a href="#__codelineno-0-4682">4682</a></span>
-<span class="normal"><a href="#__codelineno-0-4683">4683</a></span>
-<span class="normal"><a href="#__codelineno-0-4684">4684</a></span>
-<span class="normal"><a href="#__codelineno-0-4685">4685</a></span>
-<span class="normal"><a href="#__codelineno-0-4686">4686</a></span>
-<span class="normal"><a href="#__codelineno-0-4687">4687</a></span>
-<span class="normal"><a href="#__codelineno-0-4688">4688</a></span>
-<span class="normal"><a href="#__codelineno-0-4689">4689</a></span>
-<span class="normal"><a href="#__codelineno-0-4690">4690</a></span>
-<span class="normal"><a href="#__codelineno-0-4691">4691</a></span>
-<span class="normal"><a href="#__codelineno-0-4692">4692</a></span>
-<span class="normal"><a href="#__codelineno-0-4693">4693</a></span>
-<span class="normal"><a href="#__codelineno-0-4694">4694</a></span>
-<span class="normal"><a href="#__codelineno-0-4695">4695</a></span>
-<span class="normal"><a href="#__codelineno-0-4696">4696</a></span>
-<span class="normal"><a href="#__codelineno-0-4697">4697</a></span>
-<span class="normal"><a href="#__codelineno-0-4698">4698</a></span>
-<span class="normal"><a href="#__codelineno-0-4699">4699</a></span>
-<span class="normal"><a href="#__codelineno-0-4700">4700</a></span>
-<span class="normal"><a href="#__codelineno-0-4701">4701</a></span>
-<span class="normal"><a href="#__codelineno-0-4702">4702</a></span></pre></div></td><td class="code"><div><pre><span></span><code><a id="__codelineno-0-4638" name="__codelineno-0-4638"></a><span class="k">def</span><span class="w"> </span><span class="fm">__init__</span><span class="p">(</span>
-<a id="__codelineno-0-4639" name="__codelineno-0-4639"></a>    <span class="bp">self</span><span class="p">,</span>
-<a id="__codelineno-0-4640" name="__codelineno-0-4640"></a>    <span class="n">axis_1</span><span class="p">:</span> <span class="nb">str</span> <span class="o">|</span> <span class="n">XqyExpression</span><span class="p">,</span>
-<a id="__codelineno-0-4641" name="__codelineno-0-4641"></a>    <span class="n">operator</span><span class="p">:</span> <span class="nb">str</span> <span class="o">|</span> <span class="n">XqyExpression</span><span class="p">,</span>
-<a id="__codelineno-0-4642" name="__codelineno-0-4642"></a>    <span class="n">axis_2</span><span class="p">:</span> <span class="nb">str</span> <span class="o">|</span> <span class="n">XqyExpression</span><span class="p">,</span>
-<a id="__codelineno-0-4643" name="__codelineno-0-4643"></a>    <span class="o">*</span><span class="p">,</span>
-<a id="__codelineno-0-4644" name="__codelineno-0-4644"></a>    <span class="n">options</span><span class="p">:</span> <span class="n">StringInput</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
-<a id="__codelineno-0-4645" name="__codelineno-0-4645"></a><span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
-<a id="__codelineno-0-4646" name="__codelineno-0-4646"></a><span class="w">    </span><span class="sd">&quot;&quot;&quot;Snapshot native constructor arguments.</span>
-<a id="__codelineno-0-4647" name="__codelineno-0-4647"></a>
-<a id="__codelineno-0-4648" name="__codelineno-0-4648"></a><span class="sd">    Parameters</span>
-<a id="__codelineno-0-4649" name="__codelineno-0-4649"></a><span class="sd">    ----------</span>
-<a id="__codelineno-0-4650" name="__codelineno-0-4650"></a><span class="sd">    axis_1 : str | XqyExpression</span>
-<a id="__codelineno-0-4651" name="__codelineno-0-4651"></a><span class="sd">        Name of the first axis to compare</span>
-<a id="__codelineno-0-4652" name="__codelineno-0-4652"></a><span class="sd">    operator : str | XqyExpression</span>
-<a id="__codelineno-0-4653" name="__codelineno-0-4653"></a><span class="sd">        A comparison operator. Period is the two timestamps contained in the axis.</span>
-<a id="__codelineno-0-4654" name="__codelineno-0-4654"></a><span class="sd">        Operators include: &quot;aln_equals&quot; Match documents whose period1 equals</span>
-<a id="__codelineno-0-4655" name="__codelineno-0-4655"></a><span class="sd">        period2. &quot;aln_contains&quot; Match documents whose period1 contains period2. i.e.</span>
-<a id="__codelineno-0-4656" name="__codelineno-0-4656"></a><span class="sd">        period1 starts before period2 starts and ends before period2 ends.</span>
-<a id="__codelineno-0-4657" name="__codelineno-0-4657"></a><span class="sd">        &quot;aln_contained_by&quot; Match documents whose period1 is contained by period2.</span>
-<a id="__codelineno-0-4658" name="__codelineno-0-4658"></a><span class="sd">        &quot;aln_meets&quot; Match documents whose period1 meets period2, i.e. period1 ends</span>
-<a id="__codelineno-0-4659" name="__codelineno-0-4659"></a><span class="sd">        at period2 start. &quot;aln_met_by&quot; Match documents whose period1 meets period2,</span>
-<a id="__codelineno-0-4660" name="__codelineno-0-4660"></a><span class="sd">        i.e. period1 starts at period2 end. &quot;aln_before&quot; Match documents whose</span>
-<a id="__codelineno-0-4661" name="__codelineno-0-4661"></a><span class="sd">        period1 is before period2, i.e. period1 ends before period2 starts.</span>
-<a id="__codelineno-0-4662" name="__codelineno-0-4662"></a><span class="sd">        &quot;aln_after&quot; Match documents whose period1 is after period2, i.e. period1</span>
-<a id="__codelineno-0-4663" name="__codelineno-0-4663"></a><span class="sd">        starts after period2 ends. &quot;aln_starts&quot; Match documents whose period1 starts</span>
-<a id="__codelineno-0-4664" name="__codelineno-0-4664"></a><span class="sd">        period2, i.e. period1 starts at period2 start and ends before period2 ends.</span>
-<a id="__codelineno-0-4665" name="__codelineno-0-4665"></a><span class="sd">        &quot;aln_started_by&quot; Match documents whose period2 starts period1, i.e. period1</span>
-<a id="__codelineno-0-4666" name="__codelineno-0-4666"></a><span class="sd">        starts at period2 start and ends after period2 ends. &quot;aln_finishes&quot; Match</span>
-<a id="__codelineno-0-4667" name="__codelineno-0-4667"></a><span class="sd">        documents whose period1 finishes period2, i.e. period1 finishes at period2</span>
-<a id="__codelineno-0-4668" name="__codelineno-0-4668"></a><span class="sd">        finish and starts after period2 starts. &quot;aln_finished_by&quot; Match documents</span>
-<a id="__codelineno-0-4669" name="__codelineno-0-4669"></a><span class="sd">        whose period2 finishes period1, i.e. period1 finishes at period2 finish and</span>
-<a id="__codelineno-0-4670" name="__codelineno-0-4670"></a><span class="sd">        starts before period2 starts. &quot;aln_overlaps&quot; Match documents whose period1</span>
-<a id="__codelineno-0-4671" name="__codelineno-0-4671"></a><span class="sd">        overlaps period2, i.e. period1 starts before period2 start and ends before</span>
-<a id="__codelineno-0-4672" name="__codelineno-0-4672"></a><span class="sd">        period2 ends but after period2 starts. &quot;aln_overlapped_by&quot; Match documents</span>
-<a id="__codelineno-0-4673" name="__codelineno-0-4673"></a><span class="sd">        whose period2 overlaps period1, i.e. period1 starts after period2 start but</span>
-<a id="__codelineno-0-4674" name="__codelineno-0-4674"></a><span class="sd">        before period2 ends and ends after period2 ends. &quot;iso_contains&quot; Match</span>
-<a id="__codelineno-0-4675" name="__codelineno-0-4675"></a><span class="sd">        documents whose period1 contains period2 in sql 2011 standard. i.e. period1</span>
-<a id="__codelineno-0-4676" name="__codelineno-0-4676"></a><span class="sd">        starts before or at period2 starts and ends after or at period2 ends.</span>
-<a id="__codelineno-0-4677" name="__codelineno-0-4677"></a><span class="sd">        &quot;iso_overlaps&quot; Match documents whose period1 overlaps period2 in sql 2011</span>
-<a id="__codelineno-0-4678" name="__codelineno-0-4678"></a><span class="sd">        standard. i.e. period1 and period2 have common time period. &quot;iso_succeeds&quot;</span>
-<a id="__codelineno-0-4679" name="__codelineno-0-4679"></a><span class="sd">        Match documents whose period1 succeeds period2 in sql 2011 standard. i.e.</span>
-<a id="__codelineno-0-4680" name="__codelineno-0-4680"></a><span class="sd">        period1 starts at or after period2 ends &quot;iso_precedes&quot; Match documents whose</span>
-<a id="__codelineno-0-4681" name="__codelineno-0-4681"></a><span class="sd">        period1 precedes period2 in sql 2011 standard. i.e. period1 ends at or</span>
-<a id="__codelineno-0-4682" name="__codelineno-0-4682"></a><span class="sd">        before period2 ends &quot;iso_succeeds&quot; Match documents whose period1 succeeds</span>
-<a id="__codelineno-0-4683" name="__codelineno-0-4683"></a><span class="sd">        period2 in sql 2011 standard. i.e. period1 starts at or after period2 ends</span>
-<a id="__codelineno-0-4684" name="__codelineno-0-4684"></a><span class="sd">        &quot;iso_precedes&quot; Match documents whose period1 precedes period2 in sql 2011</span>
-<a id="__codelineno-0-4685" name="__codelineno-0-4685"></a><span class="sd">        standard. i.e. period1 ends at or before period2 ends &quot;iso_imm_succeeds&quot;</span>
-<a id="__codelineno-0-4686" name="__codelineno-0-4686"></a><span class="sd">        Match documents whose period1 immediately succeeds period2 in sql 2011</span>
-<a id="__codelineno-0-4687" name="__codelineno-0-4687"></a><span class="sd">        standard. i.e. period1 starts at period2 ends &quot;iso_imm_precedes&quot; Match</span>
-<a id="__codelineno-0-4688" name="__codelineno-0-4688"></a><span class="sd">        documents whose period1 immediately precedes period2 in sql 2011 standard.</span>
-<a id="__codelineno-0-4689" name="__codelineno-0-4689"></a><span class="sd">        i.e. period1 ends at period2 ends</span>
-<a id="__codelineno-0-4690" name="__codelineno-0-4690"></a><span class="sd">    axis_2 : str | XqyExpression</span>
-<a id="__codelineno-0-4691" name="__codelineno-0-4691"></a><span class="sd">        Name of the second period to compare</span>
-<a id="__codelineno-0-4692" name="__codelineno-0-4692"></a><span class="sd">    options : StringInput, optional</span>
-<a id="__codelineno-0-4693" name="__codelineno-0-4693"></a><span class="sd">        Options to this query. The default is (). Options include: &quot;cached&quot; Cache</span>
-<a id="__codelineno-0-4694" name="__codelineno-0-4694"></a><span class="sd">        the results of this query in the list cache. &quot;uncached&quot; Do not cache the</span>
-<a id="__codelineno-0-4695" name="__codelineno-0-4695"></a><span class="sd">        results of this query in the list cache.</span>
-<a id="__codelineno-0-4696" name="__codelineno-0-4696"></a><span class="sd">    &quot;&quot;&quot;</span>
-<a id="__codelineno-0-4697" name="__codelineno-0-4697"></a>    <span class="bp">self</span><span class="o">.</span><span class="n">_snapshot</span><span class="p">(</span>
-<a id="__codelineno-0-4698" name="__codelineno-0-4698"></a>        <span class="n">axis_1</span><span class="o">=</span><span class="n">as_expr</span><span class="p">(</span><span class="n">axis_1</span><span class="p">),</span>
-<a id="__codelineno-0-4699" name="__codelineno-0-4699"></a>        <span class="n">operator</span><span class="o">=</span><span class="n">_temporal_operator_argument</span><span class="p">(</span><span class="n">operator</span><span class="p">),</span>
-<a id="__codelineno-0-4700" name="__codelineno-0-4700"></a>        <span class="n">axis_2</span><span class="o">=</span><span class="n">as_expr</span><span class="p">(</span><span class="n">axis_2</span><span class="p">),</span>
-<a id="__codelineno-0-4701" name="__codelineno-0-4701"></a>        <span class="n">options</span><span class="o">=</span><span class="n">_optional</span><span class="p">(</span><span class="n">options</span><span class="p">),</span>
-<a id="__codelineno-0-4702" name="__codelineno-0-4702"></a>    <span class="p">)</span>
+                    <div class="highlight"><table class="highlighttable"><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal"><a href="#__codelineno-0-4099">4099</a></span>
+<span class="normal"><a href="#__codelineno-0-4100">4100</a></span>
+<span class="normal"><a href="#__codelineno-0-4101">4101</a></span>
+<span class="normal"><a href="#__codelineno-0-4102">4102</a></span>
+<span class="normal"><a href="#__codelineno-0-4103">4103</a></span>
+<span class="normal"><a href="#__codelineno-0-4104">4104</a></span>
+<span class="normal"><a href="#__codelineno-0-4105">4105</a></span>
+<span class="normal"><a href="#__codelineno-0-4106">4106</a></span>
+<span class="normal"><a href="#__codelineno-0-4107">4107</a></span>
+<span class="normal"><a href="#__codelineno-0-4108">4108</a></span>
+<span class="normal"><a href="#__codelineno-0-4109">4109</a></span>
+<span class="normal"><a href="#__codelineno-0-4110">4110</a></span>
+<span class="normal"><a href="#__codelineno-0-4111">4111</a></span>
+<span class="normal"><a href="#__codelineno-0-4112">4112</a></span>
+<span class="normal"><a href="#__codelineno-0-4113">4113</a></span>
+<span class="normal"><a href="#__codelineno-0-4114">4114</a></span>
+<span class="normal"><a href="#__codelineno-0-4115">4115</a></span>
+<span class="normal"><a href="#__codelineno-0-4116">4116</a></span>
+<span class="normal"><a href="#__codelineno-0-4117">4117</a></span>
+<span class="normal"><a href="#__codelineno-0-4118">4118</a></span>
+<span class="normal"><a href="#__codelineno-0-4119">4119</a></span>
+<span class="normal"><a href="#__codelineno-0-4120">4120</a></span>
+<span class="normal"><a href="#__codelineno-0-4121">4121</a></span>
+<span class="normal"><a href="#__codelineno-0-4122">4122</a></span>
+<span class="normal"><a href="#__codelineno-0-4123">4123</a></span>
+<span class="normal"><a href="#__codelineno-0-4124">4124</a></span>
+<span class="normal"><a href="#__codelineno-0-4125">4125</a></span>
+<span class="normal"><a href="#__codelineno-0-4126">4126</a></span>
+<span class="normal"><a href="#__codelineno-0-4127">4127</a></span>
+<span class="normal"><a href="#__codelineno-0-4128">4128</a></span>
+<span class="normal"><a href="#__codelineno-0-4129">4129</a></span>
+<span class="normal"><a href="#__codelineno-0-4130">4130</a></span>
+<span class="normal"><a href="#__codelineno-0-4131">4131</a></span></pre></div></td><td class="code"><div><pre><span></span><code><a id="__codelineno-0-4099" name="__codelineno-0-4099"></a><span class="k">def</span><span class="w"> </span><span class="fm">__init__</span><span class="p">(</span>
+<a id="__codelineno-0-4100" name="__codelineno-0-4100"></a>    <span class="bp">self</span><span class="p">,</span>
+<a id="__codelineno-0-4101" name="__codelineno-0-4101"></a>    <span class="n">axis_1</span><span class="p">:</span> <span class="nb">str</span> <span class="o">|</span> <span class="n">XqyExpression</span><span class="p">,</span>
+<a id="__codelineno-0-4102" name="__codelineno-0-4102"></a>    <span class="n">operator</span><span class="p">:</span> <span class="nb">str</span> <span class="o">|</span> <span class="n">XqyExpression</span><span class="p">,</span>
+<a id="__codelineno-0-4103" name="__codelineno-0-4103"></a>    <span class="n">axis_2</span><span class="p">:</span> <span class="nb">str</span> <span class="o">|</span> <span class="n">XqyExpression</span><span class="p">,</span>
+<a id="__codelineno-0-4104" name="__codelineno-0-4104"></a>    <span class="o">*</span><span class="p">,</span>
+<a id="__codelineno-0-4105" name="__codelineno-0-4105"></a>    <span class="n">options</span><span class="p">:</span> <span class="n">StringInput</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
+<a id="__codelineno-0-4106" name="__codelineno-0-4106"></a><span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
+<a id="__codelineno-0-4107" name="__codelineno-0-4107"></a><span class="w">    </span><span class="sd">&quot;&quot;&quot;Snapshot native constructor arguments.</span>
+<a id="__codelineno-0-4108" name="__codelineno-0-4108"></a>
+<a id="__codelineno-0-4109" name="__codelineno-0-4109"></a><span class="sd">    Parameters</span>
+<a id="__codelineno-0-4110" name="__codelineno-0-4110"></a><span class="sd">    ----------</span>
+<a id="__codelineno-0-4111" name="__codelineno-0-4111"></a><span class="sd">    axis_1 : str | XqyExpression</span>
+<a id="__codelineno-0-4112" name="__codelineno-0-4112"></a><span class="sd">        Name of the first axis to compare</span>
+<a id="__codelineno-0-4113" name="__codelineno-0-4113"></a><span class="sd">    operator : str | XqyExpression</span>
+<a id="__codelineno-0-4114" name="__codelineno-0-4114"></a><span class="sd">        Comparison operator. Accepted operators: &quot;aln_equals&quot;, &quot;aln_contains&quot;,</span>
+<a id="__codelineno-0-4115" name="__codelineno-0-4115"></a><span class="sd">        &quot;aln_contained_by&quot;, &quot;aln_meets&quot;, &quot;aln_met_by&quot;, &quot;aln_before&quot;, &quot;aln_after&quot;,</span>
+<a id="__codelineno-0-4116" name="__codelineno-0-4116"></a><span class="sd">        &quot;aln_starts&quot;, &quot;aln_started_by&quot;, &quot;aln_finishes&quot;, &quot;aln_finished_by&quot;,</span>
+<a id="__codelineno-0-4117" name="__codelineno-0-4117"></a><span class="sd">        &quot;aln_overlaps&quot;, &quot;aln_overlapped_by&quot;, &quot;iso_contains&quot;, &quot;iso_overlaps&quot;,</span>
+<a id="__codelineno-0-4118" name="__codelineno-0-4118"></a><span class="sd">        &quot;iso_succeeds&quot;, &quot;iso_precedes&quot;, &quot;iso_imm_succeeds&quot;, &quot;iso_imm_precedes&quot;. The</span>
+<a id="__codelineno-0-4119" name="__codelineno-0-4119"></a><span class="sd">        native reference defines each comparison.</span>
+<a id="__codelineno-0-4120" name="__codelineno-0-4120"></a><span class="sd">    axis_2 : str | XqyExpression</span>
+<a id="__codelineno-0-4121" name="__codelineno-0-4121"></a><span class="sd">        Name of the second period to compare</span>
+<a id="__codelineno-0-4122" name="__codelineno-0-4122"></a><span class="sd">    options : StringInput, optional</span>
+<a id="__codelineno-0-4123" name="__codelineno-0-4123"></a><span class="sd">        Native option strings; none by default. Recognized options: &quot;cached&quot;,</span>
+<a id="__codelineno-0-4124" name="__codelineno-0-4124"></a><span class="sd">        &quot;uncached&quot;. The native reference describes each option.</span>
+<a id="__codelineno-0-4125" name="__codelineno-0-4125"></a><span class="sd">    &quot;&quot;&quot;</span>
+<a id="__codelineno-0-4126" name="__codelineno-0-4126"></a>    <span class="bp">self</span><span class="o">.</span><span class="n">_snapshot</span><span class="p">(</span>
+<a id="__codelineno-0-4127" name="__codelineno-0-4127"></a>        <span class="n">axis_1</span><span class="o">=</span><span class="n">as_expr</span><span class="p">(</span><span class="n">axis_1</span><span class="p">),</span>
+<a id="__codelineno-0-4128" name="__codelineno-0-4128"></a>        <span class="n">operator</span><span class="o">=</span><span class="n">_temporal_operator_argument</span><span class="p">(</span><span class="n">operator</span><span class="p">),</span>
+<a id="__codelineno-0-4129" name="__codelineno-0-4129"></a>        <span class="n">axis_2</span><span class="o">=</span><span class="n">as_expr</span><span class="p">(</span><span class="n">axis_2</span><span class="p">),</span>
+<a id="__codelineno-0-4130" name="__codelineno-0-4130"></a>        <span class="n">options</span><span class="o">=</span><span class="n">_optional</span><span class="p">(</span><span class="n">options</span><span class="p">),</span>
+<a id="__codelineno-0-4131" name="__codelineno-0-4131"></a>    <span class="p">)</span>
 </code></pre></div></td></tr></table></div>
                   </details>
 

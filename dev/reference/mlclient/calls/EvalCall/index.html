@@ -16336,7 +16336,7 @@
         <p>A POST request to evaluate an ad-hoc query.</p>
 <p>An ApiCall implementation representing a single request
 to the /v1/eval endpoint.</p>
-<p>Evaluate an ad-hoc query expressed using XQuery or server-side JavaScript.
+<p>Runs an ad-hoc XQuery or server-side JavaScript snippet on the server.
 Documentation of the REST Resource API: https://docs.marklogic.com/REST/POST/v1/eval</p>
 
         <p>Initialize EvalCall instance.</p>
@@ -16362,9 +16362,7 @@ Documentation of the REST Resource API: https://docs.marklogic.com/REST/POST/v1/
             </td>
             <td>
               <div class="doc-md-description">
-                <p>The query to evaluate, expressed using XQuery.
-You must include either this parameter or the javascript parameter,
-but not both.</p>
+                <p>XQuery code to run. Exactly one of xquery and javascript is required.</p>
               </div>
             </td>
             <td>
@@ -16380,9 +16378,8 @@ but not both.</p>
             </td>
             <td>
               <div class="doc-md-description">
-                <p>The query to evaluate, expressed using server-side JavaScript.
-You must include either this parameter or the xquery parameter,
-but not both.</p>
+                <p>Server-side JavaScript code to run. Exactly one of xquery and javascript
+is required.</p>
               </div>
             </td>
             <td>
@@ -16398,7 +16395,7 @@ but not both.</p>
             </td>
             <td>
               <div class="doc-md-description">
-                <p>External variables to pass to the query during evaluation</p>
+                <p>External variable values bound in the code</p>
               </div>
             </td>
             <td>
@@ -16414,9 +16411,7 @@ but not both.</p>
             </td>
             <td>
               <div class="doc-md-description">
-                <p>Perform this operation on the named content database
-instead of the default content database associated with the REST API
-instance. The database can be identified by name or by database id.</p>
+                <p>Content database name or ID to use instead of the REST server's default.</p>
               </div>
             </td>
             <td>
@@ -16432,8 +16427,7 @@ instance. The database can be identified by name or by database id.</p>
             </td>
             <td>
               <div class="doc-md-description">
-                <p>The transaction identifier of the multi-statement transaction
-in which to service this request.</p>
+                <p>Identifier of an open multi-statement transaction to run the request in.</p>
               </div>
             </td>
             <td>
@@ -16485,13 +16479,7 @@ in which to service this request.</p>
 <span class="normal"><a href="#__codelineno-0-67">67</a></span>
 <span class="normal"><a href="#__codelineno-0-68">68</a></span>
 <span class="normal"><a href="#__codelineno-0-69">69</a></span>
-<span class="normal"><a href="#__codelineno-0-70">70</a></span>
-<span class="normal"><a href="#__codelineno-0-71">71</a></span>
-<span class="normal"><a href="#__codelineno-0-72">72</a></span>
-<span class="normal"><a href="#__codelineno-0-73">73</a></span>
-<span class="normal"><a href="#__codelineno-0-74">74</a></span>
-<span class="normal"><a href="#__codelineno-0-75">75</a></span>
-<span class="normal"><a href="#__codelineno-0-76">76</a></span></pre></div></td><td class="code"><div><pre><span></span><code><a id="__codelineno-0-37" name="__codelineno-0-37"></a><span class="k">def</span><span class="w"> </span><span class="fm">__init__</span><span class="p">(</span>
+<span class="normal"><a href="#__codelineno-0-70">70</a></span></pre></div></td><td class="code"><div><pre><span></span><code><a id="__codelineno-0-37" name="__codelineno-0-37"></a><span class="k">def</span><span class="w"> </span><span class="fm">__init__</span><span class="p">(</span>
 <a id="__codelineno-0-38" name="__codelineno-0-38"></a>    <span class="bp">self</span><span class="p">,</span>
 <a id="__codelineno-0-39" name="__codelineno-0-39"></a>    <span class="n">xquery</span><span class="p">:</span> <span class="nb">str</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
 <a id="__codelineno-0-40" name="__codelineno-0-40"></a>    <span class="n">javascript</span><span class="p">:</span> <span class="nb">str</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
@@ -16504,33 +16492,27 @@ in which to service this request.</p>
 <a id="__codelineno-0-47" name="__codelineno-0-47"></a><span class="sd">    Parameters</span>
 <a id="__codelineno-0-48" name="__codelineno-0-48"></a><span class="sd">    ----------</span>
 <a id="__codelineno-0-49" name="__codelineno-0-49"></a><span class="sd">    xquery : str</span>
-<a id="__codelineno-0-50" name="__codelineno-0-50"></a><span class="sd">        The query to evaluate, expressed using XQuery.</span>
-<a id="__codelineno-0-51" name="__codelineno-0-51"></a><span class="sd">        You must include either this parameter or the javascript parameter,</span>
-<a id="__codelineno-0-52" name="__codelineno-0-52"></a><span class="sd">        but not both.</span>
-<a id="__codelineno-0-53" name="__codelineno-0-53"></a><span class="sd">    javascript : str</span>
-<a id="__codelineno-0-54" name="__codelineno-0-54"></a><span class="sd">        The query to evaluate, expressed using server-side JavaScript.</span>
-<a id="__codelineno-0-55" name="__codelineno-0-55"></a><span class="sd">        You must include either this parameter or the xquery parameter,</span>
-<a id="__codelineno-0-56" name="__codelineno-0-56"></a><span class="sd">        but not both.</span>
-<a id="__codelineno-0-57" name="__codelineno-0-57"></a><span class="sd">    variables</span>
-<a id="__codelineno-0-58" name="__codelineno-0-58"></a><span class="sd">        External variables to pass to the query during evaluation</span>
-<a id="__codelineno-0-59" name="__codelineno-0-59"></a><span class="sd">    database</span>
-<a id="__codelineno-0-60" name="__codelineno-0-60"></a><span class="sd">        Perform this operation on the named content database</span>
-<a id="__codelineno-0-61" name="__codelineno-0-61"></a><span class="sd">        instead of the default content database associated with the REST API</span>
-<a id="__codelineno-0-62" name="__codelineno-0-62"></a><span class="sd">        instance. The database can be identified by name or by database id.</span>
-<a id="__codelineno-0-63" name="__codelineno-0-63"></a><span class="sd">    txid</span>
-<a id="__codelineno-0-64" name="__codelineno-0-64"></a><span class="sd">        The transaction identifier of the multi-statement transaction</span>
-<a id="__codelineno-0-65" name="__codelineno-0-65"></a><span class="sd">        in which to service this request.</span>
-<a id="__codelineno-0-66" name="__codelineno-0-66"></a><span class="sd">    &quot;&quot;&quot;</span>
-<a id="__codelineno-0-67" name="__codelineno-0-67"></a>    <span class="bp">self</span><span class="o">.</span><span class="n">_validate_params</span><span class="p">(</span><span class="n">xquery</span><span class="p">,</span> <span class="n">javascript</span><span class="p">)</span>
-<a id="__codelineno-0-68" name="__codelineno-0-68"></a>
-<a id="__codelineno-0-69" name="__codelineno-0-69"></a>    <span class="nb">super</span><span class="p">()</span><span class="o">.</span><span class="fm">__init__</span><span class="p">(</span>
-<a id="__codelineno-0-70" name="__codelineno-0-70"></a>        <span class="n">method</span><span class="o">=</span><span class="n">constants</span><span class="o">.</span><span class="n">METHOD_POST</span><span class="p">,</span>
-<a id="__codelineno-0-71" name="__codelineno-0-71"></a>        <span class="n">accept</span><span class="o">=</span><span class="n">constants</span><span class="o">.</span><span class="n">HEADER_MULTIPART_MIXED</span><span class="p">,</span>
-<a id="__codelineno-0-72" name="__codelineno-0-72"></a>        <span class="n">content_type</span><span class="o">=</span><span class="n">constants</span><span class="o">.</span><span class="n">HEADER_X_WWW_FORM_URLENCODED</span><span class="p">,</span>
-<a id="__codelineno-0-73" name="__codelineno-0-73"></a>    <span class="p">)</span>
-<a id="__codelineno-0-74" name="__codelineno-0-74"></a>    <span class="bp">self</span><span class="o">.</span><span class="n">add_param</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">_DATABASE_PARAM</span><span class="p">,</span> <span class="n">database</span><span class="p">)</span>
-<a id="__codelineno-0-75" name="__codelineno-0-75"></a>    <span class="bp">self</span><span class="o">.</span><span class="n">add_param</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">_TXID_PARAM</span><span class="p">,</span> <span class="n">txid</span><span class="p">)</span>
-<a id="__codelineno-0-76" name="__codelineno-0-76"></a>    <span class="bp">self</span><span class="o">.</span><span class="n">body</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">_build_body</span><span class="p">(</span><span class="n">xquery</span><span class="p">,</span> <span class="n">javascript</span><span class="p">,</span> <span class="n">variables</span><span class="p">)</span>
+<a id="__codelineno-0-50" name="__codelineno-0-50"></a><span class="sd">        XQuery code to run. Exactly one of xquery and javascript is required.</span>
+<a id="__codelineno-0-51" name="__codelineno-0-51"></a><span class="sd">    javascript : str</span>
+<a id="__codelineno-0-52" name="__codelineno-0-52"></a><span class="sd">        Server-side JavaScript code to run. Exactly one of xquery and javascript</span>
+<a id="__codelineno-0-53" name="__codelineno-0-53"></a><span class="sd">        is required.</span>
+<a id="__codelineno-0-54" name="__codelineno-0-54"></a><span class="sd">    variables</span>
+<a id="__codelineno-0-55" name="__codelineno-0-55"></a><span class="sd">        External variable values bound in the code</span>
+<a id="__codelineno-0-56" name="__codelineno-0-56"></a><span class="sd">    database</span>
+<a id="__codelineno-0-57" name="__codelineno-0-57"></a><span class="sd">        Content database name or ID to use instead of the REST server&#39;s default.</span>
+<a id="__codelineno-0-58" name="__codelineno-0-58"></a><span class="sd">    txid</span>
+<a id="__codelineno-0-59" name="__codelineno-0-59"></a><span class="sd">        Identifier of an open multi-statement transaction to run the request in.</span>
+<a id="__codelineno-0-60" name="__codelineno-0-60"></a><span class="sd">    &quot;&quot;&quot;</span>
+<a id="__codelineno-0-61" name="__codelineno-0-61"></a>    <span class="bp">self</span><span class="o">.</span><span class="n">_validate_params</span><span class="p">(</span><span class="n">xquery</span><span class="p">,</span> <span class="n">javascript</span><span class="p">)</span>
+<a id="__codelineno-0-62" name="__codelineno-0-62"></a>
+<a id="__codelineno-0-63" name="__codelineno-0-63"></a>    <span class="nb">super</span><span class="p">()</span><span class="o">.</span><span class="fm">__init__</span><span class="p">(</span>
+<a id="__codelineno-0-64" name="__codelineno-0-64"></a>        <span class="n">method</span><span class="o">=</span><span class="n">constants</span><span class="o">.</span><span class="n">METHOD_POST</span><span class="p">,</span>
+<a id="__codelineno-0-65" name="__codelineno-0-65"></a>        <span class="n">accept</span><span class="o">=</span><span class="n">constants</span><span class="o">.</span><span class="n">HEADER_MULTIPART_MIXED</span><span class="p">,</span>
+<a id="__codelineno-0-66" name="__codelineno-0-66"></a>        <span class="n">content_type</span><span class="o">=</span><span class="n">constants</span><span class="o">.</span><span class="n">HEADER_X_WWW_FORM_URLENCODED</span><span class="p">,</span>
+<a id="__codelineno-0-67" name="__codelineno-0-67"></a>    <span class="p">)</span>
+<a id="__codelineno-0-68" name="__codelineno-0-68"></a>    <span class="bp">self</span><span class="o">.</span><span class="n">add_param</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">_DATABASE_PARAM</span><span class="p">,</span> <span class="n">database</span><span class="p">)</span>
+<a id="__codelineno-0-69" name="__codelineno-0-69"></a>    <span class="bp">self</span><span class="o">.</span><span class="n">add_param</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">_TXID_PARAM</span><span class="p">,</span> <span class="n">txid</span><span class="p">)</span>
+<a id="__codelineno-0-70" name="__codelineno-0-70"></a>    <span class="bp">self</span><span class="o">.</span><span class="n">body</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">_build_body</span><span class="p">(</span><span class="n">xquery</span><span class="p">,</span> <span class="n">javascript</span><span class="p">,</span> <span class="n">variables</span><span class="p">)</span>
 </code></pre></div></td></tr></table></div>
                   </details>
 

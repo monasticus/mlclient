@@ -16305,6 +16305,11 @@
 
         <p>Compile and serialize native <code>cts:path-geospatial-query</code> queries.</p>
 
+
+<details class="note" open>
+  <summary>Notes</summary>
+  <p>Native reference: https://docs.marklogic.com/cts:path-geospatial-query</p>
+</details>
         <p>Snapshot native constructor arguments.</p>
 
 
@@ -16328,8 +16333,7 @@
             </td>
             <td>
               <div class="doc-md-description">
-                <p>One or more path expressions to match. When multiple path expressions are
-specified, the query matches if any path expression matches.</p>
+                <p>Path expressions to match; any one of them may match.</p>
               </div>
             </td>
             <td>
@@ -16345,8 +16349,8 @@ specified, the query matches if any path expression matches.</p>
             </td>
             <td>
               <div class="doc-md-description">
-                <p>One or more geographic boxes, circles, polygons, or points. Where multiple
-regions are specified, the query matches if any region matches.</p>
+                <p>Regions (boxes, circles, polygons or points) to match; any one of them may
+match.</p>
               </div>
             </td>
             <td>
@@ -16362,50 +16366,14 @@ regions are specified, the query matches if any region matches.</p>
             </td>
             <td>
               <div class="doc-md-description">
-                <p>Options to this query. The default is (). Options include:
-"coordinate-system= string " Use the given coordinate system. Valid values
-are: wgs84 The WGS84 coordinate system with degrees as the angular unit.
-wgs84/radians The WGS84 coordinate system with radians as the angular unit.
-wgs84/double The WGS84 coordinate system at double precision with degrees as
-the angular unit. wgs84/radians/double The WGS84 coordinate system at double
-precision with radians as the angular unit. etrs89 The ETRS89 coordinate
-system. etrs89/double The ETRS89 coordinate system at double precision. raw
-The raw (unmapped) coordinate system. raw/double The raw coordinate system
-at double precision. "precision= value " Use the coordinate system at the
-given precision. Allowed values: float and double . "units= value " Measure
-distance and the radii of circles in the specified units. Allowed values:
-miles (default), km , feet , meters . "boundaries-included" Points on
-boxes', circles', and polygons' boundaries are counted as matching. This is
-the default. "boundaries-excluded" Points on boxes', circles', and polygons'
-boundaries are not counted as matching. "boundaries-latitude-excluded"
-Points on boxes' latitude boundaries are not counted as matching.
-"boundaries-longitude-excluded" Points on boxes' longitude boundaries are
-not counted as matching. "boundaries-south-excluded" Points on the boxes'
-southern boundaries are not counted as matching. "boundaries-west-excluded"
-Points on the boxes' western boundaries are not counted as matching.
-"boundaries-north-excluded" Points on the boxes' northern boundaries are not
-counted as matching. "boundaries-east-excluded" Points on the boxes' eastern
-boundaries are not counted as matching. "boundaries-circle-excluded" Points
-on circles' boundary are not counted as matching.
-"boundaries-endpoints-excluded" Points on linestrings' boundary (the
-endpoints) are not counted as matching. "cached" Cache the results of this
-query in the list cache. "uncached" Do not cache the results of this query
-in the list cache. "type=long-lat-point" Specifies the format for the point
-in the data as longitude first, latitude second. "type=point" Specifies the
-format for the point in the data as latitude first, longitude second. This
-is the default format. "score-function= function " Use the selected scoring
-function. The score function may be: linear Use a linear function of the
-difference between the specified query value and the matching value in the
-index to calculate a score for this range query. reciprocal Use a reciprocal
-function of the difference between the specified query value and the
-matching value in the index to calculate a score for this range query. zero
-This range query does not contribute to the score. This is the default.
-"slope-factor= number " Apply the given number as a scaling factor to the
-slope of the scoring function. The default is 1.0. "synonym" Specifies that
-all of the terms in the $regions parameter are considered synonyms for
-scoring purposes. The result is that occurrences of more than one of the
-synonyms are scored as if there are more occurrence of the same term (as
-opposed to having a separate term that contributes to score).</p>
+                <p>Native option strings; none by default. Options by purpose - index
+selection: "coordinate-system=string", "precision=value",
+"type=long-lat-point", "type=point"; distance units: "units=value"; geometry
+boundaries: "boundaries-included", "boundaries-excluded", and
+"boundaries-<part>-excluded" where <part> is latitude, longitude, south,
+west, north, east, circle or endpoints; evaluation: "cached", "uncached";
+scoring: "score-function=function", "slope-factor=number"; term matching:
+"synonym". The native reference describes each option.</p>
               </div>
             </td>
             <td>
@@ -16421,7 +16389,7 @@ opposed to having a separate term that contributes to score).</p>
             </td>
             <td>
               <div class="doc-md-description">
-                <p>A weight for this query. The default is 1.0.</p>
+                <p>Relevance weight of this query; the server uses 1.0 when omitted.</p>
               </div>
             </td>
             <td>
@@ -16440,149 +16408,75 @@ opposed to having a separate term that contributes to score).</p>
 
                   <details class="mkdocstrings-source">
                     <summary>Source code in <code>mlclient/xquery/_cts_query.py</code></summary>
-                    <div class="highlight"><table class="highlighttable"><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal"><a href="#__codelineno-0-4397">4397</a></span>
-<span class="normal"><a href="#__codelineno-0-4398">4398</a></span>
-<span class="normal"><a href="#__codelineno-0-4399">4399</a></span>
-<span class="normal"><a href="#__codelineno-0-4400">4400</a></span>
-<span class="normal"><a href="#__codelineno-0-4401">4401</a></span>
-<span class="normal"><a href="#__codelineno-0-4402">4402</a></span>
-<span class="normal"><a href="#__codelineno-0-4403">4403</a></span>
-<span class="normal"><a href="#__codelineno-0-4404">4404</a></span>
-<span class="normal"><a href="#__codelineno-0-4405">4405</a></span>
-<span class="normal"><a href="#__codelineno-0-4406">4406</a></span>
-<span class="normal"><a href="#__codelineno-0-4407">4407</a></span>
-<span class="normal"><a href="#__codelineno-0-4408">4408</a></span>
-<span class="normal"><a href="#__codelineno-0-4409">4409</a></span>
-<span class="normal"><a href="#__codelineno-0-4410">4410</a></span>
-<span class="normal"><a href="#__codelineno-0-4411">4411</a></span>
-<span class="normal"><a href="#__codelineno-0-4412">4412</a></span>
-<span class="normal"><a href="#__codelineno-0-4413">4413</a></span>
-<span class="normal"><a href="#__codelineno-0-4414">4414</a></span>
-<span class="normal"><a href="#__codelineno-0-4415">4415</a></span>
-<span class="normal"><a href="#__codelineno-0-4416">4416</a></span>
-<span class="normal"><a href="#__codelineno-0-4417">4417</a></span>
-<span class="normal"><a href="#__codelineno-0-4418">4418</a></span>
-<span class="normal"><a href="#__codelineno-0-4419">4419</a></span>
-<span class="normal"><a href="#__codelineno-0-4420">4420</a></span>
-<span class="normal"><a href="#__codelineno-0-4421">4421</a></span>
-<span class="normal"><a href="#__codelineno-0-4422">4422</a></span>
-<span class="normal"><a href="#__codelineno-0-4423">4423</a></span>
-<span class="normal"><a href="#__codelineno-0-4424">4424</a></span>
-<span class="normal"><a href="#__codelineno-0-4425">4425</a></span>
-<span class="normal"><a href="#__codelineno-0-4426">4426</a></span>
-<span class="normal"><a href="#__codelineno-0-4427">4427</a></span>
-<span class="normal"><a href="#__codelineno-0-4428">4428</a></span>
-<span class="normal"><a href="#__codelineno-0-4429">4429</a></span>
-<span class="normal"><a href="#__codelineno-0-4430">4430</a></span>
-<span class="normal"><a href="#__codelineno-0-4431">4431</a></span>
-<span class="normal"><a href="#__codelineno-0-4432">4432</a></span>
-<span class="normal"><a href="#__codelineno-0-4433">4433</a></span>
-<span class="normal"><a href="#__codelineno-0-4434">4434</a></span>
-<span class="normal"><a href="#__codelineno-0-4435">4435</a></span>
-<span class="normal"><a href="#__codelineno-0-4436">4436</a></span>
-<span class="normal"><a href="#__codelineno-0-4437">4437</a></span>
-<span class="normal"><a href="#__codelineno-0-4438">4438</a></span>
-<span class="normal"><a href="#__codelineno-0-4439">4439</a></span>
-<span class="normal"><a href="#__codelineno-0-4440">4440</a></span>
-<span class="normal"><a href="#__codelineno-0-4441">4441</a></span>
-<span class="normal"><a href="#__codelineno-0-4442">4442</a></span>
-<span class="normal"><a href="#__codelineno-0-4443">4443</a></span>
-<span class="normal"><a href="#__codelineno-0-4444">4444</a></span>
-<span class="normal"><a href="#__codelineno-0-4445">4445</a></span>
-<span class="normal"><a href="#__codelineno-0-4446">4446</a></span>
-<span class="normal"><a href="#__codelineno-0-4447">4447</a></span>
-<span class="normal"><a href="#__codelineno-0-4448">4448</a></span>
-<span class="normal"><a href="#__codelineno-0-4449">4449</a></span>
-<span class="normal"><a href="#__codelineno-0-4450">4450</a></span>
-<span class="normal"><a href="#__codelineno-0-4451">4451</a></span>
-<span class="normal"><a href="#__codelineno-0-4452">4452</a></span>
-<span class="normal"><a href="#__codelineno-0-4453">4453</a></span>
-<span class="normal"><a href="#__codelineno-0-4454">4454</a></span>
-<span class="normal"><a href="#__codelineno-0-4455">4455</a></span>
-<span class="normal"><a href="#__codelineno-0-4456">4456</a></span>
-<span class="normal"><a href="#__codelineno-0-4457">4457</a></span>
-<span class="normal"><a href="#__codelineno-0-4458">4458</a></span>
-<span class="normal"><a href="#__codelineno-0-4459">4459</a></span>
-<span class="normal"><a href="#__codelineno-0-4460">4460</a></span>
-<span class="normal"><a href="#__codelineno-0-4461">4461</a></span>
-<span class="normal"><a href="#__codelineno-0-4462">4462</a></span>
-<span class="normal"><a href="#__codelineno-0-4463">4463</a></span>
-<span class="normal"><a href="#__codelineno-0-4464">4464</a></span>
-<span class="normal"><a href="#__codelineno-0-4465">4465</a></span>
-<span class="normal"><a href="#__codelineno-0-4466">4466</a></span>
-<span class="normal"><a href="#__codelineno-0-4467">4467</a></span>
-<span class="normal"><a href="#__codelineno-0-4468">4468</a></span></pre></div></td><td class="code"><div><pre><span></span><code><a id="__codelineno-0-4397" name="__codelineno-0-4397"></a><span class="k">def</span><span class="w"> </span><span class="fm">__init__</span><span class="p">(</span>
-<a id="__codelineno-0-4398" name="__codelineno-0-4398"></a>    <span class="bp">self</span><span class="p">,</span>
-<a id="__codelineno-0-4399" name="__codelineno-0-4399"></a>    <span class="n">path_expression</span><span class="p">:</span> <span class="n">StringInput</span><span class="p">,</span>
-<a id="__codelineno-0-4400" name="__codelineno-0-4400"></a>    <span class="n">regions</span><span class="p">:</span> <span class="n">XqyExpression</span> <span class="o">|</span> <span class="nb">list</span><span class="p">[</span><span class="n">XqyExpression</span><span class="p">]</span> <span class="o">|</span> <span class="kc">None</span><span class="p">,</span>
-<a id="__codelineno-0-4401" name="__codelineno-0-4401"></a>    <span class="o">*</span><span class="p">,</span>
-<a id="__codelineno-0-4402" name="__codelineno-0-4402"></a>    <span class="n">options</span><span class="p">:</span> <span class="n">StringInput</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
-<a id="__codelineno-0-4403" name="__codelineno-0-4403"></a>    <span class="n">weight</span><span class="p">:</span> <span class="nb">float</span> <span class="o">|</span> <span class="n">XqyExpression</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
-<a id="__codelineno-0-4404" name="__codelineno-0-4404"></a><span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
-<a id="__codelineno-0-4405" name="__codelineno-0-4405"></a><span class="w">    </span><span class="sd">&quot;&quot;&quot;Snapshot native constructor arguments.</span>
-<a id="__codelineno-0-4406" name="__codelineno-0-4406"></a>
-<a id="__codelineno-0-4407" name="__codelineno-0-4407"></a><span class="sd">    Parameters</span>
-<a id="__codelineno-0-4408" name="__codelineno-0-4408"></a><span class="sd">    ----------</span>
-<a id="__codelineno-0-4409" name="__codelineno-0-4409"></a><span class="sd">    path_expression : StringInput</span>
-<a id="__codelineno-0-4410" name="__codelineno-0-4410"></a><span class="sd">        One or more path expressions to match. When multiple path expressions are</span>
-<a id="__codelineno-0-4411" name="__codelineno-0-4411"></a><span class="sd">        specified, the query matches if any path expression matches.</span>
-<a id="__codelineno-0-4412" name="__codelineno-0-4412"></a><span class="sd">    regions : XqyExpression | list[XqyExpression] | None</span>
-<a id="__codelineno-0-4413" name="__codelineno-0-4413"></a><span class="sd">        One or more geographic boxes, circles, polygons, or points. Where multiple</span>
-<a id="__codelineno-0-4414" name="__codelineno-0-4414"></a><span class="sd">        regions are specified, the query matches if any region matches.</span>
-<a id="__codelineno-0-4415" name="__codelineno-0-4415"></a><span class="sd">    options : StringInput, optional</span>
-<a id="__codelineno-0-4416" name="__codelineno-0-4416"></a><span class="sd">        Options to this query. The default is (). Options include:</span>
-<a id="__codelineno-0-4417" name="__codelineno-0-4417"></a><span class="sd">        &quot;coordinate-system= string &quot; Use the given coordinate system. Valid values</span>
-<a id="__codelineno-0-4418" name="__codelineno-0-4418"></a><span class="sd">        are: wgs84 The WGS84 coordinate system with degrees as the angular unit.</span>
-<a id="__codelineno-0-4419" name="__codelineno-0-4419"></a><span class="sd">        wgs84/radians The WGS84 coordinate system with radians as the angular unit.</span>
-<a id="__codelineno-0-4420" name="__codelineno-0-4420"></a><span class="sd">        wgs84/double The WGS84 coordinate system at double precision with degrees as</span>
-<a id="__codelineno-0-4421" name="__codelineno-0-4421"></a><span class="sd">        the angular unit. wgs84/radians/double The WGS84 coordinate system at double</span>
-<a id="__codelineno-0-4422" name="__codelineno-0-4422"></a><span class="sd">        precision with radians as the angular unit. etrs89 The ETRS89 coordinate</span>
-<a id="__codelineno-0-4423" name="__codelineno-0-4423"></a><span class="sd">        system. etrs89/double The ETRS89 coordinate system at double precision. raw</span>
-<a id="__codelineno-0-4424" name="__codelineno-0-4424"></a><span class="sd">        The raw (unmapped) coordinate system. raw/double The raw coordinate system</span>
-<a id="__codelineno-0-4425" name="__codelineno-0-4425"></a><span class="sd">        at double precision. &quot;precision= value &quot; Use the coordinate system at the</span>
-<a id="__codelineno-0-4426" name="__codelineno-0-4426"></a><span class="sd">        given precision. Allowed values: float and double . &quot;units= value &quot; Measure</span>
-<a id="__codelineno-0-4427" name="__codelineno-0-4427"></a><span class="sd">        distance and the radii of circles in the specified units. Allowed values:</span>
-<a id="__codelineno-0-4428" name="__codelineno-0-4428"></a><span class="sd">        miles (default), km , feet , meters . &quot;boundaries-included&quot; Points on</span>
-<a id="__codelineno-0-4429" name="__codelineno-0-4429"></a><span class="sd">        boxes&#39;, circles&#39;, and polygons&#39; boundaries are counted as matching. This is</span>
-<a id="__codelineno-0-4430" name="__codelineno-0-4430"></a><span class="sd">        the default. &quot;boundaries-excluded&quot; Points on boxes&#39;, circles&#39;, and polygons&#39;</span>
-<a id="__codelineno-0-4431" name="__codelineno-0-4431"></a><span class="sd">        boundaries are not counted as matching. &quot;boundaries-latitude-excluded&quot;</span>
-<a id="__codelineno-0-4432" name="__codelineno-0-4432"></a><span class="sd">        Points on boxes&#39; latitude boundaries are not counted as matching.</span>
-<a id="__codelineno-0-4433" name="__codelineno-0-4433"></a><span class="sd">        &quot;boundaries-longitude-excluded&quot; Points on boxes&#39; longitude boundaries are</span>
-<a id="__codelineno-0-4434" name="__codelineno-0-4434"></a><span class="sd">        not counted as matching. &quot;boundaries-south-excluded&quot; Points on the boxes&#39;</span>
-<a id="__codelineno-0-4435" name="__codelineno-0-4435"></a><span class="sd">        southern boundaries are not counted as matching. &quot;boundaries-west-excluded&quot;</span>
-<a id="__codelineno-0-4436" name="__codelineno-0-4436"></a><span class="sd">        Points on the boxes&#39; western boundaries are not counted as matching.</span>
-<a id="__codelineno-0-4437" name="__codelineno-0-4437"></a><span class="sd">        &quot;boundaries-north-excluded&quot; Points on the boxes&#39; northern boundaries are not</span>
-<a id="__codelineno-0-4438" name="__codelineno-0-4438"></a><span class="sd">        counted as matching. &quot;boundaries-east-excluded&quot; Points on the boxes&#39; eastern</span>
-<a id="__codelineno-0-4439" name="__codelineno-0-4439"></a><span class="sd">        boundaries are not counted as matching. &quot;boundaries-circle-excluded&quot; Points</span>
-<a id="__codelineno-0-4440" name="__codelineno-0-4440"></a><span class="sd">        on circles&#39; boundary are not counted as matching.</span>
-<a id="__codelineno-0-4441" name="__codelineno-0-4441"></a><span class="sd">        &quot;boundaries-endpoints-excluded&quot; Points on linestrings&#39; boundary (the</span>
-<a id="__codelineno-0-4442" name="__codelineno-0-4442"></a><span class="sd">        endpoints) are not counted as matching. &quot;cached&quot; Cache the results of this</span>
-<a id="__codelineno-0-4443" name="__codelineno-0-4443"></a><span class="sd">        query in the list cache. &quot;uncached&quot; Do not cache the results of this query</span>
-<a id="__codelineno-0-4444" name="__codelineno-0-4444"></a><span class="sd">        in the list cache. &quot;type=long-lat-point&quot; Specifies the format for the point</span>
-<a id="__codelineno-0-4445" name="__codelineno-0-4445"></a><span class="sd">        in the data as longitude first, latitude second. &quot;type=point&quot; Specifies the</span>
-<a id="__codelineno-0-4446" name="__codelineno-0-4446"></a><span class="sd">        format for the point in the data as latitude first, longitude second. This</span>
-<a id="__codelineno-0-4447" name="__codelineno-0-4447"></a><span class="sd">        is the default format. &quot;score-function= function &quot; Use the selected scoring</span>
-<a id="__codelineno-0-4448" name="__codelineno-0-4448"></a><span class="sd">        function. The score function may be: linear Use a linear function of the</span>
-<a id="__codelineno-0-4449" name="__codelineno-0-4449"></a><span class="sd">        difference between the specified query value and the matching value in the</span>
-<a id="__codelineno-0-4450" name="__codelineno-0-4450"></a><span class="sd">        index to calculate a score for this range query. reciprocal Use a reciprocal</span>
-<a id="__codelineno-0-4451" name="__codelineno-0-4451"></a><span class="sd">        function of the difference between the specified query value and the</span>
-<a id="__codelineno-0-4452" name="__codelineno-0-4452"></a><span class="sd">        matching value in the index to calculate a score for this range query. zero</span>
-<a id="__codelineno-0-4453" name="__codelineno-0-4453"></a><span class="sd">        This range query does not contribute to the score. This is the default.</span>
-<a id="__codelineno-0-4454" name="__codelineno-0-4454"></a><span class="sd">        &quot;slope-factor= number &quot; Apply the given number as a scaling factor to the</span>
-<a id="__codelineno-0-4455" name="__codelineno-0-4455"></a><span class="sd">        slope of the scoring function. The default is 1.0. &quot;synonym&quot; Specifies that</span>
-<a id="__codelineno-0-4456" name="__codelineno-0-4456"></a><span class="sd">        all of the terms in the $regions parameter are considered synonyms for</span>
-<a id="__codelineno-0-4457" name="__codelineno-0-4457"></a><span class="sd">        scoring purposes. The result is that occurrences of more than one of the</span>
-<a id="__codelineno-0-4458" name="__codelineno-0-4458"></a><span class="sd">        synonyms are scored as if there are more occurrence of the same term (as</span>
-<a id="__codelineno-0-4459" name="__codelineno-0-4459"></a><span class="sd">        opposed to having a separate term that contributes to score).</span>
-<a id="__codelineno-0-4460" name="__codelineno-0-4460"></a><span class="sd">    weight : float | XqyExpression | None, optional</span>
-<a id="__codelineno-0-4461" name="__codelineno-0-4461"></a><span class="sd">        A weight for this query. The default is 1.0.</span>
-<a id="__codelineno-0-4462" name="__codelineno-0-4462"></a><span class="sd">    &quot;&quot;&quot;</span>
-<a id="__codelineno-0-4463" name="__codelineno-0-4463"></a>    <span class="bp">self</span><span class="o">.</span><span class="n">_snapshot</span><span class="p">(</span>
-<a id="__codelineno-0-4464" name="__codelineno-0-4464"></a>        <span class="n">path_expression</span><span class="o">=</span><span class="n">as_expr</span><span class="p">(</span><span class="n">path_expression</span><span class="p">),</span>
-<a id="__codelineno-0-4465" name="__codelineno-0-4465"></a>        <span class="n">regions</span><span class="o">=</span><span class="n">as_expr</span><span class="p">(</span><span class="n">regions</span><span class="p">),</span>
-<a id="__codelineno-0-4466" name="__codelineno-0-4466"></a>        <span class="n">options</span><span class="o">=</span><span class="n">_optional</span><span class="p">(</span><span class="n">options</span><span class="p">),</span>
-<a id="__codelineno-0-4467" name="__codelineno-0-4467"></a>        <span class="n">weight</span><span class="o">=</span><span class="n">_optional_double</span><span class="p">(</span><span class="n">weight</span><span class="p">),</span>
-<a id="__codelineno-0-4468" name="__codelineno-0-4468"></a>    <span class="p">)</span>
+                    <div class="highlight"><table class="highlighttable"><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal"><a href="#__codelineno-0-3910">3910</a></span>
+<span class="normal"><a href="#__codelineno-0-3911">3911</a></span>
+<span class="normal"><a href="#__codelineno-0-3912">3912</a></span>
+<span class="normal"><a href="#__codelineno-0-3913">3913</a></span>
+<span class="normal"><a href="#__codelineno-0-3914">3914</a></span>
+<span class="normal"><a href="#__codelineno-0-3915">3915</a></span>
+<span class="normal"><a href="#__codelineno-0-3916">3916</a></span>
+<span class="normal"><a href="#__codelineno-0-3917">3917</a></span>
+<span class="normal"><a href="#__codelineno-0-3918">3918</a></span>
+<span class="normal"><a href="#__codelineno-0-3919">3919</a></span>
+<span class="normal"><a href="#__codelineno-0-3920">3920</a></span>
+<span class="normal"><a href="#__codelineno-0-3921">3921</a></span>
+<span class="normal"><a href="#__codelineno-0-3922">3922</a></span>
+<span class="normal"><a href="#__codelineno-0-3923">3923</a></span>
+<span class="normal"><a href="#__codelineno-0-3924">3924</a></span>
+<span class="normal"><a href="#__codelineno-0-3925">3925</a></span>
+<span class="normal"><a href="#__codelineno-0-3926">3926</a></span>
+<span class="normal"><a href="#__codelineno-0-3927">3927</a></span>
+<span class="normal"><a href="#__codelineno-0-3928">3928</a></span>
+<span class="normal"><a href="#__codelineno-0-3929">3929</a></span>
+<span class="normal"><a href="#__codelineno-0-3930">3930</a></span>
+<span class="normal"><a href="#__codelineno-0-3931">3931</a></span>
+<span class="normal"><a href="#__codelineno-0-3932">3932</a></span>
+<span class="normal"><a href="#__codelineno-0-3933">3933</a></span>
+<span class="normal"><a href="#__codelineno-0-3934">3934</a></span>
+<span class="normal"><a href="#__codelineno-0-3935">3935</a></span>
+<span class="normal"><a href="#__codelineno-0-3936">3936</a></span>
+<span class="normal"><a href="#__codelineno-0-3937">3937</a></span>
+<span class="normal"><a href="#__codelineno-0-3938">3938</a></span>
+<span class="normal"><a href="#__codelineno-0-3939">3939</a></span>
+<span class="normal"><a href="#__codelineno-0-3940">3940</a></span>
+<span class="normal"><a href="#__codelineno-0-3941">3941</a></span>
+<span class="normal"><a href="#__codelineno-0-3942">3942</a></span>
+<span class="normal"><a href="#__codelineno-0-3943">3943</a></span>
+<span class="normal"><a href="#__codelineno-0-3944">3944</a></span></pre></div></td><td class="code"><div><pre><span></span><code><a id="__codelineno-0-3910" name="__codelineno-0-3910"></a><span class="k">def</span><span class="w"> </span><span class="fm">__init__</span><span class="p">(</span>
+<a id="__codelineno-0-3911" name="__codelineno-0-3911"></a>    <span class="bp">self</span><span class="p">,</span>
+<a id="__codelineno-0-3912" name="__codelineno-0-3912"></a>    <span class="n">path_expression</span><span class="p">:</span> <span class="n">StringInput</span><span class="p">,</span>
+<a id="__codelineno-0-3913" name="__codelineno-0-3913"></a>    <span class="n">regions</span><span class="p">:</span> <span class="n">XqyExpression</span> <span class="o">|</span> <span class="nb">list</span><span class="p">[</span><span class="n">XqyExpression</span><span class="p">]</span> <span class="o">|</span> <span class="kc">None</span><span class="p">,</span>
+<a id="__codelineno-0-3914" name="__codelineno-0-3914"></a>    <span class="o">*</span><span class="p">,</span>
+<a id="__codelineno-0-3915" name="__codelineno-0-3915"></a>    <span class="n">options</span><span class="p">:</span> <span class="n">StringInput</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
+<a id="__codelineno-0-3916" name="__codelineno-0-3916"></a>    <span class="n">weight</span><span class="p">:</span> <span class="nb">float</span> <span class="o">|</span> <span class="n">XqyExpression</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
+<a id="__codelineno-0-3917" name="__codelineno-0-3917"></a><span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
+<a id="__codelineno-0-3918" name="__codelineno-0-3918"></a><span class="w">    </span><span class="sd">&quot;&quot;&quot;Snapshot native constructor arguments.</span>
+<a id="__codelineno-0-3919" name="__codelineno-0-3919"></a>
+<a id="__codelineno-0-3920" name="__codelineno-0-3920"></a><span class="sd">    Parameters</span>
+<a id="__codelineno-0-3921" name="__codelineno-0-3921"></a><span class="sd">    ----------</span>
+<a id="__codelineno-0-3922" name="__codelineno-0-3922"></a><span class="sd">    path_expression : StringInput</span>
+<a id="__codelineno-0-3923" name="__codelineno-0-3923"></a><span class="sd">        Path expressions to match; any one of them may match.</span>
+<a id="__codelineno-0-3924" name="__codelineno-0-3924"></a><span class="sd">    regions : XqyExpression | list[XqyExpression] | None</span>
+<a id="__codelineno-0-3925" name="__codelineno-0-3925"></a><span class="sd">        Regions (boxes, circles, polygons or points) to match; any one of them may</span>
+<a id="__codelineno-0-3926" name="__codelineno-0-3926"></a><span class="sd">        match.</span>
+<a id="__codelineno-0-3927" name="__codelineno-0-3927"></a><span class="sd">    options : StringInput, optional</span>
+<a id="__codelineno-0-3928" name="__codelineno-0-3928"></a><span class="sd">        Native option strings; none by default. Options by purpose - index</span>
+<a id="__codelineno-0-3929" name="__codelineno-0-3929"></a><span class="sd">        selection: &quot;coordinate-system=string&quot;, &quot;precision=value&quot;,</span>
+<a id="__codelineno-0-3930" name="__codelineno-0-3930"></a><span class="sd">        &quot;type=long-lat-point&quot;, &quot;type=point&quot;; distance units: &quot;units=value&quot;; geometry</span>
+<a id="__codelineno-0-3931" name="__codelineno-0-3931"></a><span class="sd">        boundaries: &quot;boundaries-included&quot;, &quot;boundaries-excluded&quot;, and</span>
+<a id="__codelineno-0-3932" name="__codelineno-0-3932"></a><span class="sd">        &quot;boundaries-&lt;part&gt;-excluded&quot; where &lt;part&gt; is latitude, longitude, south,</span>
+<a id="__codelineno-0-3933" name="__codelineno-0-3933"></a><span class="sd">        west, north, east, circle or endpoints; evaluation: &quot;cached&quot;, &quot;uncached&quot;;</span>
+<a id="__codelineno-0-3934" name="__codelineno-0-3934"></a><span class="sd">        scoring: &quot;score-function=function&quot;, &quot;slope-factor=number&quot;; term matching:</span>
+<a id="__codelineno-0-3935" name="__codelineno-0-3935"></a><span class="sd">        &quot;synonym&quot;. The native reference describes each option.</span>
+<a id="__codelineno-0-3936" name="__codelineno-0-3936"></a><span class="sd">    weight : float | XqyExpression | None, optional</span>
+<a id="__codelineno-0-3937" name="__codelineno-0-3937"></a><span class="sd">        Relevance weight of this query; the server uses 1.0 when omitted.</span>
+<a id="__codelineno-0-3938" name="__codelineno-0-3938"></a><span class="sd">    &quot;&quot;&quot;</span>
+<a id="__codelineno-0-3939" name="__codelineno-0-3939"></a>    <span class="bp">self</span><span class="o">.</span><span class="n">_snapshot</span><span class="p">(</span>
+<a id="__codelineno-0-3940" name="__codelineno-0-3940"></a>        <span class="n">path_expression</span><span class="o">=</span><span class="n">as_expr</span><span class="p">(</span><span class="n">path_expression</span><span class="p">),</span>
+<a id="__codelineno-0-3941" name="__codelineno-0-3941"></a>        <span class="n">regions</span><span class="o">=</span><span class="n">as_expr</span><span class="p">(</span><span class="n">regions</span><span class="p">),</span>
+<a id="__codelineno-0-3942" name="__codelineno-0-3942"></a>        <span class="n">options</span><span class="o">=</span><span class="n">_optional</span><span class="p">(</span><span class="n">options</span><span class="p">),</span>
+<a id="__codelineno-0-3943" name="__codelineno-0-3943"></a>        <span class="n">weight</span><span class="o">=</span><span class="n">_optional_double</span><span class="p">(</span><span class="n">weight</span><span class="p">),</span>
+<a id="__codelineno-0-3944" name="__codelineno-0-3944"></a>    <span class="p">)</span>
 </code></pre></div></td></tr></table></div>
                   </details>
 

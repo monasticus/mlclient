@@ -16305,6 +16305,11 @@
 
         <p>Compile and serialize native <code>cts:json-property-word-query</code> queries.</p>
 
+
+<details class="note" open>
+  <summary>Notes</summary>
+  <p>Native reference: https://docs.marklogic.com/cts:json-property-word-query</p>
+</details>
         <p>Snapshot native constructor arguments.</p>
 
 
@@ -16328,8 +16333,7 @@
             </td>
             <td>
               <div class="doc-md-description">
-                <p>One or more JSON property names to match. When multiple names are specified,
-the query matches if any name matches.</p>
+                <p>JSON property names to match; any one of them may match.</p>
               </div>
             </td>
             <td>
@@ -16345,8 +16349,7 @@ the query matches if any name matches.</p>
             </td>
             <td>
               <div class="doc-md-description">
-                <p>Some words or phrases to match. When multiple strings are specified, the
-query matches if any string matches.</p>
+                <p>Words or phrases to match; any one of them may match.</p>
               </div>
             </td>
             <td>
@@ -16362,64 +16365,14 @@ query matches if any string matches.</p>
             </td>
             <td>
               <div class="doc-md-description">
-                <p>Options to this query. The default is (). Options include: "case-sensitive"
-A case-sensitive query. "case-insensitive" A case-insensitive query.
-"diacritic-sensitive" A diacritic-sensitive query. "diacritic-insensitive" A
-diacritic-insensitive query. "punctuation-sensitive" A punctuation-sensitive
-query. "punctuation-insensitive" A punctuation-insensitive query.
-"whitespace-sensitive" A whitespace-sensitive query.
-"whitespace-insensitive" A whitespace-insensitive query. "stemmed" A stemmed
-query. "unstemmed" An unstemmed query. "wildcarded" A wildcarded query.
-"unwildcarded" An unwildcarded query. "exact" An exact match query.
-Shorthand for "case-sensitive", "diacritic-sensitive",
-"punctuation-sensitive", "whitespace-sensitive", "unstemmed", and
-"unwildcarded". "lang= iso639code " Specifies the language of the query. The
-iso639code code portion is case-insensitive, and uses the languages
-specified by ISO 639 . The default is specified in the database
-configuration. "distance-weight= number " A weight applied based on the
-minimum distance between matches of this query. Higher weights add to the
-importance of proximity (as opposed to term matches) when the relevance
-order is calculated. The default value is 0.0 (no impact of proximity). The
-weight should be between 64 and -16. Weights greater than 64 will have the
-same effect as a weight of 64. This parameter has no effect if the word
-positions index is not enabled. This parameter has no effect on searches
-that use score-simple, score-random, or score-zero (because those scoring
-algorithms do not consider term frequency, proximity is irrelevant).
-"min-occurs= number " Specifies the minimum number of occurrences required.
-If fewer that this number of words occur, the fragment does not match. The
-default is 1. "max-occurs= number " Specifies the maximum number of
-occurrences required. If more than this number of words occur, the fragment
-does not match. The default is unbounded. "synonym" Specifies that all of
-the terms in the $text parameter are considered synonyms for scoring
-purposes. The result is that occurrences of more than one of the synonyms
-are scored as if there are more occurrences of the same term (as opposed to
-having a separate term that contributes to score). "lexicon-expand= value "
-The value is one of full , prefix-postfix , off , or heuristic (the default
-is heuristic ). An option with a value of lexicon-expand=full specifies that
-wildcards are resolved by expanding the pattern to words in a lexicon (if
-there is one available), and turning into a series of cts:word-queries ,
-even if this takes a long time to evaluate. An option with a value of
-lexicon-expand=prefix-postfix specifies that wildcards are resolved by
-expanding the pattern to the pre- and postfixes of the words in the word
-lexicon (if there is one), and turning the query into a series of character
-queries, even if it takes a long time to evaluate. An option with a value of
-lexicon-expand=off specifies that wildcards are only resolved by looking up
-character patterns in the search pattern index, not in the lexicon. An
-option with a value of lexicon-expand=heuristic , which is the default,
-specifies that wildcards are resolved by using a series of internal rules,
-such as estimating the number of lexicon entries that need to be scanned,
-seeing if the estimate crosses certain thresholds, and (if appropriate),
-using another way besides lexicon expansion to resolve the query.
-"lexicon-expansion-limit= number " Specifies the limit for lexicon
-expansion. This puts a restriction on the number of lexicon expansions that
-can be performed. If the limit is exceeded, the server may raise an error
-depending on whether the "limit-check" option is set. The default value for
-this option will be 4096. "limit-check" Specifies that an error will be
-raised if the lexicon expansion exceeds the specified limit.
-"no-limit-check" Specifies that error will not be raised if the lexicon
-expansion exceeds the specified limit. The server will try to resolve the
-wildcard. "no-limit-check" is default, if neither "limit-check" nor
-"no-limit-check" is explicitly specified.</p>
+                <p>Native option strings; none by default. Options by purpose - matching
+sensitivity: "-sensitive" or "-insensitive" forms of "case", "diacritic",
+"punctuation" and "whitespace" (for example "case-insensitive"); term
+matching: "stemmed", "unstemmed", "wildcarded", "unwildcarded", "exact",
+"lang=iso639code", "synonym", "lexicon-expand=value",
+"lexicon-expansion-limit=number", "limit-check", "no-limit-check"; scoring:
+"distance-weight=number"; occurrence counts: "min-occurs=number",
+"max-occurs=number". The native reference describes each option.</p>
               </div>
             </td>
             <td>
@@ -16435,11 +16388,9 @@ wildcard. "no-limit-check" is default, if neither "limit-check" nor
             </td>
             <td>
               <div class="doc-md-description">
-                <p>A weight for this query. Higher weights move search results up in the
-relevance order. The default is 1.0. The weight should be between 64 and
--16. Weights greater than 64 will have the same effect as a weight of 64.
-Weights less than the absolute value of 0.0625 (between -0.0625 and 0.0625)
-are rounded to 0, which means that they do not contribute to the score.</p>
+                <p>Relevance weight of this query; the server uses 1.0 when omitted. Keep it
+between -16 and 64: weights above 64 act as 64, and weights closer to zero
+than 0.0625 do not contribute to the score.</p>
               </div>
             </td>
             <td>
@@ -16458,185 +16409,77 @@ are rounded to 0, which means that they do not contribute to the score.</p>
 
                   <details class="mkdocstrings-source">
                     <summary>Source code in <code>mlclient/xquery/_cts_query.py</code></summary>
-                    <div class="highlight"><table class="highlighttable"><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal"><a href="#__codelineno-0-3916">3916</a></span>
-<span class="normal"><a href="#__codelineno-0-3917">3917</a></span>
-<span class="normal"><a href="#__codelineno-0-3918">3918</a></span>
-<span class="normal"><a href="#__codelineno-0-3919">3919</a></span>
-<span class="normal"><a href="#__codelineno-0-3920">3920</a></span>
-<span class="normal"><a href="#__codelineno-0-3921">3921</a></span>
-<span class="normal"><a href="#__codelineno-0-3922">3922</a></span>
-<span class="normal"><a href="#__codelineno-0-3923">3923</a></span>
-<span class="normal"><a href="#__codelineno-0-3924">3924</a></span>
-<span class="normal"><a href="#__codelineno-0-3925">3925</a></span>
-<span class="normal"><a href="#__codelineno-0-3926">3926</a></span>
-<span class="normal"><a href="#__codelineno-0-3927">3927</a></span>
-<span class="normal"><a href="#__codelineno-0-3928">3928</a></span>
-<span class="normal"><a href="#__codelineno-0-3929">3929</a></span>
-<span class="normal"><a href="#__codelineno-0-3930">3930</a></span>
-<span class="normal"><a href="#__codelineno-0-3931">3931</a></span>
-<span class="normal"><a href="#__codelineno-0-3932">3932</a></span>
-<span class="normal"><a href="#__codelineno-0-3933">3933</a></span>
-<span class="normal"><a href="#__codelineno-0-3934">3934</a></span>
-<span class="normal"><a href="#__codelineno-0-3935">3935</a></span>
-<span class="normal"><a href="#__codelineno-0-3936">3936</a></span>
-<span class="normal"><a href="#__codelineno-0-3937">3937</a></span>
-<span class="normal"><a href="#__codelineno-0-3938">3938</a></span>
-<span class="normal"><a href="#__codelineno-0-3939">3939</a></span>
-<span class="normal"><a href="#__codelineno-0-3940">3940</a></span>
-<span class="normal"><a href="#__codelineno-0-3941">3941</a></span>
-<span class="normal"><a href="#__codelineno-0-3942">3942</a></span>
-<span class="normal"><a href="#__codelineno-0-3943">3943</a></span>
-<span class="normal"><a href="#__codelineno-0-3944">3944</a></span>
-<span class="normal"><a href="#__codelineno-0-3945">3945</a></span>
-<span class="normal"><a href="#__codelineno-0-3946">3946</a></span>
-<span class="normal"><a href="#__codelineno-0-3947">3947</a></span>
-<span class="normal"><a href="#__codelineno-0-3948">3948</a></span>
-<span class="normal"><a href="#__codelineno-0-3949">3949</a></span>
-<span class="normal"><a href="#__codelineno-0-3950">3950</a></span>
-<span class="normal"><a href="#__codelineno-0-3951">3951</a></span>
-<span class="normal"><a href="#__codelineno-0-3952">3952</a></span>
-<span class="normal"><a href="#__codelineno-0-3953">3953</a></span>
-<span class="normal"><a href="#__codelineno-0-3954">3954</a></span>
-<span class="normal"><a href="#__codelineno-0-3955">3955</a></span>
-<span class="normal"><a href="#__codelineno-0-3956">3956</a></span>
-<span class="normal"><a href="#__codelineno-0-3957">3957</a></span>
-<span class="normal"><a href="#__codelineno-0-3958">3958</a></span>
-<span class="normal"><a href="#__codelineno-0-3959">3959</a></span>
-<span class="normal"><a href="#__codelineno-0-3960">3960</a></span>
-<span class="normal"><a href="#__codelineno-0-3961">3961</a></span>
-<span class="normal"><a href="#__codelineno-0-3962">3962</a></span>
-<span class="normal"><a href="#__codelineno-0-3963">3963</a></span>
-<span class="normal"><a href="#__codelineno-0-3964">3964</a></span>
-<span class="normal"><a href="#__codelineno-0-3965">3965</a></span>
-<span class="normal"><a href="#__codelineno-0-3966">3966</a></span>
-<span class="normal"><a href="#__codelineno-0-3967">3967</a></span>
-<span class="normal"><a href="#__codelineno-0-3968">3968</a></span>
-<span class="normal"><a href="#__codelineno-0-3969">3969</a></span>
-<span class="normal"><a href="#__codelineno-0-3970">3970</a></span>
-<span class="normal"><a href="#__codelineno-0-3971">3971</a></span>
-<span class="normal"><a href="#__codelineno-0-3972">3972</a></span>
-<span class="normal"><a href="#__codelineno-0-3973">3973</a></span>
-<span class="normal"><a href="#__codelineno-0-3974">3974</a></span>
-<span class="normal"><a href="#__codelineno-0-3975">3975</a></span>
-<span class="normal"><a href="#__codelineno-0-3976">3976</a></span>
-<span class="normal"><a href="#__codelineno-0-3977">3977</a></span>
-<span class="normal"><a href="#__codelineno-0-3978">3978</a></span>
-<span class="normal"><a href="#__codelineno-0-3979">3979</a></span>
-<span class="normal"><a href="#__codelineno-0-3980">3980</a></span>
-<span class="normal"><a href="#__codelineno-0-3981">3981</a></span>
-<span class="normal"><a href="#__codelineno-0-3982">3982</a></span>
-<span class="normal"><a href="#__codelineno-0-3983">3983</a></span>
-<span class="normal"><a href="#__codelineno-0-3984">3984</a></span>
-<span class="normal"><a href="#__codelineno-0-3985">3985</a></span>
-<span class="normal"><a href="#__codelineno-0-3986">3986</a></span>
-<span class="normal"><a href="#__codelineno-0-3987">3987</a></span>
-<span class="normal"><a href="#__codelineno-0-3988">3988</a></span>
-<span class="normal"><a href="#__codelineno-0-3989">3989</a></span>
-<span class="normal"><a href="#__codelineno-0-3990">3990</a></span>
-<span class="normal"><a href="#__codelineno-0-3991">3991</a></span>
-<span class="normal"><a href="#__codelineno-0-3992">3992</a></span>
-<span class="normal"><a href="#__codelineno-0-3993">3993</a></span>
-<span class="normal"><a href="#__codelineno-0-3994">3994</a></span>
-<span class="normal"><a href="#__codelineno-0-3995">3995</a></span>
-<span class="normal"><a href="#__codelineno-0-3996">3996</a></span>
-<span class="normal"><a href="#__codelineno-0-3997">3997</a></span>
-<span class="normal"><a href="#__codelineno-0-3998">3998</a></span>
-<span class="normal"><a href="#__codelineno-0-3999">3999</a></span>
-<span class="normal"><a href="#__codelineno-0-4000">4000</a></span>
-<span class="normal"><a href="#__codelineno-0-4001">4001</a></span>
-<span class="normal"><a href="#__codelineno-0-4002">4002</a></span>
-<span class="normal"><a href="#__codelineno-0-4003">4003</a></span>
-<span class="normal"><a href="#__codelineno-0-4004">4004</a></span>
-<span class="normal"><a href="#__codelineno-0-4005">4005</a></span></pre></div></td><td class="code"><div><pre><span></span><code><a id="__codelineno-0-3916" name="__codelineno-0-3916"></a><span class="k">def</span><span class="w"> </span><span class="fm">__init__</span><span class="p">(</span>
-<a id="__codelineno-0-3917" name="__codelineno-0-3917"></a>    <span class="bp">self</span><span class="p">,</span>
-<a id="__codelineno-0-3918" name="__codelineno-0-3918"></a>    <span class="n">property_name</span><span class="p">:</span> <span class="n">StringInput</span><span class="p">,</span>
-<a id="__codelineno-0-3919" name="__codelineno-0-3919"></a>    <span class="n">text</span><span class="p">:</span> <span class="n">StringInput</span><span class="p">,</span>
-<a id="__codelineno-0-3920" name="__codelineno-0-3920"></a>    <span class="o">*</span><span class="p">,</span>
-<a id="__codelineno-0-3921" name="__codelineno-0-3921"></a>    <span class="n">options</span><span class="p">:</span> <span class="n">StringInput</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
-<a id="__codelineno-0-3922" name="__codelineno-0-3922"></a>    <span class="n">weight</span><span class="p">:</span> <span class="nb">float</span> <span class="o">|</span> <span class="n">XqyExpression</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
-<a id="__codelineno-0-3923" name="__codelineno-0-3923"></a><span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
-<a id="__codelineno-0-3924" name="__codelineno-0-3924"></a><span class="w">    </span><span class="sd">&quot;&quot;&quot;Snapshot native constructor arguments.</span>
-<a id="__codelineno-0-3925" name="__codelineno-0-3925"></a>
-<a id="__codelineno-0-3926" name="__codelineno-0-3926"></a><span class="sd">    Parameters</span>
-<a id="__codelineno-0-3927" name="__codelineno-0-3927"></a><span class="sd">    ----------</span>
-<a id="__codelineno-0-3928" name="__codelineno-0-3928"></a><span class="sd">    property_name : StringInput</span>
-<a id="__codelineno-0-3929" name="__codelineno-0-3929"></a><span class="sd">        One or more JSON property names to match. When multiple names are specified,</span>
-<a id="__codelineno-0-3930" name="__codelineno-0-3930"></a><span class="sd">        the query matches if any name matches.</span>
-<a id="__codelineno-0-3931" name="__codelineno-0-3931"></a><span class="sd">    text : StringInput</span>
-<a id="__codelineno-0-3932" name="__codelineno-0-3932"></a><span class="sd">        Some words or phrases to match. When multiple strings are specified, the</span>
-<a id="__codelineno-0-3933" name="__codelineno-0-3933"></a><span class="sd">        query matches if any string matches.</span>
-<a id="__codelineno-0-3934" name="__codelineno-0-3934"></a><span class="sd">    options : StringInput, optional</span>
-<a id="__codelineno-0-3935" name="__codelineno-0-3935"></a><span class="sd">        Options to this query. The default is (). Options include: &quot;case-sensitive&quot;</span>
-<a id="__codelineno-0-3936" name="__codelineno-0-3936"></a><span class="sd">        A case-sensitive query. &quot;case-insensitive&quot; A case-insensitive query.</span>
-<a id="__codelineno-0-3937" name="__codelineno-0-3937"></a><span class="sd">        &quot;diacritic-sensitive&quot; A diacritic-sensitive query. &quot;diacritic-insensitive&quot; A</span>
-<a id="__codelineno-0-3938" name="__codelineno-0-3938"></a><span class="sd">        diacritic-insensitive query. &quot;punctuation-sensitive&quot; A punctuation-sensitive</span>
-<a id="__codelineno-0-3939" name="__codelineno-0-3939"></a><span class="sd">        query. &quot;punctuation-insensitive&quot; A punctuation-insensitive query.</span>
-<a id="__codelineno-0-3940" name="__codelineno-0-3940"></a><span class="sd">        &quot;whitespace-sensitive&quot; A whitespace-sensitive query.</span>
-<a id="__codelineno-0-3941" name="__codelineno-0-3941"></a><span class="sd">        &quot;whitespace-insensitive&quot; A whitespace-insensitive query. &quot;stemmed&quot; A stemmed</span>
-<a id="__codelineno-0-3942" name="__codelineno-0-3942"></a><span class="sd">        query. &quot;unstemmed&quot; An unstemmed query. &quot;wildcarded&quot; A wildcarded query.</span>
-<a id="__codelineno-0-3943" name="__codelineno-0-3943"></a><span class="sd">        &quot;unwildcarded&quot; An unwildcarded query. &quot;exact&quot; An exact match query.</span>
-<a id="__codelineno-0-3944" name="__codelineno-0-3944"></a><span class="sd">        Shorthand for &quot;case-sensitive&quot;, &quot;diacritic-sensitive&quot;,</span>
-<a id="__codelineno-0-3945" name="__codelineno-0-3945"></a><span class="sd">        &quot;punctuation-sensitive&quot;, &quot;whitespace-sensitive&quot;, &quot;unstemmed&quot;, and</span>
-<a id="__codelineno-0-3946" name="__codelineno-0-3946"></a><span class="sd">        &quot;unwildcarded&quot;. &quot;lang= iso639code &quot; Specifies the language of the query. The</span>
-<a id="__codelineno-0-3947" name="__codelineno-0-3947"></a><span class="sd">        iso639code code portion is case-insensitive, and uses the languages</span>
-<a id="__codelineno-0-3948" name="__codelineno-0-3948"></a><span class="sd">        specified by ISO 639 . The default is specified in the database</span>
-<a id="__codelineno-0-3949" name="__codelineno-0-3949"></a><span class="sd">        configuration. &quot;distance-weight= number &quot; A weight applied based on the</span>
-<a id="__codelineno-0-3950" name="__codelineno-0-3950"></a><span class="sd">        minimum distance between matches of this query. Higher weights add to the</span>
-<a id="__codelineno-0-3951" name="__codelineno-0-3951"></a><span class="sd">        importance of proximity (as opposed to term matches) when the relevance</span>
-<a id="__codelineno-0-3952" name="__codelineno-0-3952"></a><span class="sd">        order is calculated. The default value is 0.0 (no impact of proximity). The</span>
-<a id="__codelineno-0-3953" name="__codelineno-0-3953"></a><span class="sd">        weight should be between 64 and -16. Weights greater than 64 will have the</span>
-<a id="__codelineno-0-3954" name="__codelineno-0-3954"></a><span class="sd">        same effect as a weight of 64. This parameter has no effect if the word</span>
-<a id="__codelineno-0-3955" name="__codelineno-0-3955"></a><span class="sd">        positions index is not enabled. This parameter has no effect on searches</span>
-<a id="__codelineno-0-3956" name="__codelineno-0-3956"></a><span class="sd">        that use score-simple, score-random, or score-zero (because those scoring</span>
-<a id="__codelineno-0-3957" name="__codelineno-0-3957"></a><span class="sd">        algorithms do not consider term frequency, proximity is irrelevant).</span>
-<a id="__codelineno-0-3958" name="__codelineno-0-3958"></a><span class="sd">        &quot;min-occurs= number &quot; Specifies the minimum number of occurrences required.</span>
-<a id="__codelineno-0-3959" name="__codelineno-0-3959"></a><span class="sd">        If fewer that this number of words occur, the fragment does not match. The</span>
-<a id="__codelineno-0-3960" name="__codelineno-0-3960"></a><span class="sd">        default is 1. &quot;max-occurs= number &quot; Specifies the maximum number of</span>
-<a id="__codelineno-0-3961" name="__codelineno-0-3961"></a><span class="sd">        occurrences required. If more than this number of words occur, the fragment</span>
-<a id="__codelineno-0-3962" name="__codelineno-0-3962"></a><span class="sd">        does not match. The default is unbounded. &quot;synonym&quot; Specifies that all of</span>
-<a id="__codelineno-0-3963" name="__codelineno-0-3963"></a><span class="sd">        the terms in the $text parameter are considered synonyms for scoring</span>
-<a id="__codelineno-0-3964" name="__codelineno-0-3964"></a><span class="sd">        purposes. The result is that occurrences of more than one of the synonyms</span>
-<a id="__codelineno-0-3965" name="__codelineno-0-3965"></a><span class="sd">        are scored as if there are more occurrences of the same term (as opposed to</span>
-<a id="__codelineno-0-3966" name="__codelineno-0-3966"></a><span class="sd">        having a separate term that contributes to score). &quot;lexicon-expand= value &quot;</span>
-<a id="__codelineno-0-3967" name="__codelineno-0-3967"></a><span class="sd">        The value is one of full , prefix-postfix , off , or heuristic (the default</span>
-<a id="__codelineno-0-3968" name="__codelineno-0-3968"></a><span class="sd">        is heuristic ). An option with a value of lexicon-expand=full specifies that</span>
-<a id="__codelineno-0-3969" name="__codelineno-0-3969"></a><span class="sd">        wildcards are resolved by expanding the pattern to words in a lexicon (if</span>
-<a id="__codelineno-0-3970" name="__codelineno-0-3970"></a><span class="sd">        there is one available), and turning into a series of cts:word-queries ,</span>
-<a id="__codelineno-0-3971" name="__codelineno-0-3971"></a><span class="sd">        even if this takes a long time to evaluate. An option with a value of</span>
-<a id="__codelineno-0-3972" name="__codelineno-0-3972"></a><span class="sd">        lexicon-expand=prefix-postfix specifies that wildcards are resolved by</span>
-<a id="__codelineno-0-3973" name="__codelineno-0-3973"></a><span class="sd">        expanding the pattern to the pre- and postfixes of the words in the word</span>
-<a id="__codelineno-0-3974" name="__codelineno-0-3974"></a><span class="sd">        lexicon (if there is one), and turning the query into a series of character</span>
-<a id="__codelineno-0-3975" name="__codelineno-0-3975"></a><span class="sd">        queries, even if it takes a long time to evaluate. An option with a value of</span>
-<a id="__codelineno-0-3976" name="__codelineno-0-3976"></a><span class="sd">        lexicon-expand=off specifies that wildcards are only resolved by looking up</span>
-<a id="__codelineno-0-3977" name="__codelineno-0-3977"></a><span class="sd">        character patterns in the search pattern index, not in the lexicon. An</span>
-<a id="__codelineno-0-3978" name="__codelineno-0-3978"></a><span class="sd">        option with a value of lexicon-expand=heuristic , which is the default,</span>
-<a id="__codelineno-0-3979" name="__codelineno-0-3979"></a><span class="sd">        specifies that wildcards are resolved by using a series of internal rules,</span>
-<a id="__codelineno-0-3980" name="__codelineno-0-3980"></a><span class="sd">        such as estimating the number of lexicon entries that need to be scanned,</span>
-<a id="__codelineno-0-3981" name="__codelineno-0-3981"></a><span class="sd">        seeing if the estimate crosses certain thresholds, and (if appropriate),</span>
-<a id="__codelineno-0-3982" name="__codelineno-0-3982"></a><span class="sd">        using another way besides lexicon expansion to resolve the query.</span>
-<a id="__codelineno-0-3983" name="__codelineno-0-3983"></a><span class="sd">        &quot;lexicon-expansion-limit= number &quot; Specifies the limit for lexicon</span>
-<a id="__codelineno-0-3984" name="__codelineno-0-3984"></a><span class="sd">        expansion. This puts a restriction on the number of lexicon expansions that</span>
-<a id="__codelineno-0-3985" name="__codelineno-0-3985"></a><span class="sd">        can be performed. If the limit is exceeded, the server may raise an error</span>
-<a id="__codelineno-0-3986" name="__codelineno-0-3986"></a><span class="sd">        depending on whether the &quot;limit-check&quot; option is set. The default value for</span>
-<a id="__codelineno-0-3987" name="__codelineno-0-3987"></a><span class="sd">        this option will be 4096. &quot;limit-check&quot; Specifies that an error will be</span>
-<a id="__codelineno-0-3988" name="__codelineno-0-3988"></a><span class="sd">        raised if the lexicon expansion exceeds the specified limit.</span>
-<a id="__codelineno-0-3989" name="__codelineno-0-3989"></a><span class="sd">        &quot;no-limit-check&quot; Specifies that error will not be raised if the lexicon</span>
-<a id="__codelineno-0-3990" name="__codelineno-0-3990"></a><span class="sd">        expansion exceeds the specified limit. The server will try to resolve the</span>
-<a id="__codelineno-0-3991" name="__codelineno-0-3991"></a><span class="sd">        wildcard. &quot;no-limit-check&quot; is default, if neither &quot;limit-check&quot; nor</span>
-<a id="__codelineno-0-3992" name="__codelineno-0-3992"></a><span class="sd">        &quot;no-limit-check&quot; is explicitly specified.</span>
-<a id="__codelineno-0-3993" name="__codelineno-0-3993"></a><span class="sd">    weight : float | XqyExpression | None, optional</span>
-<a id="__codelineno-0-3994" name="__codelineno-0-3994"></a><span class="sd">        A weight for this query. Higher weights move search results up in the</span>
-<a id="__codelineno-0-3995" name="__codelineno-0-3995"></a><span class="sd">        relevance order. The default is 1.0. The weight should be between 64 and</span>
-<a id="__codelineno-0-3996" name="__codelineno-0-3996"></a><span class="sd">        -16. Weights greater than 64 will have the same effect as a weight of 64.</span>
-<a id="__codelineno-0-3997" name="__codelineno-0-3997"></a><span class="sd">        Weights less than the absolute value of 0.0625 (between -0.0625 and 0.0625)</span>
-<a id="__codelineno-0-3998" name="__codelineno-0-3998"></a><span class="sd">        are rounded to 0, which means that they do not contribute to the score.</span>
-<a id="__codelineno-0-3999" name="__codelineno-0-3999"></a><span class="sd">    &quot;&quot;&quot;</span>
-<a id="__codelineno-0-4000" name="__codelineno-0-4000"></a>    <span class="bp">self</span><span class="o">.</span><span class="n">_snapshot</span><span class="p">(</span>
-<a id="__codelineno-0-4001" name="__codelineno-0-4001"></a>        <span class="n">property_name</span><span class="o">=</span><span class="n">as_expr</span><span class="p">(</span><span class="n">property_name</span><span class="p">),</span>
-<a id="__codelineno-0-4002" name="__codelineno-0-4002"></a>        <span class="n">text</span><span class="o">=</span><span class="n">as_expr</span><span class="p">(</span><span class="n">text</span><span class="p">),</span>
-<a id="__codelineno-0-4003" name="__codelineno-0-4003"></a>        <span class="n">options</span><span class="o">=</span><span class="n">_optional</span><span class="p">(</span><span class="n">options</span><span class="p">),</span>
-<a id="__codelineno-0-4004" name="__codelineno-0-4004"></a>        <span class="n">weight</span><span class="o">=</span><span class="n">_optional_double</span><span class="p">(</span><span class="n">weight</span><span class="p">),</span>
-<a id="__codelineno-0-4005" name="__codelineno-0-4005"></a>    <span class="p">)</span>
+                    <div class="highlight"><table class="highlighttable"><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal"><a href="#__codelineno-0-3460">3460</a></span>
+<span class="normal"><a href="#__codelineno-0-3461">3461</a></span>
+<span class="normal"><a href="#__codelineno-0-3462">3462</a></span>
+<span class="normal"><a href="#__codelineno-0-3463">3463</a></span>
+<span class="normal"><a href="#__codelineno-0-3464">3464</a></span>
+<span class="normal"><a href="#__codelineno-0-3465">3465</a></span>
+<span class="normal"><a href="#__codelineno-0-3466">3466</a></span>
+<span class="normal"><a href="#__codelineno-0-3467">3467</a></span>
+<span class="normal"><a href="#__codelineno-0-3468">3468</a></span>
+<span class="normal"><a href="#__codelineno-0-3469">3469</a></span>
+<span class="normal"><a href="#__codelineno-0-3470">3470</a></span>
+<span class="normal"><a href="#__codelineno-0-3471">3471</a></span>
+<span class="normal"><a href="#__codelineno-0-3472">3472</a></span>
+<span class="normal"><a href="#__codelineno-0-3473">3473</a></span>
+<span class="normal"><a href="#__codelineno-0-3474">3474</a></span>
+<span class="normal"><a href="#__codelineno-0-3475">3475</a></span>
+<span class="normal"><a href="#__codelineno-0-3476">3476</a></span>
+<span class="normal"><a href="#__codelineno-0-3477">3477</a></span>
+<span class="normal"><a href="#__codelineno-0-3478">3478</a></span>
+<span class="normal"><a href="#__codelineno-0-3479">3479</a></span>
+<span class="normal"><a href="#__codelineno-0-3480">3480</a></span>
+<span class="normal"><a href="#__codelineno-0-3481">3481</a></span>
+<span class="normal"><a href="#__codelineno-0-3482">3482</a></span>
+<span class="normal"><a href="#__codelineno-0-3483">3483</a></span>
+<span class="normal"><a href="#__codelineno-0-3484">3484</a></span>
+<span class="normal"><a href="#__codelineno-0-3485">3485</a></span>
+<span class="normal"><a href="#__codelineno-0-3486">3486</a></span>
+<span class="normal"><a href="#__codelineno-0-3487">3487</a></span>
+<span class="normal"><a href="#__codelineno-0-3488">3488</a></span>
+<span class="normal"><a href="#__codelineno-0-3489">3489</a></span>
+<span class="normal"><a href="#__codelineno-0-3490">3490</a></span>
+<span class="normal"><a href="#__codelineno-0-3491">3491</a></span>
+<span class="normal"><a href="#__codelineno-0-3492">3492</a></span>
+<span class="normal"><a href="#__codelineno-0-3493">3493</a></span>
+<span class="normal"><a href="#__codelineno-0-3494">3494</a></span>
+<span class="normal"><a href="#__codelineno-0-3495">3495</a></span></pre></div></td><td class="code"><div><pre><span></span><code><a id="__codelineno-0-3460" name="__codelineno-0-3460"></a><span class="k">def</span><span class="w"> </span><span class="fm">__init__</span><span class="p">(</span>
+<a id="__codelineno-0-3461" name="__codelineno-0-3461"></a>    <span class="bp">self</span><span class="p">,</span>
+<a id="__codelineno-0-3462" name="__codelineno-0-3462"></a>    <span class="n">property_name</span><span class="p">:</span> <span class="n">StringInput</span><span class="p">,</span>
+<a id="__codelineno-0-3463" name="__codelineno-0-3463"></a>    <span class="n">text</span><span class="p">:</span> <span class="n">StringInput</span><span class="p">,</span>
+<a id="__codelineno-0-3464" name="__codelineno-0-3464"></a>    <span class="o">*</span><span class="p">,</span>
+<a id="__codelineno-0-3465" name="__codelineno-0-3465"></a>    <span class="n">options</span><span class="p">:</span> <span class="n">StringInput</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
+<a id="__codelineno-0-3466" name="__codelineno-0-3466"></a>    <span class="n">weight</span><span class="p">:</span> <span class="nb">float</span> <span class="o">|</span> <span class="n">XqyExpression</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
+<a id="__codelineno-0-3467" name="__codelineno-0-3467"></a><span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
+<a id="__codelineno-0-3468" name="__codelineno-0-3468"></a><span class="w">    </span><span class="sd">&quot;&quot;&quot;Snapshot native constructor arguments.</span>
+<a id="__codelineno-0-3469" name="__codelineno-0-3469"></a>
+<a id="__codelineno-0-3470" name="__codelineno-0-3470"></a><span class="sd">    Parameters</span>
+<a id="__codelineno-0-3471" name="__codelineno-0-3471"></a><span class="sd">    ----------</span>
+<a id="__codelineno-0-3472" name="__codelineno-0-3472"></a><span class="sd">    property_name : StringInput</span>
+<a id="__codelineno-0-3473" name="__codelineno-0-3473"></a><span class="sd">        JSON property names to match; any one of them may match.</span>
+<a id="__codelineno-0-3474" name="__codelineno-0-3474"></a><span class="sd">    text : StringInput</span>
+<a id="__codelineno-0-3475" name="__codelineno-0-3475"></a><span class="sd">        Words or phrases to match; any one of them may match.</span>
+<a id="__codelineno-0-3476" name="__codelineno-0-3476"></a><span class="sd">    options : StringInput, optional</span>
+<a id="__codelineno-0-3477" name="__codelineno-0-3477"></a><span class="sd">        Native option strings; none by default. Options by purpose - matching</span>
+<a id="__codelineno-0-3478" name="__codelineno-0-3478"></a><span class="sd">        sensitivity: &quot;-sensitive&quot; or &quot;-insensitive&quot; forms of &quot;case&quot;, &quot;diacritic&quot;,</span>
+<a id="__codelineno-0-3479" name="__codelineno-0-3479"></a><span class="sd">        &quot;punctuation&quot; and &quot;whitespace&quot; (for example &quot;case-insensitive&quot;); term</span>
+<a id="__codelineno-0-3480" name="__codelineno-0-3480"></a><span class="sd">        matching: &quot;stemmed&quot;, &quot;unstemmed&quot;, &quot;wildcarded&quot;, &quot;unwildcarded&quot;, &quot;exact&quot;,</span>
+<a id="__codelineno-0-3481" name="__codelineno-0-3481"></a><span class="sd">        &quot;lang=iso639code&quot;, &quot;synonym&quot;, &quot;lexicon-expand=value&quot;,</span>
+<a id="__codelineno-0-3482" name="__codelineno-0-3482"></a><span class="sd">        &quot;lexicon-expansion-limit=number&quot;, &quot;limit-check&quot;, &quot;no-limit-check&quot;; scoring:</span>
+<a id="__codelineno-0-3483" name="__codelineno-0-3483"></a><span class="sd">        &quot;distance-weight=number&quot;; occurrence counts: &quot;min-occurs=number&quot;,</span>
+<a id="__codelineno-0-3484" name="__codelineno-0-3484"></a><span class="sd">        &quot;max-occurs=number&quot;. The native reference describes each option.</span>
+<a id="__codelineno-0-3485" name="__codelineno-0-3485"></a><span class="sd">    weight : float | XqyExpression | None, optional</span>
+<a id="__codelineno-0-3486" name="__codelineno-0-3486"></a><span class="sd">        Relevance weight of this query; the server uses 1.0 when omitted. Keep it</span>
+<a id="__codelineno-0-3487" name="__codelineno-0-3487"></a><span class="sd">        between -16 and 64: weights above 64 act as 64, and weights closer to zero</span>
+<a id="__codelineno-0-3488" name="__codelineno-0-3488"></a><span class="sd">        than 0.0625 do not contribute to the score.</span>
+<a id="__codelineno-0-3489" name="__codelineno-0-3489"></a><span class="sd">    &quot;&quot;&quot;</span>
+<a id="__codelineno-0-3490" name="__codelineno-0-3490"></a>    <span class="bp">self</span><span class="o">.</span><span class="n">_snapshot</span><span class="p">(</span>
+<a id="__codelineno-0-3491" name="__codelineno-0-3491"></a>        <span class="n">property_name</span><span class="o">=</span><span class="n">as_expr</span><span class="p">(</span><span class="n">property_name</span><span class="p">),</span>
+<a id="__codelineno-0-3492" name="__codelineno-0-3492"></a>        <span class="n">text</span><span class="o">=</span><span class="n">as_expr</span><span class="p">(</span><span class="n">text</span><span class="p">),</span>
+<a id="__codelineno-0-3493" name="__codelineno-0-3493"></a>        <span class="n">options</span><span class="o">=</span><span class="n">_optional</span><span class="p">(</span><span class="n">options</span><span class="p">),</span>
+<a id="__codelineno-0-3494" name="__codelineno-0-3494"></a>        <span class="n">weight</span><span class="o">=</span><span class="n">_optional_double</span><span class="p">(</span><span class="n">weight</span><span class="p">),</span>
+<a id="__codelineno-0-3495" name="__codelineno-0-3495"></a>    <span class="p">)</span>
 </code></pre></div></td></tr></table></div>
                   </details>
 

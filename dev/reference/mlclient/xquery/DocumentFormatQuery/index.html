@@ -16299,6 +16299,11 @@
 
         <p>Compile and serialize native <code>cts:document-format-query</code> queries.</p>
 
+
+<details class="note" open>
+  <summary>Notes</summary>
+  <p>Native reference: https://docs.marklogic.com/cts:document-format-query</p>
+</details>
         <p>Snapshot native constructor arguments.</p>
 
 
@@ -16322,8 +16327,8 @@
             </td>
             <td>
               <div class="doc-md-description">
-                <p>Case insensitve one of: "json","xml","text","binary". This will result in a
-XDMP-ARG exception in case of an invalid format.</p>
+                <p>Document format, case-insensitive: "json", "xml", "text" or "binary"; other
+values raise XDMP-ARG.</p>
               </div>
             </td>
             <td>
@@ -16342,35 +16347,35 @@ XDMP-ARG exception in case of an invalid format.</p>
 
                   <details class="mkdocstrings-source">
                     <summary>Source code in <code>mlclient/xquery/_cts_query.py</code></summary>
-                    <div class="highlight"><table class="highlighttable"><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal"><a href="#__codelineno-0-1198">1198</a></span>
-<span class="normal"><a href="#__codelineno-0-1199">1199</a></span>
-<span class="normal"><a href="#__codelineno-0-1200">1200</a></span>
-<span class="normal"><a href="#__codelineno-0-1201">1201</a></span>
-<span class="normal"><a href="#__codelineno-0-1202">1202</a></span>
-<span class="normal"><a href="#__codelineno-0-1203">1203</a></span>
-<span class="normal"><a href="#__codelineno-0-1204">1204</a></span>
-<span class="normal"><a href="#__codelineno-0-1205">1205</a></span>
-<span class="normal"><a href="#__codelineno-0-1206">1206</a></span>
-<span class="normal"><a href="#__codelineno-0-1207">1207</a></span>
-<span class="normal"><a href="#__codelineno-0-1208">1208</a></span>
-<span class="normal"><a href="#__codelineno-0-1209">1209</a></span>
-<span class="normal"><a href="#__codelineno-0-1210">1210</a></span>
-<span class="normal"><a href="#__codelineno-0-1211">1211</a></span>
-<span class="normal"><a href="#__codelineno-0-1212">1212</a></span></pre></div></td><td class="code"><div><pre><span></span><code><a id="__codelineno-0-1198" name="__codelineno-0-1198"></a><span class="k">def</span><span class="w"> </span><span class="fm">__init__</span><span class="p">(</span>
-<a id="__codelineno-0-1199" name="__codelineno-0-1199"></a>    <span class="bp">self</span><span class="p">,</span>
-<a id="__codelineno-0-1200" name="__codelineno-0-1200"></a>    <span class="nb">format</span><span class="p">:</span> <span class="nb">str</span> <span class="o">|</span> <span class="n">XqyExpression</span><span class="p">,</span>
-<a id="__codelineno-0-1201" name="__codelineno-0-1201"></a><span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
-<a id="__codelineno-0-1202" name="__codelineno-0-1202"></a><span class="w">    </span><span class="sd">&quot;&quot;&quot;Snapshot native constructor arguments.</span>
-<a id="__codelineno-0-1203" name="__codelineno-0-1203"></a>
-<a id="__codelineno-0-1204" name="__codelineno-0-1204"></a><span class="sd">    Parameters</span>
-<a id="__codelineno-0-1205" name="__codelineno-0-1205"></a><span class="sd">    ----------</span>
-<a id="__codelineno-0-1206" name="__codelineno-0-1206"></a><span class="sd">    format : str | XqyExpression</span>
-<a id="__codelineno-0-1207" name="__codelineno-0-1207"></a><span class="sd">        Case insensitve one of: &quot;json&quot;,&quot;xml&quot;,&quot;text&quot;,&quot;binary&quot;. This will result in a</span>
-<a id="__codelineno-0-1208" name="__codelineno-0-1208"></a><span class="sd">        XDMP-ARG exception in case of an invalid format.</span>
-<a id="__codelineno-0-1209" name="__codelineno-0-1209"></a><span class="sd">    &quot;&quot;&quot;</span>
-<a id="__codelineno-0-1210" name="__codelineno-0-1210"></a>    <span class="bp">self</span><span class="o">.</span><span class="n">_snapshot</span><span class="p">(</span>
-<a id="__codelineno-0-1211" name="__codelineno-0-1211"></a>        <span class="nb">format</span><span class="o">=</span><span class="n">as_expr</span><span class="p">(</span><span class="nb">format</span><span class="p">),</span>
-<a id="__codelineno-0-1212" name="__codelineno-0-1212"></a>    <span class="p">)</span>
+                    <div class="highlight"><table class="highlighttable"><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal"><a href="#__codelineno-0-1250">1250</a></span>
+<span class="normal"><a href="#__codelineno-0-1251">1251</a></span>
+<span class="normal"><a href="#__codelineno-0-1252">1252</a></span>
+<span class="normal"><a href="#__codelineno-0-1253">1253</a></span>
+<span class="normal"><a href="#__codelineno-0-1254">1254</a></span>
+<span class="normal"><a href="#__codelineno-0-1255">1255</a></span>
+<span class="normal"><a href="#__codelineno-0-1256">1256</a></span>
+<span class="normal"><a href="#__codelineno-0-1257">1257</a></span>
+<span class="normal"><a href="#__codelineno-0-1258">1258</a></span>
+<span class="normal"><a href="#__codelineno-0-1259">1259</a></span>
+<span class="normal"><a href="#__codelineno-0-1260">1260</a></span>
+<span class="normal"><a href="#__codelineno-0-1261">1261</a></span>
+<span class="normal"><a href="#__codelineno-0-1262">1262</a></span>
+<span class="normal"><a href="#__codelineno-0-1263">1263</a></span>
+<span class="normal"><a href="#__codelineno-0-1264">1264</a></span></pre></div></td><td class="code"><div><pre><span></span><code><a id="__codelineno-0-1250" name="__codelineno-0-1250"></a><span class="k">def</span><span class="w"> </span><span class="fm">__init__</span><span class="p">(</span>
+<a id="__codelineno-0-1251" name="__codelineno-0-1251"></a>    <span class="bp">self</span><span class="p">,</span>
+<a id="__codelineno-0-1252" name="__codelineno-0-1252"></a>    <span class="nb">format</span><span class="p">:</span> <span class="nb">str</span> <span class="o">|</span> <span class="n">XqyExpression</span><span class="p">,</span>
+<a id="__codelineno-0-1253" name="__codelineno-0-1253"></a><span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
+<a id="__codelineno-0-1254" name="__codelineno-0-1254"></a><span class="w">    </span><span class="sd">&quot;&quot;&quot;Snapshot native constructor arguments.</span>
+<a id="__codelineno-0-1255" name="__codelineno-0-1255"></a>
+<a id="__codelineno-0-1256" name="__codelineno-0-1256"></a><span class="sd">    Parameters</span>
+<a id="__codelineno-0-1257" name="__codelineno-0-1257"></a><span class="sd">    ----------</span>
+<a id="__codelineno-0-1258" name="__codelineno-0-1258"></a><span class="sd">    format : str | XqyExpression</span>
+<a id="__codelineno-0-1259" name="__codelineno-0-1259"></a><span class="sd">        Document format, case-insensitive: &quot;json&quot;, &quot;xml&quot;, &quot;text&quot; or &quot;binary&quot;; other</span>
+<a id="__codelineno-0-1260" name="__codelineno-0-1260"></a><span class="sd">        values raise XDMP-ARG.</span>
+<a id="__codelineno-0-1261" name="__codelineno-0-1261"></a><span class="sd">    &quot;&quot;&quot;</span>
+<a id="__codelineno-0-1262" name="__codelineno-0-1262"></a>    <span class="bp">self</span><span class="o">.</span><span class="n">_snapshot</span><span class="p">(</span>
+<a id="__codelineno-0-1263" name="__codelineno-0-1263"></a>        <span class="nb">format</span><span class="o">=</span><span class="n">as_expr</span><span class="p">(</span><span class="nb">format</span><span class="p">),</span>
+<a id="__codelineno-0-1264" name="__codelineno-0-1264"></a>    <span class="p">)</span>
 </code></pre></div></td></tr></table></div>
                   </details>
 

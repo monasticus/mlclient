@@ -16334,8 +16334,7 @@
         <p>A GET request to get database details.</p>
 <p>An ApiCall implementation representing a single GET request
 to the /manage/v2/databases/{id|name} endpoint.</p>
-<p>This resource address returns information on the specified database.
-The database can be identified either by ID or name.
+<p>Reads one database, given by id or name.
 Documentation of the REST Resource API:
 https://docs.marklogic.com/REST/GET/manage/v2/databases/[id-or-name]</p>
 
@@ -16362,7 +16361,7 @@ https://docs.marklogic.com/REST/GET/manage/v2/databases/[id-or-name]</p>
             </td>
             <td>
               <div class="doc-md-description">
-                <p>A database identifier. The database can be identified either by ID or name.</p>
+                <p>Database name or ID.</p>
               </div>
             </td>
             <td>
@@ -16378,8 +16377,8 @@ https://docs.marklogic.com/REST/GET/manage/v2/databases/[id-or-name]</p>
             </td>
             <td>
               <div class="doc-md-description">
-                <p>The format of the returned data. Can be either html, json, or xml (default).
-This parameter is not meaningful with view=edit.</p>
+                <p>Response format, <code>html</code>, <code>json</code> or <code>xml</code> (default, also for None); it
+also sets the Accept header. Ignored with view=edit.</p>
               </div>
             </td>
             <td>
@@ -16457,10 +16456,10 @@ forest-storage, or default.</p>
 <a id="__codelineno-0-215" name="__codelineno-0-215"></a><span class="sd">    Parameters</span>
 <a id="__codelineno-0-216" name="__codelineno-0-216"></a><span class="sd">    ----------</span>
 <a id="__codelineno-0-217" name="__codelineno-0-217"></a><span class="sd">    database : str</span>
-<a id="__codelineno-0-218" name="__codelineno-0-218"></a><span class="sd">        A database identifier. The database can be identified either by ID or name.</span>
+<a id="__codelineno-0-218" name="__codelineno-0-218"></a><span class="sd">        Database name or ID.</span>
 <a id="__codelineno-0-219" name="__codelineno-0-219"></a><span class="sd">    data_format : str</span>
-<a id="__codelineno-0-220" name="__codelineno-0-220"></a><span class="sd">        The format of the returned data. Can be either html, json, or xml (default).</span>
-<a id="__codelineno-0-221" name="__codelineno-0-221"></a><span class="sd">        This parameter is not meaningful with view=edit.</span>
+<a id="__codelineno-0-220" name="__codelineno-0-220"></a><span class="sd">        Response format, ``html``, ``json`` or ``xml`` (default, also for None); it</span>
+<a id="__codelineno-0-221" name="__codelineno-0-221"></a><span class="sd">        also sets the Accept header. Ignored with view=edit.</span>
 <a id="__codelineno-0-222" name="__codelineno-0-222"></a><span class="sd">    view : str</span>
 <a id="__codelineno-0-223" name="__codelineno-0-223"></a><span class="sd">        A specific view of the returned data.</span>
 <a id="__codelineno-0-224" name="__codelineno-0-224"></a><span class="sd">        Can be: properties-schema, package, describe, config, counts, edit, status,</span>

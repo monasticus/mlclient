@@ -16392,7 +16392,11 @@ https://docs.marklogic.com/REST/PUT/manage/v2/hosts/[id-or-name]/properties</p>
 
                   <details class="mkdocstrings-source">
                     <summary>Source code in <code>mlclient/calls/hosts.py</code></summary>
-                    <div class="highlight"><table class="highlighttable"><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal"><a href="#__codelineno-0-431">431</a></span>
+                    <div class="highlight"><table class="highlighttable"><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal"><a href="#__codelineno-0-427">427</a></span>
+<span class="normal"><a href="#__codelineno-0-428">428</a></span>
+<span class="normal"><a href="#__codelineno-0-429">429</a></span>
+<span class="normal"><a href="#__codelineno-0-430">430</a></span>
+<span class="normal"><a href="#__codelineno-0-431">431</a></span>
 <span class="normal"><a href="#__codelineno-0-432">432</a></span>
 <span class="normal"><a href="#__codelineno-0-433">433</a></span>
 <span class="normal"><a href="#__codelineno-0-434">434</a></span>
@@ -16411,34 +16415,30 @@ https://docs.marklogic.com/REST/PUT/manage/v2/hosts/[id-or-name]/properties</p>
 <span class="normal"><a href="#__codelineno-0-447">447</a></span>
 <span class="normal"><a href="#__codelineno-0-448">448</a></span>
 <span class="normal"><a href="#__codelineno-0-449">449</a></span>
-<span class="normal"><a href="#__codelineno-0-450">450</a></span>
-<span class="normal"><a href="#__codelineno-0-451">451</a></span>
-<span class="normal"><a href="#__codelineno-0-452">452</a></span>
-<span class="normal"><a href="#__codelineno-0-453">453</a></span>
-<span class="normal"><a href="#__codelineno-0-454">454</a></span></pre></div></td><td class="code"><div><pre><span></span><code><a id="__codelineno-0-431" name="__codelineno-0-431"></a><span class="k">def</span><span class="w"> </span><span class="fm">__init__</span><span class="p">(</span>
-<a id="__codelineno-0-432" name="__codelineno-0-432"></a>    <span class="bp">self</span><span class="p">,</span>
-<a id="__codelineno-0-433" name="__codelineno-0-433"></a>    <span class="n">host</span><span class="p">:</span> <span class="nb">str</span><span class="p">,</span>
-<a id="__codelineno-0-434" name="__codelineno-0-434"></a>    <span class="n">body</span><span class="p">:</span> <span class="nb">str</span> <span class="o">|</span> <span class="nb">dict</span><span class="p">,</span>
-<a id="__codelineno-0-435" name="__codelineno-0-435"></a><span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
-<a id="__codelineno-0-436" name="__codelineno-0-436"></a><span class="w">    </span><span class="sd">&quot;&quot;&quot;Initialize HostPropertiesPutCall instance.</span>
-<a id="__codelineno-0-437" name="__codelineno-0-437"></a>
-<a id="__codelineno-0-438" name="__codelineno-0-438"></a><span class="sd">    Parameters</span>
-<a id="__codelineno-0-439" name="__codelineno-0-439"></a><span class="sd">    ----------</span>
-<a id="__codelineno-0-440" name="__codelineno-0-440"></a><span class="sd">    host : str</span>
-<a id="__codelineno-0-441" name="__codelineno-0-441"></a><span class="sd">        A host identifier. The host can be identified either by ID or name.</span>
-<a id="__codelineno-0-442" name="__codelineno-0-442"></a><span class="sd">    body : str | dict</span>
-<a id="__codelineno-0-443" name="__codelineno-0-443"></a><span class="sd">        Host properties in XML or JSON format.</span>
-<a id="__codelineno-0-444" name="__codelineno-0-444"></a><span class="sd">    &quot;&quot;&quot;</span>
-<a id="__codelineno-0-445" name="__codelineno-0-445"></a>    <span class="n">body</span><span class="p">,</span> <span class="n">content_type</span> <span class="o">=</span> <span class="n">call_utils</span><span class="o">.</span><span class="n">request_body_with_content_type</span><span class="p">(</span>
-<a id="__codelineno-0-446" name="__codelineno-0-446"></a>        <span class="n">body</span><span class="p">,</span>
-<a id="__codelineno-0-447" name="__codelineno-0-447"></a>        <span class="s2">&quot;PUT /manage/v2/hosts/{id|name}/properties&quot;</span><span class="p">,</span>
-<a id="__codelineno-0-448" name="__codelineno-0-448"></a>    <span class="p">)</span>
-<a id="__codelineno-0-449" name="__codelineno-0-449"></a>    <span class="nb">super</span><span class="p">()</span><span class="o">.</span><span class="fm">__init__</span><span class="p">(</span>
-<a id="__codelineno-0-450" name="__codelineno-0-450"></a>        <span class="n">method</span><span class="o">=</span><span class="n">constants</span><span class="o">.</span><span class="n">METHOD_PUT</span><span class="p">,</span>
-<a id="__codelineno-0-451" name="__codelineno-0-451"></a>        <span class="n">content_type</span><span class="o">=</span><span class="n">content_type</span><span class="p">,</span>
-<a id="__codelineno-0-452" name="__codelineno-0-452"></a>        <span class="n">body</span><span class="o">=</span><span class="n">body</span><span class="p">,</span>
-<a id="__codelineno-0-453" name="__codelineno-0-453"></a>    <span class="p">)</span>
-<a id="__codelineno-0-454" name="__codelineno-0-454"></a>    <span class="bp">self</span><span class="o">.</span><span class="n">_host</span> <span class="o">=</span> <span class="n">host</span>
+<span class="normal"><a href="#__codelineno-0-450">450</a></span></pre></div></td><td class="code"><div><pre><span></span><code><a id="__codelineno-0-427" name="__codelineno-0-427"></a><span class="k">def</span><span class="w"> </span><span class="fm">__init__</span><span class="p">(</span>
+<a id="__codelineno-0-428" name="__codelineno-0-428"></a>    <span class="bp">self</span><span class="p">,</span>
+<a id="__codelineno-0-429" name="__codelineno-0-429"></a>    <span class="n">host</span><span class="p">:</span> <span class="nb">str</span><span class="p">,</span>
+<a id="__codelineno-0-430" name="__codelineno-0-430"></a>    <span class="n">body</span><span class="p">:</span> <span class="nb">str</span> <span class="o">|</span> <span class="nb">dict</span><span class="p">,</span>
+<a id="__codelineno-0-431" name="__codelineno-0-431"></a><span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
+<a id="__codelineno-0-432" name="__codelineno-0-432"></a><span class="w">    </span><span class="sd">&quot;&quot;&quot;Initialize HostPropertiesPutCall instance.</span>
+<a id="__codelineno-0-433" name="__codelineno-0-433"></a>
+<a id="__codelineno-0-434" name="__codelineno-0-434"></a><span class="sd">    Parameters</span>
+<a id="__codelineno-0-435" name="__codelineno-0-435"></a><span class="sd">    ----------</span>
+<a id="__codelineno-0-436" name="__codelineno-0-436"></a><span class="sd">    host : str</span>
+<a id="__codelineno-0-437" name="__codelineno-0-437"></a><span class="sd">        A host identifier. The host can be identified either by ID or name.</span>
+<a id="__codelineno-0-438" name="__codelineno-0-438"></a><span class="sd">    body : str | dict</span>
+<a id="__codelineno-0-439" name="__codelineno-0-439"></a><span class="sd">        Host properties in XML or JSON format.</span>
+<a id="__codelineno-0-440" name="__codelineno-0-440"></a><span class="sd">    &quot;&quot;&quot;</span>
+<a id="__codelineno-0-441" name="__codelineno-0-441"></a>    <span class="n">body</span><span class="p">,</span> <span class="n">content_type</span> <span class="o">=</span> <span class="n">call_utils</span><span class="o">.</span><span class="n">request_body_with_content_type</span><span class="p">(</span>
+<a id="__codelineno-0-442" name="__codelineno-0-442"></a>        <span class="n">body</span><span class="p">,</span>
+<a id="__codelineno-0-443" name="__codelineno-0-443"></a>        <span class="s2">&quot;PUT /manage/v2/hosts/{id|name}/properties&quot;</span><span class="p">,</span>
+<a id="__codelineno-0-444" name="__codelineno-0-444"></a>    <span class="p">)</span>
+<a id="__codelineno-0-445" name="__codelineno-0-445"></a>    <span class="nb">super</span><span class="p">()</span><span class="o">.</span><span class="fm">__init__</span><span class="p">(</span>
+<a id="__codelineno-0-446" name="__codelineno-0-446"></a>        <span class="n">method</span><span class="o">=</span><span class="n">constants</span><span class="o">.</span><span class="n">METHOD_PUT</span><span class="p">,</span>
+<a id="__codelineno-0-447" name="__codelineno-0-447"></a>        <span class="n">content_type</span><span class="o">=</span><span class="n">content_type</span><span class="p">,</span>
+<a id="__codelineno-0-448" name="__codelineno-0-448"></a>        <span class="n">body</span><span class="o">=</span><span class="n">body</span><span class="p">,</span>
+<a id="__codelineno-0-449" name="__codelineno-0-449"></a>    <span class="p">)</span>
+<a id="__codelineno-0-450" name="__codelineno-0-450"></a>    <span class="bp">self</span><span class="o">.</span><span class="n">_host</span> <span class="o">=</span> <span class="n">host</span>
 </code></pre></div></td></tr></table></div>
                   </details>
 

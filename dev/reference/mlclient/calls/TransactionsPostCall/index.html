@@ -16334,9 +16334,8 @@
         <p>A POST request to create a multi-statement transaction.</p>
 <p>An ApiCall implementation representing a single POST request
 to the /v1/transactions endpoint.</p>
-<p>Create a multi-statement transaction. The resulting transaction id may be used
-in the txid request parameter of subsequent requests to force evaluation to take
-place in the context of the created transaction.
+<p>Opens a multi-statement transaction. Passing the returned id as txid makes later
+requests run inside it.
 Documentation of the REST Resource API: https://docs.marklogic.com/REST/POST/v1/transactions</p>
 
         <p>Initialize TransactionsPostCall instance.</p>
@@ -16378,9 +16377,8 @@ Documentation of the REST Resource API: https://docs.marklogic.com/REST/POST/v1/
             </td>
             <td>
               <div class="doc-md-description">
-                <p>The transaction time limit to apply to this transaction, in seconds.
-If the transaction is not committed or rolled back within this time limit,
-the transaction is automatically rolled back.</p>
+                <p>Seconds the transaction may stay open; the server rolls it back when it is
+neither committed nor rolled back in time.</p>
               </div>
             </td>
             <td>
@@ -16396,9 +16394,7 @@ the transaction is automatically rolled back.</p>
             </td>
             <td>
               <div class="doc-md-description">
-                <p>Perform this operation on the named content database
-instead of the default content database associated with the REST API
-instance. The database can be identified by name or by database id.</p>
+                <p>Content database name or ID to use instead of the REST server's default.</p>
               </div>
             </td>
             <td>
@@ -16417,7 +16413,8 @@ instance. The database can be identified by name or by database id.</p>
 
                   <details class="mkdocstrings-source">
                     <summary>Source code in <code>mlclient/calls/transactions.py</code></summary>
-                    <div class="highlight"><table class="highlighttable"><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal"><a href="#__codelineno-0-44">44</a></span>
+                    <div class="highlight"><table class="highlighttable"><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal"><a href="#__codelineno-0-43">43</a></span>
+<span class="normal"><a href="#__codelineno-0-44">44</a></span>
 <span class="normal"><a href="#__codelineno-0-45">45</a></span>
 <span class="normal"><a href="#__codelineno-0-46">46</a></span>
 <span class="normal"><a href="#__codelineno-0-47">47</a></span>
@@ -16440,38 +16437,31 @@ instance. The database can be identified by name or by database id.</p>
 <span class="normal"><a href="#__codelineno-0-64">64</a></span>
 <span class="normal"><a href="#__codelineno-0-65">65</a></span>
 <span class="normal"><a href="#__codelineno-0-66">66</a></span>
-<span class="normal"><a href="#__codelineno-0-67">67</a></span>
-<span class="normal"><a href="#__codelineno-0-68">68</a></span>
-<span class="normal"><a href="#__codelineno-0-69">69</a></span>
-<span class="normal"><a href="#__codelineno-0-70">70</a></span>
-<span class="normal"><a href="#__codelineno-0-71">71</a></span></pre></div></td><td class="code"><div><pre><span></span><code><a id="__codelineno-0-44" name="__codelineno-0-44"></a><span class="k">def</span><span class="w"> </span><span class="fm">__init__</span><span class="p">(</span>
-<a id="__codelineno-0-45" name="__codelineno-0-45"></a>    <span class="bp">self</span><span class="p">,</span>
-<a id="__codelineno-0-46" name="__codelineno-0-46"></a>    <span class="n">name</span><span class="p">:</span> <span class="nb">str</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
-<a id="__codelineno-0-47" name="__codelineno-0-47"></a>    <span class="n">time_limit</span><span class="p">:</span> <span class="nb">int</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
-<a id="__codelineno-0-48" name="__codelineno-0-48"></a>    <span class="n">database</span><span class="p">:</span> <span class="nb">str</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
-<a id="__codelineno-0-49" name="__codelineno-0-49"></a><span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
-<a id="__codelineno-0-50" name="__codelineno-0-50"></a><span class="w">    </span><span class="sd">&quot;&quot;&quot;Initialize TransactionsPostCall instance.</span>
-<a id="__codelineno-0-51" name="__codelineno-0-51"></a>
-<a id="__codelineno-0-52" name="__codelineno-0-52"></a><span class="sd">    Parameters</span>
-<a id="__codelineno-0-53" name="__codelineno-0-53"></a><span class="sd">    ----------</span>
-<a id="__codelineno-0-54" name="__codelineno-0-54"></a><span class="sd">    name : str</span>
-<a id="__codelineno-0-55" name="__codelineno-0-55"></a><span class="sd">        A symbolic name for the transaction. Default: client-txn.</span>
-<a id="__codelineno-0-56" name="__codelineno-0-56"></a><span class="sd">    time_limit : int</span>
-<a id="__codelineno-0-57" name="__codelineno-0-57"></a><span class="sd">        The transaction time limit to apply to this transaction, in seconds.</span>
-<a id="__codelineno-0-58" name="__codelineno-0-58"></a><span class="sd">        If the transaction is not committed or rolled back within this time limit,</span>
-<a id="__codelineno-0-59" name="__codelineno-0-59"></a><span class="sd">        the transaction is automatically rolled back.</span>
-<a id="__codelineno-0-60" name="__codelineno-0-60"></a><span class="sd">    database : str</span>
-<a id="__codelineno-0-61" name="__codelineno-0-61"></a><span class="sd">        Perform this operation on the named content database</span>
-<a id="__codelineno-0-62" name="__codelineno-0-62"></a><span class="sd">        instead of the default content database associated with the REST API</span>
-<a id="__codelineno-0-63" name="__codelineno-0-63"></a><span class="sd">        instance. The database can be identified by name or by database id.</span>
-<a id="__codelineno-0-64" name="__codelineno-0-64"></a><span class="sd">    &quot;&quot;&quot;</span>
-<a id="__codelineno-0-65" name="__codelineno-0-65"></a>    <span class="nb">super</span><span class="p">()</span><span class="o">.</span><span class="fm">__init__</span><span class="p">(</span>
-<a id="__codelineno-0-66" name="__codelineno-0-66"></a>        <span class="n">method</span><span class="o">=</span><span class="n">constants</span><span class="o">.</span><span class="n">METHOD_POST</span><span class="p">,</span>
-<a id="__codelineno-0-67" name="__codelineno-0-67"></a>        <span class="n">content_type</span><span class="o">=</span><span class="n">constants</span><span class="o">.</span><span class="n">HEADER_PLAIN_TEXT</span><span class="p">,</span>
-<a id="__codelineno-0-68" name="__codelineno-0-68"></a>    <span class="p">)</span>
-<a id="__codelineno-0-69" name="__codelineno-0-69"></a>    <span class="bp">self</span><span class="o">.</span><span class="n">add_param</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">_NAME_PARAM</span><span class="p">,</span> <span class="n">name</span><span class="p">)</span>
-<a id="__codelineno-0-70" name="__codelineno-0-70"></a>    <span class="bp">self</span><span class="o">.</span><span class="n">add_param</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">_TIME_LIMIT_PARAM</span><span class="p">,</span> <span class="n">time_limit</span><span class="p">)</span>
-<a id="__codelineno-0-71" name="__codelineno-0-71"></a>    <span class="bp">self</span><span class="o">.</span><span class="n">add_param</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">_DATABASE_PARAM</span><span class="p">,</span> <span class="n">database</span><span class="p">)</span>
+<span class="normal"><a href="#__codelineno-0-67">67</a></span></pre></div></td><td class="code"><div><pre><span></span><code><a id="__codelineno-0-43" name="__codelineno-0-43"></a><span class="k">def</span><span class="w"> </span><span class="fm">__init__</span><span class="p">(</span>
+<a id="__codelineno-0-44" name="__codelineno-0-44"></a>    <span class="bp">self</span><span class="p">,</span>
+<a id="__codelineno-0-45" name="__codelineno-0-45"></a>    <span class="n">name</span><span class="p">:</span> <span class="nb">str</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
+<a id="__codelineno-0-46" name="__codelineno-0-46"></a>    <span class="n">time_limit</span><span class="p">:</span> <span class="nb">int</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
+<a id="__codelineno-0-47" name="__codelineno-0-47"></a>    <span class="n">database</span><span class="p">:</span> <span class="nb">str</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
+<a id="__codelineno-0-48" name="__codelineno-0-48"></a><span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
+<a id="__codelineno-0-49" name="__codelineno-0-49"></a><span class="w">    </span><span class="sd">&quot;&quot;&quot;Initialize TransactionsPostCall instance.</span>
+<a id="__codelineno-0-50" name="__codelineno-0-50"></a>
+<a id="__codelineno-0-51" name="__codelineno-0-51"></a><span class="sd">    Parameters</span>
+<a id="__codelineno-0-52" name="__codelineno-0-52"></a><span class="sd">    ----------</span>
+<a id="__codelineno-0-53" name="__codelineno-0-53"></a><span class="sd">    name : str</span>
+<a id="__codelineno-0-54" name="__codelineno-0-54"></a><span class="sd">        A symbolic name for the transaction. Default: client-txn.</span>
+<a id="__codelineno-0-55" name="__codelineno-0-55"></a><span class="sd">    time_limit : int</span>
+<a id="__codelineno-0-56" name="__codelineno-0-56"></a><span class="sd">        Seconds the transaction may stay open; the server rolls it back when it is</span>
+<a id="__codelineno-0-57" name="__codelineno-0-57"></a><span class="sd">        neither committed nor rolled back in time.</span>
+<a id="__codelineno-0-58" name="__codelineno-0-58"></a><span class="sd">    database : str</span>
+<a id="__codelineno-0-59" name="__codelineno-0-59"></a><span class="sd">        Content database name or ID to use instead of the REST server&#39;s default.</span>
+<a id="__codelineno-0-60" name="__codelineno-0-60"></a><span class="sd">    &quot;&quot;&quot;</span>
+<a id="__codelineno-0-61" name="__codelineno-0-61"></a>    <span class="nb">super</span><span class="p">()</span><span class="o">.</span><span class="fm">__init__</span><span class="p">(</span>
+<a id="__codelineno-0-62" name="__codelineno-0-62"></a>        <span class="n">method</span><span class="o">=</span><span class="n">constants</span><span class="o">.</span><span class="n">METHOD_POST</span><span class="p">,</span>
+<a id="__codelineno-0-63" name="__codelineno-0-63"></a>        <span class="n">content_type</span><span class="o">=</span><span class="n">constants</span><span class="o">.</span><span class="n">HEADER_PLAIN_TEXT</span><span class="p">,</span>
+<a id="__codelineno-0-64" name="__codelineno-0-64"></a>    <span class="p">)</span>
+<a id="__codelineno-0-65" name="__codelineno-0-65"></a>    <span class="bp">self</span><span class="o">.</span><span class="n">add_param</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">_NAME_PARAM</span><span class="p">,</span> <span class="n">name</span><span class="p">)</span>
+<a id="__codelineno-0-66" name="__codelineno-0-66"></a>    <span class="bp">self</span><span class="o">.</span><span class="n">add_param</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">_TIME_LIMIT_PARAM</span><span class="p">,</span> <span class="n">time_limit</span><span class="p">)</span>
+<a id="__codelineno-0-67" name="__codelineno-0-67"></a>    <span class="bp">self</span><span class="o">.</span><span class="n">add_param</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">_DATABASE_PARAM</span><span class="p">,</span> <span class="n">database</span><span class="p">)</span>
 </code></pre></div></td></tr></table></div>
                   </details>
 

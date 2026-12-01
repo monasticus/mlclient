@@ -16302,6 +16302,11 @@
 
         <p>Compile and serialize native <code>cts:document-permission-query</code> queries.</p>
 
+
+<details class="note" open>
+  <summary>Notes</summary>
+  <p>Native reference: https://docs.marklogic.com/cts:document-permission-query</p>
+</details>
         <p>Snapshot native constructor arguments.</p>
 
 
@@ -16361,43 +16366,43 @@ execute)</p>
 
                   <details class="mkdocstrings-source">
                     <summary>Source code in <code>mlclient/xquery/_cts_query.py</code></summary>
-                    <div class="highlight"><table class="highlighttable"><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal"><a href="#__codelineno-0-1292">1292</a></span>
-<span class="normal"><a href="#__codelineno-0-1293">1293</a></span>
-<span class="normal"><a href="#__codelineno-0-1294">1294</a></span>
-<span class="normal"><a href="#__codelineno-0-1295">1295</a></span>
-<span class="normal"><a href="#__codelineno-0-1296">1296</a></span>
-<span class="normal"><a href="#__codelineno-0-1297">1297</a></span>
-<span class="normal"><a href="#__codelineno-0-1298">1298</a></span>
-<span class="normal"><a href="#__codelineno-0-1299">1299</a></span>
-<span class="normal"><a href="#__codelineno-0-1300">1300</a></span>
-<span class="normal"><a href="#__codelineno-0-1301">1301</a></span>
-<span class="normal"><a href="#__codelineno-0-1302">1302</a></span>
-<span class="normal"><a href="#__codelineno-0-1303">1303</a></span>
-<span class="normal"><a href="#__codelineno-0-1304">1304</a></span>
-<span class="normal"><a href="#__codelineno-0-1305">1305</a></span>
-<span class="normal"><a href="#__codelineno-0-1306">1306</a></span>
-<span class="normal"><a href="#__codelineno-0-1307">1307</a></span>
-<span class="normal"><a href="#__codelineno-0-1308">1308</a></span>
-<span class="normal"><a href="#__codelineno-0-1309">1309</a></span>
-<span class="normal"><a href="#__codelineno-0-1310">1310</a></span></pre></div></td><td class="code"><div><pre><span></span><code><a id="__codelineno-0-1292" name="__codelineno-0-1292"></a><span class="k">def</span><span class="w"> </span><span class="fm">__init__</span><span class="p">(</span>
-<a id="__codelineno-0-1293" name="__codelineno-0-1293"></a>    <span class="bp">self</span><span class="p">,</span>
-<a id="__codelineno-0-1294" name="__codelineno-0-1294"></a>    <span class="n">role</span><span class="p">:</span> <span class="nb">str</span> <span class="o">|</span> <span class="n">XqyExpression</span><span class="p">,</span>
-<a id="__codelineno-0-1295" name="__codelineno-0-1295"></a>    <span class="n">capability</span><span class="p">:</span> <span class="nb">str</span> <span class="o">|</span> <span class="n">XqyExpression</span><span class="p">,</span>
-<a id="__codelineno-0-1296" name="__codelineno-0-1296"></a><span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
-<a id="__codelineno-0-1297" name="__codelineno-0-1297"></a><span class="w">    </span><span class="sd">&quot;&quot;&quot;Snapshot native constructor arguments.</span>
-<a id="__codelineno-0-1298" name="__codelineno-0-1298"></a>
-<a id="__codelineno-0-1299" name="__codelineno-0-1299"></a><span class="sd">    Parameters</span>
-<a id="__codelineno-0-1300" name="__codelineno-0-1300"></a><span class="sd">    ----------</span>
-<a id="__codelineno-0-1301" name="__codelineno-0-1301"></a><span class="sd">    role : str | XqyExpression</span>
-<a id="__codelineno-0-1302" name="__codelineno-0-1302"></a><span class="sd">        The role of the permission</span>
-<a id="__codelineno-0-1303" name="__codelineno-0-1303"></a><span class="sd">    capability : str | XqyExpression</span>
-<a id="__codelineno-0-1304" name="__codelineno-0-1304"></a><span class="sd">        The capability of the permission (read, update, node-update, insert,</span>
-<a id="__codelineno-0-1305" name="__codelineno-0-1305"></a><span class="sd">        execute)</span>
-<a id="__codelineno-0-1306" name="__codelineno-0-1306"></a><span class="sd">    &quot;&quot;&quot;</span>
-<a id="__codelineno-0-1307" name="__codelineno-0-1307"></a>    <span class="bp">self</span><span class="o">.</span><span class="n">_snapshot</span><span class="p">(</span>
-<a id="__codelineno-0-1308" name="__codelineno-0-1308"></a>        <span class="n">role</span><span class="o">=</span><span class="n">as_expr</span><span class="p">(</span><span class="n">role</span><span class="p">),</span>
-<a id="__codelineno-0-1309" name="__codelineno-0-1309"></a>        <span class="n">capability</span><span class="o">=</span><span class="n">as_expr</span><span class="p">(</span><span class="n">capability</span><span class="p">),</span>
-<a id="__codelineno-0-1310" name="__codelineno-0-1310"></a>    <span class="p">)</span>
+                    <div class="highlight"><table class="highlighttable"><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal"><a href="#__codelineno-0-1354">1354</a></span>
+<span class="normal"><a href="#__codelineno-0-1355">1355</a></span>
+<span class="normal"><a href="#__codelineno-0-1356">1356</a></span>
+<span class="normal"><a href="#__codelineno-0-1357">1357</a></span>
+<span class="normal"><a href="#__codelineno-0-1358">1358</a></span>
+<span class="normal"><a href="#__codelineno-0-1359">1359</a></span>
+<span class="normal"><a href="#__codelineno-0-1360">1360</a></span>
+<span class="normal"><a href="#__codelineno-0-1361">1361</a></span>
+<span class="normal"><a href="#__codelineno-0-1362">1362</a></span>
+<span class="normal"><a href="#__codelineno-0-1363">1363</a></span>
+<span class="normal"><a href="#__codelineno-0-1364">1364</a></span>
+<span class="normal"><a href="#__codelineno-0-1365">1365</a></span>
+<span class="normal"><a href="#__codelineno-0-1366">1366</a></span>
+<span class="normal"><a href="#__codelineno-0-1367">1367</a></span>
+<span class="normal"><a href="#__codelineno-0-1368">1368</a></span>
+<span class="normal"><a href="#__codelineno-0-1369">1369</a></span>
+<span class="normal"><a href="#__codelineno-0-1370">1370</a></span>
+<span class="normal"><a href="#__codelineno-0-1371">1371</a></span>
+<span class="normal"><a href="#__codelineno-0-1372">1372</a></span></pre></div></td><td class="code"><div><pre><span></span><code><a id="__codelineno-0-1354" name="__codelineno-0-1354"></a><span class="k">def</span><span class="w"> </span><span class="fm">__init__</span><span class="p">(</span>
+<a id="__codelineno-0-1355" name="__codelineno-0-1355"></a>    <span class="bp">self</span><span class="p">,</span>
+<a id="__codelineno-0-1356" name="__codelineno-0-1356"></a>    <span class="n">role</span><span class="p">:</span> <span class="nb">str</span> <span class="o">|</span> <span class="n">XqyExpression</span><span class="p">,</span>
+<a id="__codelineno-0-1357" name="__codelineno-0-1357"></a>    <span class="n">capability</span><span class="p">:</span> <span class="nb">str</span> <span class="o">|</span> <span class="n">XqyExpression</span><span class="p">,</span>
+<a id="__codelineno-0-1358" name="__codelineno-0-1358"></a><span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
+<a id="__codelineno-0-1359" name="__codelineno-0-1359"></a><span class="w">    </span><span class="sd">&quot;&quot;&quot;Snapshot native constructor arguments.</span>
+<a id="__codelineno-0-1360" name="__codelineno-0-1360"></a>
+<a id="__codelineno-0-1361" name="__codelineno-0-1361"></a><span class="sd">    Parameters</span>
+<a id="__codelineno-0-1362" name="__codelineno-0-1362"></a><span class="sd">    ----------</span>
+<a id="__codelineno-0-1363" name="__codelineno-0-1363"></a><span class="sd">    role : str | XqyExpression</span>
+<a id="__codelineno-0-1364" name="__codelineno-0-1364"></a><span class="sd">        The role of the permission</span>
+<a id="__codelineno-0-1365" name="__codelineno-0-1365"></a><span class="sd">    capability : str | XqyExpression</span>
+<a id="__codelineno-0-1366" name="__codelineno-0-1366"></a><span class="sd">        The capability of the permission (read, update, node-update, insert,</span>
+<a id="__codelineno-0-1367" name="__codelineno-0-1367"></a><span class="sd">        execute)</span>
+<a id="__codelineno-0-1368" name="__codelineno-0-1368"></a><span class="sd">    &quot;&quot;&quot;</span>
+<a id="__codelineno-0-1369" name="__codelineno-0-1369"></a>    <span class="bp">self</span><span class="o">.</span><span class="n">_snapshot</span><span class="p">(</span>
+<a id="__codelineno-0-1370" name="__codelineno-0-1370"></a>        <span class="n">role</span><span class="o">=</span><span class="n">as_expr</span><span class="p">(</span><span class="n">role</span><span class="p">),</span>
+<a id="__codelineno-0-1371" name="__codelineno-0-1371"></a>        <span class="n">capability</span><span class="o">=</span><span class="n">as_expr</span><span class="p">(</span><span class="n">capability</span><span class="p">),</span>
+<a id="__codelineno-0-1372" name="__codelineno-0-1372"></a>    <span class="p">)</span>
 </code></pre></div></td></tr></table></div>
                   </details>
 

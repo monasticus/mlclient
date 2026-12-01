@@ -16332,8 +16332,7 @@
         <p>A DELETE request to remove a database from a cluster.</p>
 <p>An ApiCall implementation representing a single DELETE request
 to the /manage/v2/databases/{id|name} endpoint.</p>
-<p>This resource address deletes the named database from the cluster.
-The database can be identified either by id or name.
+<p>Removes one database, given by id or name, from the cluster.
 Documentation of the REST Resource API: https://docs.marklogic.com/REST/DELETE/manage/v2/databases/[id-or-name]</p>
 
         <p>Initialize DatabaseDeleteCall instance.</p>
@@ -16359,7 +16358,7 @@ Documentation of the REST Resource API: https://docs.marklogic.com/REST/DELETE/m
             </td>
             <td>
               <div class="doc-md-description">
-                <p>A database identifier. The database can be identified either by ID or name.</p>
+                <p>Database name or ID.</p>
               </div>
             </td>
             <td>
@@ -16375,11 +16374,9 @@ Documentation of the REST Resource API: https://docs.marklogic.com/REST/DELETE/m
             </td>
             <td>
               <div class="doc-md-description">
-                <p>Specifies to delete the forests attached to the database.
-If unspecified, the forests will not be affected.
-If "configuration" is specified, the forest configuration will be removed
-but public forest data will remain.
-If "data" is specified, the forest configuration and data will be removed.</p>
+                <p>What happens to the database's forests: untouched when omitted,
+"configuration" drops only their configuration and keeps the data files,
+"data" drops both.</p>
               </div>
             </td>
             <td>
@@ -16398,7 +16395,9 @@ If "data" is specified, the forest configuration and data will be removed.</p>
 
                   <details class="mkdocstrings-source">
                     <summary>Source code in <code>mlclient/calls/databases.py</code></summary>
-                    <div class="highlight"><table class="highlighttable"><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal"><a href="#__codelineno-0-352">352</a></span>
+                    <div class="highlight"><table class="highlighttable"><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal"><a href="#__codelineno-0-350">350</a></span>
+<span class="normal"><a href="#__codelineno-0-351">351</a></span>
+<span class="normal"><a href="#__codelineno-0-352">352</a></span>
 <span class="normal"><a href="#__codelineno-0-353">353</a></span>
 <span class="normal"><a href="#__codelineno-0-354">354</a></span>
 <span class="normal"><a href="#__codelineno-0-355">355</a></span>
@@ -16415,32 +16414,26 @@ If "data" is specified, the forest configuration and data will be removed.</p>
 <span class="normal"><a href="#__codelineno-0-366">366</a></span>
 <span class="normal"><a href="#__codelineno-0-367">367</a></span>
 <span class="normal"><a href="#__codelineno-0-368">368</a></span>
-<span class="normal"><a href="#__codelineno-0-369">369</a></span>
-<span class="normal"><a href="#__codelineno-0-370">370</a></span>
-<span class="normal"><a href="#__codelineno-0-371">371</a></span>
-<span class="normal"><a href="#__codelineno-0-372">372</a></span>
-<span class="normal"><a href="#__codelineno-0-373">373</a></span></pre></div></td><td class="code"><div><pre><span></span><code><a id="__codelineno-0-352" name="__codelineno-0-352"></a><span class="k">def</span><span class="w"> </span><span class="fm">__init__</span><span class="p">(</span>
-<a id="__codelineno-0-353" name="__codelineno-0-353"></a>    <span class="bp">self</span><span class="p">,</span>
-<a id="__codelineno-0-354" name="__codelineno-0-354"></a>    <span class="n">database</span><span class="p">:</span> <span class="nb">str</span><span class="p">,</span>
-<a id="__codelineno-0-355" name="__codelineno-0-355"></a>    <span class="n">forest_delete</span><span class="p">:</span> <span class="nb">str</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
-<a id="__codelineno-0-356" name="__codelineno-0-356"></a><span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
-<a id="__codelineno-0-357" name="__codelineno-0-357"></a><span class="w">    </span><span class="sd">&quot;&quot;&quot;Initialize DatabaseDeleteCall instance.</span>
-<a id="__codelineno-0-358" name="__codelineno-0-358"></a>
-<a id="__codelineno-0-359" name="__codelineno-0-359"></a><span class="sd">    Parameters</span>
-<a id="__codelineno-0-360" name="__codelineno-0-360"></a><span class="sd">    ----------</span>
-<a id="__codelineno-0-361" name="__codelineno-0-361"></a><span class="sd">    database : str</span>
-<a id="__codelineno-0-362" name="__codelineno-0-362"></a><span class="sd">        A database identifier. The database can be identified either by ID or name.</span>
-<a id="__codelineno-0-363" name="__codelineno-0-363"></a><span class="sd">    forest_delete : str</span>
-<a id="__codelineno-0-364" name="__codelineno-0-364"></a><span class="sd">        Specifies to delete the forests attached to the database.</span>
-<a id="__codelineno-0-365" name="__codelineno-0-365"></a><span class="sd">        If unspecified, the forests will not be affected.</span>
-<a id="__codelineno-0-366" name="__codelineno-0-366"></a><span class="sd">        If &quot;configuration&quot; is specified, the forest configuration will be removed</span>
-<a id="__codelineno-0-367" name="__codelineno-0-367"></a><span class="sd">        but public forest data will remain.</span>
-<a id="__codelineno-0-368" name="__codelineno-0-368"></a><span class="sd">        If &quot;data&quot; is specified, the forest configuration and data will be removed.</span>
-<a id="__codelineno-0-369" name="__codelineno-0-369"></a><span class="sd">    &quot;&quot;&quot;</span>
-<a id="__codelineno-0-370" name="__codelineno-0-370"></a>    <span class="bp">self</span><span class="o">.</span><span class="n">_validate_params</span><span class="p">(</span><span class="n">forest_delete</span><span class="p">)</span>
-<a id="__codelineno-0-371" name="__codelineno-0-371"></a>    <span class="nb">super</span><span class="p">()</span><span class="o">.</span><span class="fm">__init__</span><span class="p">(</span><span class="n">method</span><span class="o">=</span><span class="n">constants</span><span class="o">.</span><span class="n">METHOD_DELETE</span><span class="p">)</span>
-<a id="__codelineno-0-372" name="__codelineno-0-372"></a>    <span class="bp">self</span><span class="o">.</span><span class="n">add_param</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">_FOREST_DELETE_PARAM</span><span class="p">,</span> <span class="n">forest_delete</span><span class="p">)</span>
-<a id="__codelineno-0-373" name="__codelineno-0-373"></a>    <span class="bp">self</span><span class="o">.</span><span class="n">_database</span> <span class="o">=</span> <span class="n">database</span>
+<span class="normal"><a href="#__codelineno-0-369">369</a></span></pre></div></td><td class="code"><div><pre><span></span><code><a id="__codelineno-0-350" name="__codelineno-0-350"></a><span class="k">def</span><span class="w"> </span><span class="fm">__init__</span><span class="p">(</span>
+<a id="__codelineno-0-351" name="__codelineno-0-351"></a>    <span class="bp">self</span><span class="p">,</span>
+<a id="__codelineno-0-352" name="__codelineno-0-352"></a>    <span class="n">database</span><span class="p">:</span> <span class="nb">str</span><span class="p">,</span>
+<a id="__codelineno-0-353" name="__codelineno-0-353"></a>    <span class="n">forest_delete</span><span class="p">:</span> <span class="nb">str</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
+<a id="__codelineno-0-354" name="__codelineno-0-354"></a><span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
+<a id="__codelineno-0-355" name="__codelineno-0-355"></a><span class="w">    </span><span class="sd">&quot;&quot;&quot;Initialize DatabaseDeleteCall instance.</span>
+<a id="__codelineno-0-356" name="__codelineno-0-356"></a>
+<a id="__codelineno-0-357" name="__codelineno-0-357"></a><span class="sd">    Parameters</span>
+<a id="__codelineno-0-358" name="__codelineno-0-358"></a><span class="sd">    ----------</span>
+<a id="__codelineno-0-359" name="__codelineno-0-359"></a><span class="sd">    database : str</span>
+<a id="__codelineno-0-360" name="__codelineno-0-360"></a><span class="sd">        Database name or ID.</span>
+<a id="__codelineno-0-361" name="__codelineno-0-361"></a><span class="sd">    forest_delete : str</span>
+<a id="__codelineno-0-362" name="__codelineno-0-362"></a><span class="sd">        What happens to the database&#39;s forests: untouched when omitted,</span>
+<a id="__codelineno-0-363" name="__codelineno-0-363"></a><span class="sd">        &quot;configuration&quot; drops only their configuration and keeps the data files,</span>
+<a id="__codelineno-0-364" name="__codelineno-0-364"></a><span class="sd">        &quot;data&quot; drops both.</span>
+<a id="__codelineno-0-365" name="__codelineno-0-365"></a><span class="sd">    &quot;&quot;&quot;</span>
+<a id="__codelineno-0-366" name="__codelineno-0-366"></a>    <span class="bp">self</span><span class="o">.</span><span class="n">_validate_params</span><span class="p">(</span><span class="n">forest_delete</span><span class="p">)</span>
+<a id="__codelineno-0-367" name="__codelineno-0-367"></a>    <span class="nb">super</span><span class="p">()</span><span class="o">.</span><span class="fm">__init__</span><span class="p">(</span><span class="n">method</span><span class="o">=</span><span class="n">constants</span><span class="o">.</span><span class="n">METHOD_DELETE</span><span class="p">)</span>
+<a id="__codelineno-0-368" name="__codelineno-0-368"></a>    <span class="bp">self</span><span class="o">.</span><span class="n">add_param</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">_FOREST_DELETE_PARAM</span><span class="p">,</span> <span class="n">forest_delete</span><span class="p">)</span>
+<a id="__codelineno-0-369" name="__codelineno-0-369"></a>    <span class="bp">self</span><span class="o">.</span><span class="n">_database</span> <span class="o">=</span> <span class="n">database</span>
 </code></pre></div></td></tr></table></div>
                   </details>
 

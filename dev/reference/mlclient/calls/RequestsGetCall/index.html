@@ -16338,7 +16338,7 @@
         <p>A GET request to get requests summary.</p>
 <p>An ApiCall implementation representing a single GET request
 to the /manage/v2/requests endpoint.</p>
-<p>This resource address returns a summary of the requests in the cluster.
+<p>Lists the requests currently running in the cluster.
 Documentation of the REST Resource API: https://docs.marklogic.com/REST/GET/manage/v2/requests</p>
 
         <p>Initialize RequestsGetCall instance.</p>
@@ -16364,7 +16364,8 @@ Documentation of the REST Resource API: https://docs.marklogic.com/REST/GET/mana
             </td>
             <td>
               <div class="doc-md-description">
-                <p>The format of the returned data. Can be either html, json, or xml (default).</p>
+                <p>Response format, <code>html</code>, <code>json</code> or <code>xml</code> (default, also for None); it
+also sets the Accept header.</p>
               </div>
             </td>
             <td>
@@ -16397,8 +16398,7 @@ The schema view requires XML format.</p>
             </td>
             <td>
               <div class="doc-md-description">
-                <p>Limits the summary to requests in the specified group.
-The group can be identified either by id or name.</p>
+                <p>Group (id or name) to limit the list to.</p>
               </div>
             </td>
             <td>
@@ -16414,8 +16414,7 @@ The group can be identified either by id or name.</p>
             </td>
             <td>
               <div class="doc-md-description">
-                <p>Limits the summary to requests in the specified host.
-The host can be identified either by id or name.</p>
+                <p>Host (id or name) to limit the list to.</p>
               </div>
             </td>
             <td>
@@ -16431,8 +16430,7 @@ The host can be identified either by id or name.</p>
             </td>
             <td>
               <div class="doc-md-description">
-                <p>Limits the summary to requests in the specified server.
-The server can be identified either by id or name;
+                <p>App Server (id or name) to limit the list to;
 a name requires group_id.</p>
               </div>
             </td>
@@ -16466,9 +16464,8 @@ the specified whole number of seconds.</p>
             </td>
             <td>
               <div class="doc-md-description">
-                <p>If set to true, full detail is returned for all relationship references.
-A value of false (the default) indicates to return detail only for first
-references.</p>
+                <p>Whether to expand every relationship reference rather than only the first
+ones (default false).</p>
               </div>
             </td>
             <td>
@@ -16571,10 +16568,7 @@ a non-negative integer.</p>
 <span class="normal"><a href="#__codelineno-0-106">106</a></span>
 <span class="normal"><a href="#__codelineno-0-107">107</a></span>
 <span class="normal"><a href="#__codelineno-0-108">108</a></span>
-<span class="normal"><a href="#__codelineno-0-109">109</a></span>
-<span class="normal"><a href="#__codelineno-0-110">110</a></span>
-<span class="normal"><a href="#__codelineno-0-111">111</a></span>
-<span class="normal"><a href="#__codelineno-0-112">112</a></span></pre></div></td><td class="code"><div><pre><span></span><code><a id="__codelineno-0-49" name="__codelineno-0-49"></a><span class="k">def</span><span class="w"> </span><span class="fm">__init__</span><span class="p">(</span>
+<span class="normal"><a href="#__codelineno-0-109">109</a></span></pre></div></td><td class="code"><div><pre><span></span><code><a id="__codelineno-0-49" name="__codelineno-0-49"></a><span class="k">def</span><span class="w"> </span><span class="fm">__init__</span><span class="p">(</span>
 <a id="__codelineno-0-50" name="__codelineno-0-50"></a>    <span class="bp">self</span><span class="p">,</span>
 <a id="__codelineno-0-51" name="__codelineno-0-51"></a>    <span class="n">data_format</span><span class="p">:</span> <span class="nb">str</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="s2">&quot;xml&quot;</span><span class="p">,</span>
 <a id="__codelineno-0-52" name="__codelineno-0-52"></a>    <span class="n">view</span><span class="p">:</span> <span class="nb">str</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="s2">&quot;default&quot;</span><span class="p">,</span>
@@ -16589,55 +16583,52 @@ a non-negative integer.</p>
 <a id="__codelineno-0-61" name="__codelineno-0-61"></a><span class="sd">    Parameters</span>
 <a id="__codelineno-0-62" name="__codelineno-0-62"></a><span class="sd">    ----------</span>
 <a id="__codelineno-0-63" name="__codelineno-0-63"></a><span class="sd">    data_format : str</span>
-<a id="__codelineno-0-64" name="__codelineno-0-64"></a><span class="sd">        The format of the returned data. Can be either html, json, or xml (default).</span>
-<a id="__codelineno-0-65" name="__codelineno-0-65"></a><span class="sd">    view : str</span>
-<a id="__codelineno-0-66" name="__codelineno-0-66"></a><span class="sd">        A specific view of the returned data. Can be default, schema or describe.</span>
-<a id="__codelineno-0-67" name="__codelineno-0-67"></a><span class="sd">        The schema view requires XML format.</span>
-<a id="__codelineno-0-68" name="__codelineno-0-68"></a><span class="sd">    group_id : str</span>
-<a id="__codelineno-0-69" name="__codelineno-0-69"></a><span class="sd">        Limits the summary to requests in the specified group.</span>
-<a id="__codelineno-0-70" name="__codelineno-0-70"></a><span class="sd">        The group can be identified either by id or name.</span>
+<a id="__codelineno-0-64" name="__codelineno-0-64"></a><span class="sd">        Response format, ``html``, ``json`` or ``xml`` (default, also for None); it</span>
+<a id="__codelineno-0-65" name="__codelineno-0-65"></a><span class="sd">        also sets the Accept header.</span>
+<a id="__codelineno-0-66" name="__codelineno-0-66"></a><span class="sd">    view : str</span>
+<a id="__codelineno-0-67" name="__codelineno-0-67"></a><span class="sd">        A specific view of the returned data. Can be default, schema or describe.</span>
+<a id="__codelineno-0-68" name="__codelineno-0-68"></a><span class="sd">        The schema view requires XML format.</span>
+<a id="__codelineno-0-69" name="__codelineno-0-69"></a><span class="sd">    group_id : str</span>
+<a id="__codelineno-0-70" name="__codelineno-0-70"></a><span class="sd">        Group (id or name) to limit the list to.</span>
 <a id="__codelineno-0-71" name="__codelineno-0-71"></a><span class="sd">    host_id : str</span>
-<a id="__codelineno-0-72" name="__codelineno-0-72"></a><span class="sd">        Limits the summary to requests in the specified host.</span>
-<a id="__codelineno-0-73" name="__codelineno-0-73"></a><span class="sd">        The host can be identified either by id or name.</span>
-<a id="__codelineno-0-74" name="__codelineno-0-74"></a><span class="sd">    server_id : str</span>
-<a id="__codelineno-0-75" name="__codelineno-0-75"></a><span class="sd">        Limits the summary to requests in the specified server.</span>
-<a id="__codelineno-0-76" name="__codelineno-0-76"></a><span class="sd">        The server can be identified either by id or name;</span>
-<a id="__codelineno-0-77" name="__codelineno-0-77"></a><span class="sd">        a name requires group_id.</span>
-<a id="__codelineno-0-78" name="__codelineno-0-78"></a><span class="sd">    seconds_min : int</span>
-<a id="__codelineno-0-79" name="__codelineno-0-79"></a><span class="sd">        Returns only requests that have been executing for at least</span>
-<a id="__codelineno-0-80" name="__codelineno-0-80"></a><span class="sd">        the specified whole number of seconds.</span>
-<a id="__codelineno-0-81" name="__codelineno-0-81"></a><span class="sd">    full_refs : bool</span>
-<a id="__codelineno-0-82" name="__codelineno-0-82"></a><span class="sd">        If set to true, full detail is returned for all relationship references.</span>
-<a id="__codelineno-0-83" name="__codelineno-0-83"></a><span class="sd">        A value of false (the default) indicates to return detail only for first</span>
-<a id="__codelineno-0-84" name="__codelineno-0-84"></a><span class="sd">        references.</span>
-<a id="__codelineno-0-85" name="__codelineno-0-85"></a>
-<a id="__codelineno-0-86" name="__codelineno-0-86"></a><span class="sd">    Raises</span>
-<a id="__codelineno-0-87" name="__codelineno-0-87"></a><span class="sd">    ------</span>
-<a id="__codelineno-0-88" name="__codelineno-0-88"></a><span class="sd">    WrongParametersError</span>
-<a id="__codelineno-0-89" name="__codelineno-0-89"></a><span class="sd">        If the format or view is unsupported, or seconds_min is not</span>
-<a id="__codelineno-0-90" name="__codelineno-0-90"></a><span class="sd">        a non-negative integer.</span>
-<a id="__codelineno-0-91" name="__codelineno-0-91"></a><span class="sd">    &quot;&quot;&quot;</span>
-<a id="__codelineno-0-92" name="__codelineno-0-92"></a>    <span class="n">data_format</span> <span class="o">=</span> <span class="n">data_format</span> <span class="k">if</span> <span class="n">data_format</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span> <span class="k">else</span> <span class="s2">&quot;xml&quot;</span>
-<a id="__codelineno-0-93" name="__codelineno-0-93"></a>    <span class="n">view</span> <span class="o">=</span> <span class="n">view</span> <span class="k">if</span> <span class="n">view</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span> <span class="k">else</span> <span class="s2">&quot;default&quot;</span>
-<a id="__codelineno-0-94" name="__codelineno-0-94"></a>    <span class="bp">self</span><span class="o">.</span><span class="n">_validate_params</span><span class="p">(</span><span class="n">data_format</span><span class="p">,</span> <span class="n">view</span><span class="p">,</span> <span class="n">seconds_min</span><span class="p">)</span>
-<a id="__codelineno-0-95" name="__codelineno-0-95"></a>
-<a id="__codelineno-0-96" name="__codelineno-0-96"></a>    <span class="nb">super</span><span class="p">()</span><span class="o">.</span><span class="fm">__init__</span><span class="p">(</span>
-<a id="__codelineno-0-97" name="__codelineno-0-97"></a>        <span class="n">method</span><span class="o">=</span><span class="n">constants</span><span class="o">.</span><span class="n">METHOD_GET</span><span class="p">,</span>
-<a id="__codelineno-0-98" name="__codelineno-0-98"></a>        <span class="n">accept</span><span class="o">=</span><span class="n">utils</span><span class="o">.</span><span class="n">get_accept_header_for_format</span><span class="p">(</span><span class="n">data_format</span><span class="p">),</span>
-<a id="__codelineno-0-99" name="__codelineno-0-99"></a>    <span class="p">)</span>
-<a id="__codelineno-0-100" name="__codelineno-0-100"></a>    <span class="bp">self</span><span class="o">.</span><span class="n">add_param</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">_FORMAT_PARAM</span><span class="p">,</span> <span class="n">data_format</span><span class="p">)</span>
-<a id="__codelineno-0-101" name="__codelineno-0-101"></a>    <span class="bp">self</span><span class="o">.</span><span class="n">add_param</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">_VIEW_PARAM</span><span class="p">,</span> <span class="n">view</span><span class="p">)</span>
-<a id="__codelineno-0-102" name="__codelineno-0-102"></a>    <span class="bp">self</span><span class="o">.</span><span class="n">add_param</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">_GROUP_ID_PARAM</span><span class="p">,</span> <span class="n">group_id</span><span class="p">)</span>
-<a id="__codelineno-0-103" name="__codelineno-0-103"></a>    <span class="bp">self</span><span class="o">.</span><span class="n">add_param</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">_HOST_ID_PARAM</span><span class="p">,</span> <span class="n">host_id</span><span class="p">)</span>
-<a id="__codelineno-0-104" name="__codelineno-0-104"></a>    <span class="bp">self</span><span class="o">.</span><span class="n">add_param</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">_SERVER_ID_PARAM</span><span class="p">,</span> <span class="n">server_id</span><span class="p">)</span>
-<a id="__codelineno-0-105" name="__codelineno-0-105"></a>    <span class="bp">self</span><span class="o">.</span><span class="n">add_param</span><span class="p">(</span>
-<a id="__codelineno-0-106" name="__codelineno-0-106"></a>        <span class="bp">self</span><span class="o">.</span><span class="n">_SECONDS_MIN_PARAM</span><span class="p">,</span>
-<a id="__codelineno-0-107" name="__codelineno-0-107"></a>        <span class="nb">str</span><span class="p">(</span><span class="n">seconds_min</span><span class="p">)</span> <span class="k">if</span> <span class="n">seconds_min</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span> <span class="k">else</span> <span class="kc">None</span><span class="p">,</span>
-<a id="__codelineno-0-108" name="__codelineno-0-108"></a>    <span class="p">)</span>
-<a id="__codelineno-0-109" name="__codelineno-0-109"></a>    <span class="bp">self</span><span class="o">.</span><span class="n">add_param</span><span class="p">(</span>
-<a id="__codelineno-0-110" name="__codelineno-0-110"></a>        <span class="bp">self</span><span class="o">.</span><span class="n">_FULL_REFS_PARAM</span><span class="p">,</span>
-<a id="__codelineno-0-111" name="__codelineno-0-111"></a>        <span class="nb">str</span><span class="p">(</span><span class="n">full_refs</span><span class="p">)</span><span class="o">.</span><span class="n">lower</span><span class="p">()</span> <span class="k">if</span> <span class="n">full_refs</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span> <span class="k">else</span> <span class="kc">None</span><span class="p">,</span>
-<a id="__codelineno-0-112" name="__codelineno-0-112"></a>    <span class="p">)</span>
+<a id="__codelineno-0-72" name="__codelineno-0-72"></a><span class="sd">        Host (id or name) to limit the list to.</span>
+<a id="__codelineno-0-73" name="__codelineno-0-73"></a><span class="sd">    server_id : str</span>
+<a id="__codelineno-0-74" name="__codelineno-0-74"></a><span class="sd">        App Server (id or name) to limit the list to;</span>
+<a id="__codelineno-0-75" name="__codelineno-0-75"></a><span class="sd">        a name requires group_id.</span>
+<a id="__codelineno-0-76" name="__codelineno-0-76"></a><span class="sd">    seconds_min : int</span>
+<a id="__codelineno-0-77" name="__codelineno-0-77"></a><span class="sd">        Returns only requests that have been executing for at least</span>
+<a id="__codelineno-0-78" name="__codelineno-0-78"></a><span class="sd">        the specified whole number of seconds.</span>
+<a id="__codelineno-0-79" name="__codelineno-0-79"></a><span class="sd">    full_refs : bool</span>
+<a id="__codelineno-0-80" name="__codelineno-0-80"></a><span class="sd">        Whether to expand every relationship reference rather than only the first</span>
+<a id="__codelineno-0-81" name="__codelineno-0-81"></a><span class="sd">        ones (default false).</span>
+<a id="__codelineno-0-82" name="__codelineno-0-82"></a>
+<a id="__codelineno-0-83" name="__codelineno-0-83"></a><span class="sd">    Raises</span>
+<a id="__codelineno-0-84" name="__codelineno-0-84"></a><span class="sd">    ------</span>
+<a id="__codelineno-0-85" name="__codelineno-0-85"></a><span class="sd">    WrongParametersError</span>
+<a id="__codelineno-0-86" name="__codelineno-0-86"></a><span class="sd">        If the format or view is unsupported, or seconds_min is not</span>
+<a id="__codelineno-0-87" name="__codelineno-0-87"></a><span class="sd">        a non-negative integer.</span>
+<a id="__codelineno-0-88" name="__codelineno-0-88"></a><span class="sd">    &quot;&quot;&quot;</span>
+<a id="__codelineno-0-89" name="__codelineno-0-89"></a>    <span class="n">data_format</span> <span class="o">=</span> <span class="n">data_format</span> <span class="k">if</span> <span class="n">data_format</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span> <span class="k">else</span> <span class="s2">&quot;xml&quot;</span>
+<a id="__codelineno-0-90" name="__codelineno-0-90"></a>    <span class="n">view</span> <span class="o">=</span> <span class="n">view</span> <span class="k">if</span> <span class="n">view</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span> <span class="k">else</span> <span class="s2">&quot;default&quot;</span>
+<a id="__codelineno-0-91" name="__codelineno-0-91"></a>    <span class="bp">self</span><span class="o">.</span><span class="n">_validate_params</span><span class="p">(</span><span class="n">data_format</span><span class="p">,</span> <span class="n">view</span><span class="p">,</span> <span class="n">seconds_min</span><span class="p">)</span>
+<a id="__codelineno-0-92" name="__codelineno-0-92"></a>
+<a id="__codelineno-0-93" name="__codelineno-0-93"></a>    <span class="nb">super</span><span class="p">()</span><span class="o">.</span><span class="fm">__init__</span><span class="p">(</span>
+<a id="__codelineno-0-94" name="__codelineno-0-94"></a>        <span class="n">method</span><span class="o">=</span><span class="n">constants</span><span class="o">.</span><span class="n">METHOD_GET</span><span class="p">,</span>
+<a id="__codelineno-0-95" name="__codelineno-0-95"></a>        <span class="n">accept</span><span class="o">=</span><span class="n">utils</span><span class="o">.</span><span class="n">get_accept_header_for_format</span><span class="p">(</span><span class="n">data_format</span><span class="p">),</span>
+<a id="__codelineno-0-96" name="__codelineno-0-96"></a>    <span class="p">)</span>
+<a id="__codelineno-0-97" name="__codelineno-0-97"></a>    <span class="bp">self</span><span class="o">.</span><span class="n">add_param</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">_FORMAT_PARAM</span><span class="p">,</span> <span class="n">data_format</span><span class="p">)</span>
+<a id="__codelineno-0-98" name="__codelineno-0-98"></a>    <span class="bp">self</span><span class="o">.</span><span class="n">add_param</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">_VIEW_PARAM</span><span class="p">,</span> <span class="n">view</span><span class="p">)</span>
+<a id="__codelineno-0-99" name="__codelineno-0-99"></a>    <span class="bp">self</span><span class="o">.</span><span class="n">add_param</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">_GROUP_ID_PARAM</span><span class="p">,</span> <span class="n">group_id</span><span class="p">)</span>
+<a id="__codelineno-0-100" name="__codelineno-0-100"></a>    <span class="bp">self</span><span class="o">.</span><span class="n">add_param</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">_HOST_ID_PARAM</span><span class="p">,</span> <span class="n">host_id</span><span class="p">)</span>
+<a id="__codelineno-0-101" name="__codelineno-0-101"></a>    <span class="bp">self</span><span class="o">.</span><span class="n">add_param</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">_SERVER_ID_PARAM</span><span class="p">,</span> <span class="n">server_id</span><span class="p">)</span>
+<a id="__codelineno-0-102" name="__codelineno-0-102"></a>    <span class="bp">self</span><span class="o">.</span><span class="n">add_param</span><span class="p">(</span>
+<a id="__codelineno-0-103" name="__codelineno-0-103"></a>        <span class="bp">self</span><span class="o">.</span><span class="n">_SECONDS_MIN_PARAM</span><span class="p">,</span>
+<a id="__codelineno-0-104" name="__codelineno-0-104"></a>        <span class="nb">str</span><span class="p">(</span><span class="n">seconds_min</span><span class="p">)</span> <span class="k">if</span> <span class="n">seconds_min</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span> <span class="k">else</span> <span class="kc">None</span><span class="p">,</span>
+<a id="__codelineno-0-105" name="__codelineno-0-105"></a>    <span class="p">)</span>
+<a id="__codelineno-0-106" name="__codelineno-0-106"></a>    <span class="bp">self</span><span class="o">.</span><span class="n">add_param</span><span class="p">(</span>
+<a id="__codelineno-0-107" name="__codelineno-0-107"></a>        <span class="bp">self</span><span class="o">.</span><span class="n">_FULL_REFS_PARAM</span><span class="p">,</span>
+<a id="__codelineno-0-108" name="__codelineno-0-108"></a>        <span class="nb">str</span><span class="p">(</span><span class="n">full_refs</span><span class="p">)</span><span class="o">.</span><span class="n">lower</span><span class="p">()</span> <span class="k">if</span> <span class="n">full_refs</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span> <span class="k">else</span> <span class="kc">None</span><span class="p">,</span>
+<a id="__codelineno-0-109" name="__codelineno-0-109"></a>    <span class="p">)</span>
 </code></pre></div></td></tr></table></div>
                   </details>
 

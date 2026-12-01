@@ -16340,6 +16340,11 @@
 <p>Build it with <code>cts.box</code>; it compiles to the native constructor and
 serializes as <code>[south, west, north, east]</code>.</p>
 
+
+<details class="note" open>
+  <summary>Notes</summary>
+  <p>Native reference: https://docs.marklogic.com/cts:box</p>
+</details>
         <p>Snapshot the box edges as doubles.</p>
 <p>The native signature declares xs:float edges, but MarkLogic keeps
 double precision; casting to xs:float would compile a different box
@@ -16433,11 +16438,7 @@ double precision; casting to xs:float would compile a different box
 
                   <details class="mkdocstrings-source">
                     <summary>Source code in <code>mlclient/xquery/_cts_query.py</code></summary>
-                    <div class="highlight"><table class="highlighttable"><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal"><a href="#__codelineno-0-429">429</a></span>
-<span class="normal"><a href="#__codelineno-0-430">430</a></span>
-<span class="normal"><a href="#__codelineno-0-431">431</a></span>
-<span class="normal"><a href="#__codelineno-0-432">432</a></span>
-<span class="normal"><a href="#__codelineno-0-433">433</a></span>
+                    <div class="highlight"><table class="highlighttable"><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal"><a href="#__codelineno-0-433">433</a></span>
 <span class="normal"><a href="#__codelineno-0-434">434</a></span>
 <span class="normal"><a href="#__codelineno-0-435">435</a></span>
 <span class="normal"><a href="#__codelineno-0-436">436</a></span>
@@ -16462,36 +16463,40 @@ double precision; casting to xs:float would compile a different box
 <span class="normal"><a href="#__codelineno-0-455">455</a></span>
 <span class="normal"><a href="#__codelineno-0-456">456</a></span>
 <span class="normal"><a href="#__codelineno-0-457">457</a></span>
-<span class="normal"><a href="#__codelineno-0-458">458</a></span></pre></div></td><td class="code"><div><pre><span></span><code><a id="__codelineno-0-429" name="__codelineno-0-429"></a><span class="k">def</span><span class="w"> </span><span class="fm">__init__</span><span class="p">(</span>
-<a id="__codelineno-0-430" name="__codelineno-0-430"></a>    <span class="bp">self</span><span class="p">,</span>
-<a id="__codelineno-0-431" name="__codelineno-0-431"></a>    <span class="n">south</span><span class="p">:</span> <span class="nb">float</span> <span class="o">|</span> <span class="n">XqyExpression</span><span class="p">,</span>
-<a id="__codelineno-0-432" name="__codelineno-0-432"></a>    <span class="n">west</span><span class="p">:</span> <span class="nb">float</span> <span class="o">|</span> <span class="n">XqyExpression</span><span class="p">,</span>
-<a id="__codelineno-0-433" name="__codelineno-0-433"></a>    <span class="n">north</span><span class="p">:</span> <span class="nb">float</span> <span class="o">|</span> <span class="n">XqyExpression</span><span class="p">,</span>
-<a id="__codelineno-0-434" name="__codelineno-0-434"></a>    <span class="n">east</span><span class="p">:</span> <span class="nb">float</span> <span class="o">|</span> <span class="n">XqyExpression</span><span class="p">,</span>
-<a id="__codelineno-0-435" name="__codelineno-0-435"></a><span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
-<a id="__codelineno-0-436" name="__codelineno-0-436"></a><span class="w">    </span><span class="sd">&quot;&quot;&quot;Snapshot the box edges as doubles.</span>
-<a id="__codelineno-0-437" name="__codelineno-0-437"></a>
-<a id="__codelineno-0-438" name="__codelineno-0-438"></a><span class="sd">    The native signature declares xs:float edges, but MarkLogic keeps</span>
-<a id="__codelineno-0-439" name="__codelineno-0-439"></a><span class="sd">    double precision; casting to xs:float would compile a different box</span>
-<a id="__codelineno-0-440" name="__codelineno-0-440"></a><span class="sd">    (20.2 becomes 20.200001) than the one serialized locally.</span>
+<span class="normal"><a href="#__codelineno-0-458">458</a></span>
+<span class="normal"><a href="#__codelineno-0-459">459</a></span>
+<span class="normal"><a href="#__codelineno-0-460">460</a></span>
+<span class="normal"><a href="#__codelineno-0-461">461</a></span>
+<span class="normal"><a href="#__codelineno-0-462">462</a></span></pre></div></td><td class="code"><div><pre><span></span><code><a id="__codelineno-0-433" name="__codelineno-0-433"></a><span class="k">def</span><span class="w"> </span><span class="fm">__init__</span><span class="p">(</span>
+<a id="__codelineno-0-434" name="__codelineno-0-434"></a>    <span class="bp">self</span><span class="p">,</span>
+<a id="__codelineno-0-435" name="__codelineno-0-435"></a>    <span class="n">south</span><span class="p">:</span> <span class="nb">float</span> <span class="o">|</span> <span class="n">XqyExpression</span><span class="p">,</span>
+<a id="__codelineno-0-436" name="__codelineno-0-436"></a>    <span class="n">west</span><span class="p">:</span> <span class="nb">float</span> <span class="o">|</span> <span class="n">XqyExpression</span><span class="p">,</span>
+<a id="__codelineno-0-437" name="__codelineno-0-437"></a>    <span class="n">north</span><span class="p">:</span> <span class="nb">float</span> <span class="o">|</span> <span class="n">XqyExpression</span><span class="p">,</span>
+<a id="__codelineno-0-438" name="__codelineno-0-438"></a>    <span class="n">east</span><span class="p">:</span> <span class="nb">float</span> <span class="o">|</span> <span class="n">XqyExpression</span><span class="p">,</span>
+<a id="__codelineno-0-439" name="__codelineno-0-439"></a><span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
+<a id="__codelineno-0-440" name="__codelineno-0-440"></a><span class="w">    </span><span class="sd">&quot;&quot;&quot;Snapshot the box edges as doubles.</span>
 <a id="__codelineno-0-441" name="__codelineno-0-441"></a>
-<a id="__codelineno-0-442" name="__codelineno-0-442"></a><span class="sd">    Parameters</span>
-<a id="__codelineno-0-443" name="__codelineno-0-443"></a><span class="sd">    ----------</span>
-<a id="__codelineno-0-444" name="__codelineno-0-444"></a><span class="sd">    south : float | XqyExpression</span>
-<a id="__codelineno-0-445" name="__codelineno-0-445"></a><span class="sd">        Southern latitude.</span>
-<a id="__codelineno-0-446" name="__codelineno-0-446"></a><span class="sd">    west : float | XqyExpression</span>
-<a id="__codelineno-0-447" name="__codelineno-0-447"></a><span class="sd">        Western longitude.</span>
-<a id="__codelineno-0-448" name="__codelineno-0-448"></a><span class="sd">    north : float | XqyExpression</span>
-<a id="__codelineno-0-449" name="__codelineno-0-449"></a><span class="sd">        Northern latitude.</span>
-<a id="__codelineno-0-450" name="__codelineno-0-450"></a><span class="sd">    east : float | XqyExpression</span>
-<a id="__codelineno-0-451" name="__codelineno-0-451"></a><span class="sd">        Eastern longitude.</span>
-<a id="__codelineno-0-452" name="__codelineno-0-452"></a><span class="sd">    &quot;&quot;&quot;</span>
-<a id="__codelineno-0-453" name="__codelineno-0-453"></a>    <span class="bp">self</span><span class="o">.</span><span class="n">_snapshot</span><span class="p">(</span>
-<a id="__codelineno-0-454" name="__codelineno-0-454"></a>        <span class="n">south</span><span class="o">=</span><span class="n">as_expr</span><span class="p">(</span><span class="n">south</span><span class="p">,</span> <span class="n">cast</span><span class="o">=</span><span class="s2">&quot;xs:double&quot;</span><span class="p">),</span>
-<a id="__codelineno-0-455" name="__codelineno-0-455"></a>        <span class="n">west</span><span class="o">=</span><span class="n">as_expr</span><span class="p">(</span><span class="n">west</span><span class="p">,</span> <span class="n">cast</span><span class="o">=</span><span class="s2">&quot;xs:double&quot;</span><span class="p">),</span>
-<a id="__codelineno-0-456" name="__codelineno-0-456"></a>        <span class="n">north</span><span class="o">=</span><span class="n">as_expr</span><span class="p">(</span><span class="n">north</span><span class="p">,</span> <span class="n">cast</span><span class="o">=</span><span class="s2">&quot;xs:double&quot;</span><span class="p">),</span>
-<a id="__codelineno-0-457" name="__codelineno-0-457"></a>        <span class="n">east</span><span class="o">=</span><span class="n">as_expr</span><span class="p">(</span><span class="n">east</span><span class="p">,</span> <span class="n">cast</span><span class="o">=</span><span class="s2">&quot;xs:double&quot;</span><span class="p">),</span>
-<a id="__codelineno-0-458" name="__codelineno-0-458"></a>    <span class="p">)</span>
+<a id="__codelineno-0-442" name="__codelineno-0-442"></a><span class="sd">    The native signature declares xs:float edges, but MarkLogic keeps</span>
+<a id="__codelineno-0-443" name="__codelineno-0-443"></a><span class="sd">    double precision; casting to xs:float would compile a different box</span>
+<a id="__codelineno-0-444" name="__codelineno-0-444"></a><span class="sd">    (20.2 becomes 20.200001) than the one serialized locally.</span>
+<a id="__codelineno-0-445" name="__codelineno-0-445"></a>
+<a id="__codelineno-0-446" name="__codelineno-0-446"></a><span class="sd">    Parameters</span>
+<a id="__codelineno-0-447" name="__codelineno-0-447"></a><span class="sd">    ----------</span>
+<a id="__codelineno-0-448" name="__codelineno-0-448"></a><span class="sd">    south : float | XqyExpression</span>
+<a id="__codelineno-0-449" name="__codelineno-0-449"></a><span class="sd">        Southern latitude.</span>
+<a id="__codelineno-0-450" name="__codelineno-0-450"></a><span class="sd">    west : float | XqyExpression</span>
+<a id="__codelineno-0-451" name="__codelineno-0-451"></a><span class="sd">        Western longitude.</span>
+<a id="__codelineno-0-452" name="__codelineno-0-452"></a><span class="sd">    north : float | XqyExpression</span>
+<a id="__codelineno-0-453" name="__codelineno-0-453"></a><span class="sd">        Northern latitude.</span>
+<a id="__codelineno-0-454" name="__codelineno-0-454"></a><span class="sd">    east : float | XqyExpression</span>
+<a id="__codelineno-0-455" name="__codelineno-0-455"></a><span class="sd">        Eastern longitude.</span>
+<a id="__codelineno-0-456" name="__codelineno-0-456"></a><span class="sd">    &quot;&quot;&quot;</span>
+<a id="__codelineno-0-457" name="__codelineno-0-457"></a>    <span class="bp">self</span><span class="o">.</span><span class="n">_snapshot</span><span class="p">(</span>
+<a id="__codelineno-0-458" name="__codelineno-0-458"></a>        <span class="n">south</span><span class="o">=</span><span class="n">as_expr</span><span class="p">(</span><span class="n">south</span><span class="p">,</span> <span class="n">cast</span><span class="o">=</span><span class="s2">&quot;xs:double&quot;</span><span class="p">),</span>
+<a id="__codelineno-0-459" name="__codelineno-0-459"></a>        <span class="n">west</span><span class="o">=</span><span class="n">as_expr</span><span class="p">(</span><span class="n">west</span><span class="p">,</span> <span class="n">cast</span><span class="o">=</span><span class="s2">&quot;xs:double&quot;</span><span class="p">),</span>
+<a id="__codelineno-0-460" name="__codelineno-0-460"></a>        <span class="n">north</span><span class="o">=</span><span class="n">as_expr</span><span class="p">(</span><span class="n">north</span><span class="p">,</span> <span class="n">cast</span><span class="o">=</span><span class="s2">&quot;xs:double&quot;</span><span class="p">),</span>
+<a id="__codelineno-0-461" name="__codelineno-0-461"></a>        <span class="n">east</span><span class="o">=</span><span class="n">as_expr</span><span class="p">(</span><span class="n">east</span><span class="p">,</span> <span class="n">cast</span><span class="o">=</span><span class="s2">&quot;xs:double&quot;</span><span class="p">),</span>
+<a id="__codelineno-0-462" name="__codelineno-0-462"></a>    <span class="p">)</span>
 </code></pre></div></td></tr></table></div>
                   </details>
 
@@ -16572,11 +16577,7 @@ double precision; casting to xs:float would compile a different box
 
             <details class="mkdocstrings-source">
               <summary>Source code in <code>mlclient/xquery/_cts_query.py</code></summary>
-              <div class="highlight"><table class="highlighttable"><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal"><a href="#__codelineno-0-460">460</a></span>
-<span class="normal"><a href="#__codelineno-0-461">461</a></span>
-<span class="normal"><a href="#__codelineno-0-462">462</a></span>
-<span class="normal"><a href="#__codelineno-0-463">463</a></span>
-<span class="normal"><a href="#__codelineno-0-464">464</a></span>
+              <div class="highlight"><table class="highlighttable"><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal"><a href="#__codelineno-0-464">464</a></span>
 <span class="normal"><a href="#__codelineno-0-465">465</a></span>
 <span class="normal"><a href="#__codelineno-0-466">466</a></span>
 <span class="normal"><a href="#__codelineno-0-467">467</a></span>
@@ -16586,21 +16587,25 @@ double precision; casting to xs:float would compile a different box
 <span class="normal"><a href="#__codelineno-0-471">471</a></span>
 <span class="normal"><a href="#__codelineno-0-472">472</a></span>
 <span class="normal"><a href="#__codelineno-0-473">473</a></span>
-<span class="normal"><a href="#__codelineno-0-474">474</a></span></pre></div></td><td class="code"><div><pre><span></span><code><a id="__codelineno-0-460" name="__codelineno-0-460"></a><span class="k">def</span><span class="w"> </span><span class="nf">to_text</span><span class="p">(</span><span class="bp">self</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">str</span><span class="p">:</span>
-<a id="__codelineno-0-461" name="__codelineno-0-461"></a><span class="w">    </span><span class="sd">&quot;&quot;&quot;Return the native ``[south, west, north, east]`` text.</span>
-<a id="__codelineno-0-462" name="__codelineno-0-462"></a>
-<a id="__codelineno-0-463" name="__codelineno-0-463"></a><span class="sd">    Returns</span>
-<a id="__codelineno-0-464" name="__codelineno-0-464"></a><span class="sd">    -------</span>
-<a id="__codelineno-0-465" name="__codelineno-0-465"></a><span class="sd">    str</span>
-<a id="__codelineno-0-466" name="__codelineno-0-466"></a><span class="sd">        Box text.</span>
-<a id="__codelineno-0-467" name="__codelineno-0-467"></a>
-<a id="__codelineno-0-468" name="__codelineno-0-468"></a><span class="sd">    Raises</span>
-<a id="__codelineno-0-469" name="__codelineno-0-469"></a><span class="sd">    ------</span>
-<a id="__codelineno-0-470" name="__codelineno-0-470"></a><span class="sd">    TypeError</span>
-<a id="__codelineno-0-471" name="__codelineno-0-471"></a><span class="sd">        For edges requiring server evaluation.</span>
-<a id="__codelineno-0-472" name="__codelineno-0-472"></a><span class="sd">    &quot;&quot;&quot;</span>
-<a id="__codelineno-0-473" name="__codelineno-0-473"></a>    <span class="n">edges</span> <span class="o">=</span> <span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">south</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">west</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">north</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">east</span><span class="p">)</span>
-<a id="__codelineno-0-474" name="__codelineno-0-474"></a>    <span class="k">return</span> <span class="s2">&quot;[&quot;</span> <span class="o">+</span> <span class="s2">&quot;, &quot;</span><span class="o">.</span><span class="n">join</span><span class="p">(</span><span class="n">_coordinate</span><span class="p">(</span><span class="n">edge</span><span class="p">)</span> <span class="k">for</span> <span class="n">edge</span> <span class="ow">in</span> <span class="n">edges</span><span class="p">)</span> <span class="o">+</span> <span class="s2">&quot;]&quot;</span>
+<span class="normal"><a href="#__codelineno-0-474">474</a></span>
+<span class="normal"><a href="#__codelineno-0-475">475</a></span>
+<span class="normal"><a href="#__codelineno-0-476">476</a></span>
+<span class="normal"><a href="#__codelineno-0-477">477</a></span>
+<span class="normal"><a href="#__codelineno-0-478">478</a></span></pre></div></td><td class="code"><div><pre><span></span><code><a id="__codelineno-0-464" name="__codelineno-0-464"></a><span class="k">def</span><span class="w"> </span><span class="nf">to_text</span><span class="p">(</span><span class="bp">self</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">str</span><span class="p">:</span>
+<a id="__codelineno-0-465" name="__codelineno-0-465"></a><span class="w">    </span><span class="sd">&quot;&quot;&quot;Return the native ``[south, west, north, east]`` text.</span>
+<a id="__codelineno-0-466" name="__codelineno-0-466"></a>
+<a id="__codelineno-0-467" name="__codelineno-0-467"></a><span class="sd">    Returns</span>
+<a id="__codelineno-0-468" name="__codelineno-0-468"></a><span class="sd">    -------</span>
+<a id="__codelineno-0-469" name="__codelineno-0-469"></a><span class="sd">    str</span>
+<a id="__codelineno-0-470" name="__codelineno-0-470"></a><span class="sd">        Box text.</span>
+<a id="__codelineno-0-471" name="__codelineno-0-471"></a>
+<a id="__codelineno-0-472" name="__codelineno-0-472"></a><span class="sd">    Raises</span>
+<a id="__codelineno-0-473" name="__codelineno-0-473"></a><span class="sd">    ------</span>
+<a id="__codelineno-0-474" name="__codelineno-0-474"></a><span class="sd">    TypeError</span>
+<a id="__codelineno-0-475" name="__codelineno-0-475"></a><span class="sd">        For edges requiring server evaluation.</span>
+<a id="__codelineno-0-476" name="__codelineno-0-476"></a><span class="sd">    &quot;&quot;&quot;</span>
+<a id="__codelineno-0-477" name="__codelineno-0-477"></a>    <span class="n">edges</span> <span class="o">=</span> <span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">south</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">west</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">north</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">east</span><span class="p">)</span>
+<a id="__codelineno-0-478" name="__codelineno-0-478"></a>    <span class="k">return</span> <span class="s2">&quot;[&quot;</span> <span class="o">+</span> <span class="s2">&quot;, &quot;</span><span class="o">.</span><span class="n">join</span><span class="p">(</span><span class="n">_coordinate</span><span class="p">(</span><span class="n">edge</span><span class="p">)</span> <span class="k">for</span> <span class="n">edge</span> <span class="ow">in</span> <span class="n">edges</span><span class="p">)</span> <span class="o">+</span> <span class="s2">&quot;]&quot;</span>
 </code></pre></div></td></tr></table></div>
             </details>
     </div>

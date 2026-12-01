@@ -16301,6 +16301,11 @@
 
         <p>Compile and serialize native <code>cts:boost-query</code> queries.</p>
 
+
+<details class="note" open>
+  <summary>Notes</summary>
+  <p>Native reference: https://docs.marklogic.com/cts:boost-query</p>
+</details>
         <p>Snapshot constructor arguments.</p>
 
 
@@ -16324,7 +16329,7 @@
             </td>
             <td>
               <div class="doc-md-description">
-                <p>A sub-query that is used for match and scoring.</p>
+                <p>Query that decides which documents match and contributes to their score.</p>
               </div>
             </td>
             <td>
@@ -16359,41 +16364,41 @@
 
                   <details class="mkdocstrings-source">
                     <summary>Source code in <code>mlclient/xquery/_cts_query.py</code></summary>
-                    <div class="highlight"><table class="highlighttable"><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal"><a href="#__codelineno-0-868">868</a></span>
-<span class="normal"><a href="#__codelineno-0-869">869</a></span>
-<span class="normal"><a href="#__codelineno-0-870">870</a></span>
-<span class="normal"><a href="#__codelineno-0-871">871</a></span>
-<span class="normal"><a href="#__codelineno-0-872">872</a></span>
-<span class="normal"><a href="#__codelineno-0-873">873</a></span>
-<span class="normal"><a href="#__codelineno-0-874">874</a></span>
-<span class="normal"><a href="#__codelineno-0-875">875</a></span>
-<span class="normal"><a href="#__codelineno-0-876">876</a></span>
-<span class="normal"><a href="#__codelineno-0-877">877</a></span>
-<span class="normal"><a href="#__codelineno-0-878">878</a></span>
-<span class="normal"><a href="#__codelineno-0-879">879</a></span>
-<span class="normal"><a href="#__codelineno-0-880">880</a></span>
-<span class="normal"><a href="#__codelineno-0-881">881</a></span>
-<span class="normal"><a href="#__codelineno-0-882">882</a></span>
-<span class="normal"><a href="#__codelineno-0-883">883</a></span>
-<span class="normal"><a href="#__codelineno-0-884">884</a></span>
-<span class="normal"><a href="#__codelineno-0-885">885</a></span></pre></div></td><td class="code"><div><pre><span></span><code><a id="__codelineno-0-868" name="__codelineno-0-868"></a><span class="k">def</span><span class="w"> </span><span class="fm">__init__</span><span class="p">(</span>
-<a id="__codelineno-0-869" name="__codelineno-0-869"></a>    <span class="bp">self</span><span class="p">,</span>
-<a id="__codelineno-0-870" name="__codelineno-0-870"></a>    <span class="n">matching_query</span><span class="p">:</span> <span class="n">StringInput</span><span class="p">,</span>
-<a id="__codelineno-0-871" name="__codelineno-0-871"></a>    <span class="n">boosting_query</span><span class="p">:</span> <span class="n">StringInput</span><span class="p">,</span>
-<a id="__codelineno-0-872" name="__codelineno-0-872"></a><span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
-<a id="__codelineno-0-873" name="__codelineno-0-873"></a><span class="w">    </span><span class="sd">&quot;&quot;&quot;Snapshot constructor arguments.</span>
-<a id="__codelineno-0-874" name="__codelineno-0-874"></a>
-<a id="__codelineno-0-875" name="__codelineno-0-875"></a><span class="sd">    Parameters</span>
-<a id="__codelineno-0-876" name="__codelineno-0-876"></a><span class="sd">    ----------</span>
-<a id="__codelineno-0-877" name="__codelineno-0-877"></a><span class="sd">    matching_query : str | XqyExpression</span>
-<a id="__codelineno-0-878" name="__codelineno-0-878"></a><span class="sd">        A sub-query that is used for match and scoring.</span>
-<a id="__codelineno-0-879" name="__codelineno-0-879"></a><span class="sd">    boosting_query : str | XqyExpression</span>
-<a id="__codelineno-0-880" name="__codelineno-0-880"></a><span class="sd">        A sub-query that is used only for boosting score.</span>
-<a id="__codelineno-0-881" name="__codelineno-0-881"></a><span class="sd">    &quot;&quot;&quot;</span>
-<a id="__codelineno-0-882" name="__codelineno-0-882"></a>    <span class="bp">self</span><span class="o">.</span><span class="n">_snapshot</span><span class="p">(</span>
-<a id="__codelineno-0-883" name="__codelineno-0-883"></a>        <span class="n">matching_query</span><span class="o">=</span><span class="n">as_expr</span><span class="p">(</span><span class="n">matching_query</span><span class="p">),</span>
-<a id="__codelineno-0-884" name="__codelineno-0-884"></a>        <span class="n">boosting_query</span><span class="o">=</span><span class="n">as_expr</span><span class="p">(</span><span class="n">boosting_query</span><span class="p">),</span>
-<a id="__codelineno-0-885" name="__codelineno-0-885"></a>    <span class="p">)</span>
+                    <div class="highlight"><table class="highlighttable"><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal"><a href="#__codelineno-0-913">913</a></span>
+<span class="normal"><a href="#__codelineno-0-914">914</a></span>
+<span class="normal"><a href="#__codelineno-0-915">915</a></span>
+<span class="normal"><a href="#__codelineno-0-916">916</a></span>
+<span class="normal"><a href="#__codelineno-0-917">917</a></span>
+<span class="normal"><a href="#__codelineno-0-918">918</a></span>
+<span class="normal"><a href="#__codelineno-0-919">919</a></span>
+<span class="normal"><a href="#__codelineno-0-920">920</a></span>
+<span class="normal"><a href="#__codelineno-0-921">921</a></span>
+<span class="normal"><a href="#__codelineno-0-922">922</a></span>
+<span class="normal"><a href="#__codelineno-0-923">923</a></span>
+<span class="normal"><a href="#__codelineno-0-924">924</a></span>
+<span class="normal"><a href="#__codelineno-0-925">925</a></span>
+<span class="normal"><a href="#__codelineno-0-926">926</a></span>
+<span class="normal"><a href="#__codelineno-0-927">927</a></span>
+<span class="normal"><a href="#__codelineno-0-928">928</a></span>
+<span class="normal"><a href="#__codelineno-0-929">929</a></span>
+<span class="normal"><a href="#__codelineno-0-930">930</a></span></pre></div></td><td class="code"><div><pre><span></span><code><a id="__codelineno-0-913" name="__codelineno-0-913"></a><span class="k">def</span><span class="w"> </span><span class="fm">__init__</span><span class="p">(</span>
+<a id="__codelineno-0-914" name="__codelineno-0-914"></a>    <span class="bp">self</span><span class="p">,</span>
+<a id="__codelineno-0-915" name="__codelineno-0-915"></a>    <span class="n">matching_query</span><span class="p">:</span> <span class="n">StringInput</span><span class="p">,</span>
+<a id="__codelineno-0-916" name="__codelineno-0-916"></a>    <span class="n">boosting_query</span><span class="p">:</span> <span class="n">StringInput</span><span class="p">,</span>
+<a id="__codelineno-0-917" name="__codelineno-0-917"></a><span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
+<a id="__codelineno-0-918" name="__codelineno-0-918"></a><span class="w">    </span><span class="sd">&quot;&quot;&quot;Snapshot constructor arguments.</span>
+<a id="__codelineno-0-919" name="__codelineno-0-919"></a>
+<a id="__codelineno-0-920" name="__codelineno-0-920"></a><span class="sd">    Parameters</span>
+<a id="__codelineno-0-921" name="__codelineno-0-921"></a><span class="sd">    ----------</span>
+<a id="__codelineno-0-922" name="__codelineno-0-922"></a><span class="sd">    matching_query : str | XqyExpression</span>
+<a id="__codelineno-0-923" name="__codelineno-0-923"></a><span class="sd">        Query that decides which documents match and contributes to their score.</span>
+<a id="__codelineno-0-924" name="__codelineno-0-924"></a><span class="sd">    boosting_query : str | XqyExpression</span>
+<a id="__codelineno-0-925" name="__codelineno-0-925"></a><span class="sd">        A sub-query that is used only for boosting score.</span>
+<a id="__codelineno-0-926" name="__codelineno-0-926"></a><span class="sd">    &quot;&quot;&quot;</span>
+<a id="__codelineno-0-927" name="__codelineno-0-927"></a>    <span class="bp">self</span><span class="o">.</span><span class="n">_snapshot</span><span class="p">(</span>
+<a id="__codelineno-0-928" name="__codelineno-0-928"></a>        <span class="n">matching_query</span><span class="o">=</span><span class="n">as_expr</span><span class="p">(</span><span class="n">matching_query</span><span class="p">),</span>
+<a id="__codelineno-0-929" name="__codelineno-0-929"></a>        <span class="n">boosting_query</span><span class="o">=</span><span class="n">as_expr</span><span class="p">(</span><span class="n">boosting_query</span><span class="p">),</span>
+<a id="__codelineno-0-930" name="__codelineno-0-930"></a>    <span class="p">)</span>
 </code></pre></div></td></tr></table></div>
                   </details>
 

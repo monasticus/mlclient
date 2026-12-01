@@ -16366,9 +16366,8 @@ when clear_database confirms it.</p>
             </td>
             <td>
               <div class="doc-md-description">
-                <p>Perform this operation on the named content database instead
-of the default content database associated with the REST API instance.
-Using an alternative database requires the "eval-in" privilege.</p>
+                <p>Content database to use instead of the REST server's default; requires the
+<code>eval-in</code> privilege.</p>
               </div>
             </td>
             <td>
@@ -16384,8 +16383,7 @@ Using an alternative database requires the "eval-in" privilege.</p>
             </td>
             <td>
               <div class="doc-md-description">
-                <p>The transaction identifier of the multi-statement transaction in which
-to service this request.</p>
+                <p>Identifier of an open multi-statement transaction to run the request in.</p>
               </div>
             </td>
             <td>
@@ -16478,7 +16476,34 @@ clear_database, or if clear_database is combined with a filter.</p>
 
                   <details class="mkdocstrings-source">
                     <summary>Source code in <code>mlclient/calls/search.py</code></summary>
-                    <div class="highlight"><table class="highlighttable"><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal"><a href="#__codelineno-0-395">395</a></span>
+                    <div class="highlight"><table class="highlighttable"><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal"><a href="#__codelineno-0-368">368</a></span>
+<span class="normal"><a href="#__codelineno-0-369">369</a></span>
+<span class="normal"><a href="#__codelineno-0-370">370</a></span>
+<span class="normal"><a href="#__codelineno-0-371">371</a></span>
+<span class="normal"><a href="#__codelineno-0-372">372</a></span>
+<span class="normal"><a href="#__codelineno-0-373">373</a></span>
+<span class="normal"><a href="#__codelineno-0-374">374</a></span>
+<span class="normal"><a href="#__codelineno-0-375">375</a></span>
+<span class="normal"><a href="#__codelineno-0-376">376</a></span>
+<span class="normal"><a href="#__codelineno-0-377">377</a></span>
+<span class="normal"><a href="#__codelineno-0-378">378</a></span>
+<span class="normal"><a href="#__codelineno-0-379">379</a></span>
+<span class="normal"><a href="#__codelineno-0-380">380</a></span>
+<span class="normal"><a href="#__codelineno-0-381">381</a></span>
+<span class="normal"><a href="#__codelineno-0-382">382</a></span>
+<span class="normal"><a href="#__codelineno-0-383">383</a></span>
+<span class="normal"><a href="#__codelineno-0-384">384</a></span>
+<span class="normal"><a href="#__codelineno-0-385">385</a></span>
+<span class="normal"><a href="#__codelineno-0-386">386</a></span>
+<span class="normal"><a href="#__codelineno-0-387">387</a></span>
+<span class="normal"><a href="#__codelineno-0-388">388</a></span>
+<span class="normal"><a href="#__codelineno-0-389">389</a></span>
+<span class="normal"><a href="#__codelineno-0-390">390</a></span>
+<span class="normal"><a href="#__codelineno-0-391">391</a></span>
+<span class="normal"><a href="#__codelineno-0-392">392</a></span>
+<span class="normal"><a href="#__codelineno-0-393">393</a></span>
+<span class="normal"><a href="#__codelineno-0-394">394</a></span>
+<span class="normal"><a href="#__codelineno-0-395">395</a></span>
 <span class="normal"><a href="#__codelineno-0-396">396</a></span>
 <span class="normal"><a href="#__codelineno-0-397">397</a></span>
 <span class="normal"><a href="#__codelineno-0-398">398</a></span>
@@ -16498,85 +16523,54 @@ clear_database, or if clear_database is combined with a filter.</p>
 <span class="normal"><a href="#__codelineno-0-412">412</a></span>
 <span class="normal"><a href="#__codelineno-0-413">413</a></span>
 <span class="normal"><a href="#__codelineno-0-414">414</a></span>
-<span class="normal"><a href="#__codelineno-0-415">415</a></span>
-<span class="normal"><a href="#__codelineno-0-416">416</a></span>
-<span class="normal"><a href="#__codelineno-0-417">417</a></span>
-<span class="normal"><a href="#__codelineno-0-418">418</a></span>
-<span class="normal"><a href="#__codelineno-0-419">419</a></span>
-<span class="normal"><a href="#__codelineno-0-420">420</a></span>
-<span class="normal"><a href="#__codelineno-0-421">421</a></span>
-<span class="normal"><a href="#__codelineno-0-422">422</a></span>
-<span class="normal"><a href="#__codelineno-0-423">423</a></span>
-<span class="normal"><a href="#__codelineno-0-424">424</a></span>
-<span class="normal"><a href="#__codelineno-0-425">425</a></span>
-<span class="normal"><a href="#__codelineno-0-426">426</a></span>
-<span class="normal"><a href="#__codelineno-0-427">427</a></span>
-<span class="normal"><a href="#__codelineno-0-428">428</a></span>
-<span class="normal"><a href="#__codelineno-0-429">429</a></span>
-<span class="normal"><a href="#__codelineno-0-430">430</a></span>
-<span class="normal"><a href="#__codelineno-0-431">431</a></span>
-<span class="normal"><a href="#__codelineno-0-432">432</a></span>
-<span class="normal"><a href="#__codelineno-0-433">433</a></span>
-<span class="normal"><a href="#__codelineno-0-434">434</a></span>
-<span class="normal"><a href="#__codelineno-0-435">435</a></span>
-<span class="normal"><a href="#__codelineno-0-436">436</a></span>
-<span class="normal"><a href="#__codelineno-0-437">437</a></span>
-<span class="normal"><a href="#__codelineno-0-438">438</a></span>
-<span class="normal"><a href="#__codelineno-0-439">439</a></span>
-<span class="normal"><a href="#__codelineno-0-440">440</a></span>
-<span class="normal"><a href="#__codelineno-0-441">441</a></span>
-<span class="normal"><a href="#__codelineno-0-442">442</a></span>
-<span class="normal"><a href="#__codelineno-0-443">443</a></span>
-<span class="normal"><a href="#__codelineno-0-444">444</a></span></pre></div></td><td class="code"><div><pre><span></span><code><a id="__codelineno-0-395" name="__codelineno-0-395"></a><span class="k">def</span><span class="w"> </span><span class="fm">__init__</span><span class="p">(</span>
-<a id="__codelineno-0-396" name="__codelineno-0-396"></a>    <span class="bp">self</span><span class="p">,</span>
-<a id="__codelineno-0-397" name="__codelineno-0-397"></a>    <span class="n">database</span><span class="p">:</span> <span class="nb">str</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
-<a id="__codelineno-0-398" name="__codelineno-0-398"></a>    <span class="n">txid</span><span class="p">:</span> <span class="nb">str</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
-<a id="__codelineno-0-399" name="__codelineno-0-399"></a>    <span class="n">collection</span><span class="p">:</span> <span class="nb">str</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
-<a id="__codelineno-0-400" name="__codelineno-0-400"></a>    <span class="n">directory</span><span class="p">:</span> <span class="nb">str</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
-<a id="__codelineno-0-401" name="__codelineno-0-401"></a>    <span class="o">*</span><span class="p">,</span>
-<a id="__codelineno-0-402" name="__codelineno-0-402"></a>    <span class="n">clear_database</span><span class="p">:</span> <span class="nb">bool</span> <span class="o">=</span> <span class="kc">False</span><span class="p">,</span>
-<a id="__codelineno-0-403" name="__codelineno-0-403"></a><span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
-<a id="__codelineno-0-404" name="__codelineno-0-404"></a><span class="w">    </span><span class="sd">&quot;&quot;&quot;Initialize SearchDeleteCall instance.</span>
-<a id="__codelineno-0-405" name="__codelineno-0-405"></a>
-<a id="__codelineno-0-406" name="__codelineno-0-406"></a><span class="sd">    Without a collection or directory the request clears the whole content</span>
-<a id="__codelineno-0-407" name="__codelineno-0-407"></a><span class="sd">    database, which requires the rest-admin role. That request is built only</span>
-<a id="__codelineno-0-408" name="__codelineno-0-408"></a><span class="sd">    when clear_database confirms it.</span>
-<a id="__codelineno-0-409" name="__codelineno-0-409"></a>
-<a id="__codelineno-0-410" name="__codelineno-0-410"></a><span class="sd">    Parameters</span>
-<a id="__codelineno-0-411" name="__codelineno-0-411"></a><span class="sd">    ----------</span>
-<a id="__codelineno-0-412" name="__codelineno-0-412"></a><span class="sd">    database : str</span>
-<a id="__codelineno-0-413" name="__codelineno-0-413"></a><span class="sd">        Perform this operation on the named content database instead</span>
-<a id="__codelineno-0-414" name="__codelineno-0-414"></a><span class="sd">        of the default content database associated with the REST API instance.</span>
-<a id="__codelineno-0-415" name="__codelineno-0-415"></a><span class="sd">        Using an alternative database requires the &quot;eval-in&quot; privilege.</span>
-<a id="__codelineno-0-416" name="__codelineno-0-416"></a><span class="sd">    txid : str</span>
-<a id="__codelineno-0-417" name="__codelineno-0-417"></a><span class="sd">        The transaction identifier of the multi-statement transaction in which</span>
-<a id="__codelineno-0-418" name="__codelineno-0-418"></a><span class="sd">        to service this request.</span>
-<a id="__codelineno-0-419" name="__codelineno-0-419"></a><span class="sd">    collection : str</span>
-<a id="__codelineno-0-420" name="__codelineno-0-420"></a><span class="sd">        Remove documents in the named collection.</span>
-<a id="__codelineno-0-421" name="__codelineno-0-421"></a><span class="sd">    directory : str</span>
-<a id="__codelineno-0-422" name="__codelineno-0-422"></a><span class="sd">        Remove documents in the named directory.</span>
-<a id="__codelineno-0-423" name="__codelineno-0-423"></a><span class="sd">    clear_database : bool, default False</span>
-<a id="__codelineno-0-424" name="__codelineno-0-424"></a><span class="sd">        Confirm removing every document in the database. Required when</span>
-<a id="__codelineno-0-425" name="__codelineno-0-425"></a><span class="sd">        neither a collection nor a directory is given; rejected with one.</span>
-<a id="__codelineno-0-426" name="__codelineno-0-426"></a>
-<a id="__codelineno-0-427" name="__codelineno-0-427"></a><span class="sd">    Raises</span>
-<a id="__codelineno-0-428" name="__codelineno-0-428"></a><span class="sd">    ------</span>
-<a id="__codelineno-0-429" name="__codelineno-0-429"></a><span class="sd">    WrongParametersError</span>
-<a id="__codelineno-0-430" name="__codelineno-0-430"></a><span class="sd">        If a supplied filter is not a string, if an explicitly supplied</span>
-<a id="__codelineno-0-431" name="__codelineno-0-431"></a><span class="sd">        parameter is blank, if neither filter is given without</span>
-<a id="__codelineno-0-432" name="__codelineno-0-432"></a><span class="sd">        clear_database, or if clear_database is combined with a filter.</span>
-<a id="__codelineno-0-433" name="__codelineno-0-433"></a><span class="sd">    &quot;&quot;&quot;</span>
-<a id="__codelineno-0-434" name="__codelineno-0-434"></a>    <span class="n">params</span> <span class="o">=</span> <span class="p">{</span>
-<a id="__codelineno-0-435" name="__codelineno-0-435"></a>        <span class="bp">self</span><span class="o">.</span><span class="n">_DATABASE_PARAM</span><span class="p">:</span> <span class="n">database</span><span class="p">,</span>
-<a id="__codelineno-0-436" name="__codelineno-0-436"></a>        <span class="bp">self</span><span class="o">.</span><span class="n">_TXID_PARAM</span><span class="p">:</span> <span class="n">txid</span><span class="p">,</span>
-<a id="__codelineno-0-437" name="__codelineno-0-437"></a>        <span class="bp">self</span><span class="o">.</span><span class="n">_COLLECTION_PARAM</span><span class="p">:</span> <span class="n">collection</span><span class="p">,</span>
-<a id="__codelineno-0-438" name="__codelineno-0-438"></a>        <span class="bp">self</span><span class="o">.</span><span class="n">_DIRECTORY_PARAM</span><span class="p">:</span> <span class="n">directory</span><span class="p">,</span>
-<a id="__codelineno-0-439" name="__codelineno-0-439"></a>    <span class="p">}</span>
-<a id="__codelineno-0-440" name="__codelineno-0-440"></a>    <span class="bp">self</span><span class="o">.</span><span class="n">_validate_params</span><span class="p">(</span><span class="n">params</span><span class="p">,</span> <span class="n">clear_database</span><span class="o">=</span><span class="n">clear_database</span><span class="p">)</span>
-<a id="__codelineno-0-441" name="__codelineno-0-441"></a>    <span class="nb">super</span><span class="p">()</span><span class="o">.</span><span class="fm">__init__</span><span class="p">(</span><span class="n">method</span><span class="o">=</span><span class="n">constants</span><span class="o">.</span><span class="n">METHOD_DELETE</span><span class="p">)</span>
-<a id="__codelineno-0-442" name="__codelineno-0-442"></a>    <span class="bp">self</span><span class="o">.</span><span class="n">_params</span> <span class="o">=</span> <span class="p">{</span>
-<a id="__codelineno-0-443" name="__codelineno-0-443"></a>        <span class="n">name</span><span class="p">:</span> <span class="n">value</span> <span class="k">for</span> <span class="n">name</span><span class="p">,</span> <span class="n">value</span> <span class="ow">in</span> <span class="n">params</span><span class="o">.</span><span class="n">items</span><span class="p">()</span> <span class="k">if</span> <span class="n">value</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span>
-<a id="__codelineno-0-444" name="__codelineno-0-444"></a>    <span class="p">}</span>
+<span class="normal"><a href="#__codelineno-0-415">415</a></span></pre></div></td><td class="code"><div><pre><span></span><code><a id="__codelineno-0-368" name="__codelineno-0-368"></a><span class="k">def</span><span class="w"> </span><span class="fm">__init__</span><span class="p">(</span>
+<a id="__codelineno-0-369" name="__codelineno-0-369"></a>    <span class="bp">self</span><span class="p">,</span>
+<a id="__codelineno-0-370" name="__codelineno-0-370"></a>    <span class="n">database</span><span class="p">:</span> <span class="nb">str</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
+<a id="__codelineno-0-371" name="__codelineno-0-371"></a>    <span class="n">txid</span><span class="p">:</span> <span class="nb">str</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
+<a id="__codelineno-0-372" name="__codelineno-0-372"></a>    <span class="n">collection</span><span class="p">:</span> <span class="nb">str</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
+<a id="__codelineno-0-373" name="__codelineno-0-373"></a>    <span class="n">directory</span><span class="p">:</span> <span class="nb">str</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
+<a id="__codelineno-0-374" name="__codelineno-0-374"></a>    <span class="o">*</span><span class="p">,</span>
+<a id="__codelineno-0-375" name="__codelineno-0-375"></a>    <span class="n">clear_database</span><span class="p">:</span> <span class="nb">bool</span> <span class="o">=</span> <span class="kc">False</span><span class="p">,</span>
+<a id="__codelineno-0-376" name="__codelineno-0-376"></a><span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
+<a id="__codelineno-0-377" name="__codelineno-0-377"></a><span class="w">    </span><span class="sd">&quot;&quot;&quot;Initialize SearchDeleteCall instance.</span>
+<a id="__codelineno-0-378" name="__codelineno-0-378"></a>
+<a id="__codelineno-0-379" name="__codelineno-0-379"></a><span class="sd">    Without a collection or directory the request clears the whole content</span>
+<a id="__codelineno-0-380" name="__codelineno-0-380"></a><span class="sd">    database, which requires the rest-admin role. That request is built only</span>
+<a id="__codelineno-0-381" name="__codelineno-0-381"></a><span class="sd">    when clear_database confirms it.</span>
+<a id="__codelineno-0-382" name="__codelineno-0-382"></a>
+<a id="__codelineno-0-383" name="__codelineno-0-383"></a><span class="sd">    Parameters</span>
+<a id="__codelineno-0-384" name="__codelineno-0-384"></a><span class="sd">    ----------</span>
+<a id="__codelineno-0-385" name="__codelineno-0-385"></a><span class="sd">    database : str</span>
+<a id="__codelineno-0-386" name="__codelineno-0-386"></a><span class="sd">        Content database to use instead of the REST server&#39;s default; requires the</span>
+<a id="__codelineno-0-387" name="__codelineno-0-387"></a><span class="sd">        ``eval-in`` privilege.</span>
+<a id="__codelineno-0-388" name="__codelineno-0-388"></a><span class="sd">    txid : str</span>
+<a id="__codelineno-0-389" name="__codelineno-0-389"></a><span class="sd">        Identifier of an open multi-statement transaction to run the request in.</span>
+<a id="__codelineno-0-390" name="__codelineno-0-390"></a><span class="sd">    collection : str</span>
+<a id="__codelineno-0-391" name="__codelineno-0-391"></a><span class="sd">        Remove documents in the named collection.</span>
+<a id="__codelineno-0-392" name="__codelineno-0-392"></a><span class="sd">    directory : str</span>
+<a id="__codelineno-0-393" name="__codelineno-0-393"></a><span class="sd">        Remove documents in the named directory.</span>
+<a id="__codelineno-0-394" name="__codelineno-0-394"></a><span class="sd">    clear_database : bool, default False</span>
+<a id="__codelineno-0-395" name="__codelineno-0-395"></a><span class="sd">        Confirm removing every document in the database. Required when</span>
+<a id="__codelineno-0-396" name="__codelineno-0-396"></a><span class="sd">        neither a collection nor a directory is given; rejected with one.</span>
+<a id="__codelineno-0-397" name="__codelineno-0-397"></a>
+<a id="__codelineno-0-398" name="__codelineno-0-398"></a><span class="sd">    Raises</span>
+<a id="__codelineno-0-399" name="__codelineno-0-399"></a><span class="sd">    ------</span>
+<a id="__codelineno-0-400" name="__codelineno-0-400"></a><span class="sd">    WrongParametersError</span>
+<a id="__codelineno-0-401" name="__codelineno-0-401"></a><span class="sd">        If a supplied filter is not a string, if an explicitly supplied</span>
+<a id="__codelineno-0-402" name="__codelineno-0-402"></a><span class="sd">        parameter is blank, if neither filter is given without</span>
+<a id="__codelineno-0-403" name="__codelineno-0-403"></a><span class="sd">        clear_database, or if clear_database is combined with a filter.</span>
+<a id="__codelineno-0-404" name="__codelineno-0-404"></a><span class="sd">    &quot;&quot;&quot;</span>
+<a id="__codelineno-0-405" name="__codelineno-0-405"></a>    <span class="n">params</span> <span class="o">=</span> <span class="p">{</span>
+<a id="__codelineno-0-406" name="__codelineno-0-406"></a>        <span class="bp">self</span><span class="o">.</span><span class="n">_DATABASE_PARAM</span><span class="p">:</span> <span class="n">database</span><span class="p">,</span>
+<a id="__codelineno-0-407" name="__codelineno-0-407"></a>        <span class="bp">self</span><span class="o">.</span><span class="n">_TXID_PARAM</span><span class="p">:</span> <span class="n">txid</span><span class="p">,</span>
+<a id="__codelineno-0-408" name="__codelineno-0-408"></a>        <span class="bp">self</span><span class="o">.</span><span class="n">_COLLECTION_PARAM</span><span class="p">:</span> <span class="n">collection</span><span class="p">,</span>
+<a id="__codelineno-0-409" name="__codelineno-0-409"></a>        <span class="bp">self</span><span class="o">.</span><span class="n">_DIRECTORY_PARAM</span><span class="p">:</span> <span class="n">directory</span><span class="p">,</span>
+<a id="__codelineno-0-410" name="__codelineno-0-410"></a>    <span class="p">}</span>
+<a id="__codelineno-0-411" name="__codelineno-0-411"></a>    <span class="bp">self</span><span class="o">.</span><span class="n">_validate_params</span><span class="p">(</span><span class="n">params</span><span class="p">,</span> <span class="n">clear_database</span><span class="o">=</span><span class="n">clear_database</span><span class="p">)</span>
+<a id="__codelineno-0-412" name="__codelineno-0-412"></a>    <span class="nb">super</span><span class="p">()</span><span class="o">.</span><span class="fm">__init__</span><span class="p">(</span><span class="n">method</span><span class="o">=</span><span class="n">constants</span><span class="o">.</span><span class="n">METHOD_DELETE</span><span class="p">)</span>
+<a id="__codelineno-0-413" name="__codelineno-0-413"></a>    <span class="bp">self</span><span class="o">.</span><span class="n">_params</span> <span class="o">=</span> <span class="p">{</span>
+<a id="__codelineno-0-414" name="__codelineno-0-414"></a>        <span class="n">name</span><span class="p">:</span> <span class="n">value</span> <span class="k">for</span> <span class="n">name</span><span class="p">,</span> <span class="n">value</span> <span class="ow">in</span> <span class="n">params</span><span class="o">.</span><span class="n">items</span><span class="p">()</span> <span class="k">if</span> <span class="n">value</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span>
+<a id="__codelineno-0-415" name="__codelineno-0-415"></a>    <span class="p">}</span>
 </code></pre></div></td></tr></table></div>
                   </details>
 

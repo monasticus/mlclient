@@ -16330,9 +16330,8 @@
         <p>A DELETE request to drop a host from the cluster.</p>
 <p>An ApiCall implementation representing a single DELETE request
 to the /admin/v1/host-config endpoint.</p>
-<p>Remove a host's configuration from the cluster configuration, dropping the
-host from the cluster. The remote-host parameter is required if you are
-removing a host from a different group.</p>
+<p>Removes a host from the cluster configuration. Removing a host of another
+group requires remote-host.</p>
 <p>This request must be directed to the Admin Interface on port 8001.</p>
 <p>The host must not have any forests, must not be a bootstrap host for
 database replication and must not be a failover host for shared disk
@@ -16366,10 +16365,9 @@ https://docs.marklogic.com/REST/DELETE/admin/v1/host-config</p>
             </td>
             <td>
               <div class="doc-md-description">
-                <p>Request a host in a cluster to remove the host referenced by this
-parameter. To request a host to remove itself, omit this parameter.
-The hostname must be resolvable on the host that receives the
-request. The remote host can be in any group in the cluster.</p>
+                <p>Name of another host (in any group) that the receiving host should
+drop; it must resolve on the receiving host. When omitted, the
+receiving host removes itself.</p>
               </div>
             </td>
             <td>
@@ -16388,37 +16386,35 @@ request. The remote host can be in any group in the cluster.</p>
 
                   <details class="mkdocstrings-source">
                     <summary>Source code in <code>mlclient/calls/admin.py</code></summary>
-                    <div class="highlight"><table class="highlighttable"><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal"><a href="#__codelineno-0-456">456</a></span>
-<span class="normal"><a href="#__codelineno-0-457">457</a></span>
-<span class="normal"><a href="#__codelineno-0-458">458</a></span>
-<span class="normal"><a href="#__codelineno-0-459">459</a></span>
-<span class="normal"><a href="#__codelineno-0-460">460</a></span>
-<span class="normal"><a href="#__codelineno-0-461">461</a></span>
-<span class="normal"><a href="#__codelineno-0-462">462</a></span>
-<span class="normal"><a href="#__codelineno-0-463">463</a></span>
-<span class="normal"><a href="#__codelineno-0-464">464</a></span>
-<span class="normal"><a href="#__codelineno-0-465">465</a></span>
-<span class="normal"><a href="#__codelineno-0-466">466</a></span>
-<span class="normal"><a href="#__codelineno-0-467">467</a></span>
-<span class="normal"><a href="#__codelineno-0-468">468</a></span>
-<span class="normal"><a href="#__codelineno-0-469">469</a></span>
-<span class="normal"><a href="#__codelineno-0-470">470</a></span>
-<span class="normal"><a href="#__codelineno-0-471">471</a></span></pre></div></td><td class="code"><div><pre><span></span><code><a id="__codelineno-0-456" name="__codelineno-0-456"></a><span class="k">def</span><span class="w"> </span><span class="fm">__init__</span><span class="p">(</span>
-<a id="__codelineno-0-457" name="__codelineno-0-457"></a>    <span class="bp">self</span><span class="p">,</span>
-<a id="__codelineno-0-458" name="__codelineno-0-458"></a>    <span class="n">remote_host</span><span class="p">:</span> <span class="nb">str</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
-<a id="__codelineno-0-459" name="__codelineno-0-459"></a><span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
-<a id="__codelineno-0-460" name="__codelineno-0-460"></a><span class="w">    </span><span class="sd">&quot;&quot;&quot;Initialize HostConfigDeleteCall instance.</span>
-<a id="__codelineno-0-461" name="__codelineno-0-461"></a>
-<a id="__codelineno-0-462" name="__codelineno-0-462"></a><span class="sd">    Parameters</span>
-<a id="__codelineno-0-463" name="__codelineno-0-463"></a><span class="sd">    ----------</span>
-<a id="__codelineno-0-464" name="__codelineno-0-464"></a><span class="sd">    remote_host : str | None</span>
-<a id="__codelineno-0-465" name="__codelineno-0-465"></a><span class="sd">        Request a host in a cluster to remove the host referenced by this</span>
-<a id="__codelineno-0-466" name="__codelineno-0-466"></a><span class="sd">        parameter. To request a host to remove itself, omit this parameter.</span>
-<a id="__codelineno-0-467" name="__codelineno-0-467"></a><span class="sd">        The hostname must be resolvable on the host that receives the</span>
-<a id="__codelineno-0-468" name="__codelineno-0-468"></a><span class="sd">        request. The remote host can be in any group in the cluster.</span>
-<a id="__codelineno-0-469" name="__codelineno-0-469"></a><span class="sd">    &quot;&quot;&quot;</span>
-<a id="__codelineno-0-470" name="__codelineno-0-470"></a>    <span class="nb">super</span><span class="p">()</span><span class="o">.</span><span class="fm">__init__</span><span class="p">(</span><span class="n">method</span><span class="o">=</span><span class="n">constants</span><span class="o">.</span><span class="n">METHOD_DELETE</span><span class="p">)</span>
-<a id="__codelineno-0-471" name="__codelineno-0-471"></a>    <span class="bp">self</span><span class="o">.</span><span class="n">add_param</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">_REMOTE_HOST_PARAM</span><span class="p">,</span> <span class="n">remote_host</span><span class="p">)</span>
+                    <div class="highlight"><table class="highlighttable"><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal"><a href="#__codelineno-0-428">428</a></span>
+<span class="normal"><a href="#__codelineno-0-429">429</a></span>
+<span class="normal"><a href="#__codelineno-0-430">430</a></span>
+<span class="normal"><a href="#__codelineno-0-431">431</a></span>
+<span class="normal"><a href="#__codelineno-0-432">432</a></span>
+<span class="normal"><a href="#__codelineno-0-433">433</a></span>
+<span class="normal"><a href="#__codelineno-0-434">434</a></span>
+<span class="normal"><a href="#__codelineno-0-435">435</a></span>
+<span class="normal"><a href="#__codelineno-0-436">436</a></span>
+<span class="normal"><a href="#__codelineno-0-437">437</a></span>
+<span class="normal"><a href="#__codelineno-0-438">438</a></span>
+<span class="normal"><a href="#__codelineno-0-439">439</a></span>
+<span class="normal"><a href="#__codelineno-0-440">440</a></span>
+<span class="normal"><a href="#__codelineno-0-441">441</a></span>
+<span class="normal"><a href="#__codelineno-0-442">442</a></span></pre></div></td><td class="code"><div><pre><span></span><code><a id="__codelineno-0-428" name="__codelineno-0-428"></a><span class="k">def</span><span class="w"> </span><span class="fm">__init__</span><span class="p">(</span>
+<a id="__codelineno-0-429" name="__codelineno-0-429"></a>    <span class="bp">self</span><span class="p">,</span>
+<a id="__codelineno-0-430" name="__codelineno-0-430"></a>    <span class="n">remote_host</span><span class="p">:</span> <span class="nb">str</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
+<a id="__codelineno-0-431" name="__codelineno-0-431"></a><span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
+<a id="__codelineno-0-432" name="__codelineno-0-432"></a><span class="w">    </span><span class="sd">&quot;&quot;&quot;Initialize HostConfigDeleteCall instance.</span>
+<a id="__codelineno-0-433" name="__codelineno-0-433"></a>
+<a id="__codelineno-0-434" name="__codelineno-0-434"></a><span class="sd">    Parameters</span>
+<a id="__codelineno-0-435" name="__codelineno-0-435"></a><span class="sd">    ----------</span>
+<a id="__codelineno-0-436" name="__codelineno-0-436"></a><span class="sd">    remote_host : str | None</span>
+<a id="__codelineno-0-437" name="__codelineno-0-437"></a><span class="sd">        Name of another host (in any group) that the receiving host should</span>
+<a id="__codelineno-0-438" name="__codelineno-0-438"></a><span class="sd">        drop; it must resolve on the receiving host. When omitted, the</span>
+<a id="__codelineno-0-439" name="__codelineno-0-439"></a><span class="sd">        receiving host removes itself.</span>
+<a id="__codelineno-0-440" name="__codelineno-0-440"></a><span class="sd">    &quot;&quot;&quot;</span>
+<a id="__codelineno-0-441" name="__codelineno-0-441"></a>    <span class="nb">super</span><span class="p">()</span><span class="o">.</span><span class="fm">__init__</span><span class="p">(</span><span class="n">method</span><span class="o">=</span><span class="n">constants</span><span class="o">.</span><span class="n">METHOD_DELETE</span><span class="p">)</span>
+<a id="__codelineno-0-442" name="__codelineno-0-442"></a>    <span class="bp">self</span><span class="o">.</span><span class="n">add_param</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">_REMOTE_HOST_PARAM</span><span class="p">,</span> <span class="n">remote_host</span><span class="p">)</span>
 </code></pre></div></td></tr></table></div>
                   </details>
 

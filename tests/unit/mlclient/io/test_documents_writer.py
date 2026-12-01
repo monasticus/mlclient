@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import json
 import logging
+from pathlib import Path
 
 import pytest
 
@@ -203,3 +204,68 @@ async def test_written_documents_load_back_with_the_same_uris(
     loaded = DocumentsLoader.load(output_path)
 
     assert sorted(doc.uri for doc in loaded) == ["/about/doc-1.xml", "/dir/doc-2.json"]
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("uri", ["../victim.xml", "/../victim.xml"])
+@pytest.mark.parametrize(
+    ("output_path", "victim_path"),
+    [
+        (".", "../victim.xml"),
+        (Path(), "../victim.xml"),
+        ("out/..", "../victim.xml"),
+        ("..", "../../victim.xml"),
+    ],
+)
+async def test_relative_output_directory_rejects_parent_escape_before_writing(
+    tmp_path,
+    monkeypatch,
+    output_path,
+    victim_path,
+    uri,
+):
+    working_directory = tmp_path / "work" / "inside"
+    (working_directory / "out").mkdir(parents=True)
+    monkeypatch.chdir(working_directory)
+    victim = working_directory / victim_path
+    victim.write_bytes(b"KEEP")
+    metadata_path = victim.with_suffix(".metadata.json")
+    doc = Document.xml(uri, "<changed/>", metadata=Metadata(collections=["export"]))
+
+    with pytest.raises(ValueError, match="outside the output directory") as error:
+        await DocumentsWriter.write_document(doc, output_path)
+
+    assert str(error.value) == (
+        f"Document URI [{uri}] maps to a path outside the output directory "
+        f"[{output_path}]"
+    )
+    assert victim.read_bytes() == b"KEEP"
+    assert not metadata_path.exists()
+
+
+@pytest.mark.asyncio
+async def test_writer_and_loader_preserve_output_directory_with_symlink_and_parent(
+    tmp_path,
+    monkeypatch,
+):
+    actual_directory = tmp_path / "actual" / "child"
+    actual_directory.mkdir(parents=True)
+    (tmp_path / "link").symlink_to(actual_directory, target_is_directory=True)
+    monkeypatch.chdir(tmp_path)
+    doc = Document.binary(
+        "/nested/data.bin",
+        b"\x00\xff",
+        metadata=Metadata(collections=["export"]),
+    )
+
+    await DocumentsWriter.write_document(doc, "link/../export")
+
+    written = tmp_path / "actual" / "export" / "nested" / "data.bin"
+    assert written.read_bytes() == b"\x00\xff"
+    assert written.with_suffix(".metadata.json").is_file()
+    assert not (tmp_path / "export").exists()
+    loaded = list(DocumentsLoader.load("link/../export"))
+    assert len(loaded) == 1
+    assert loaded[0].uri == "/nested/data.bin"
+    assert loaded[0].content_bytes == b"\x00\xff"
+    assert loaded[0].metadata.collections() == ["export"]

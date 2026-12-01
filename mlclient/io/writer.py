@@ -105,9 +105,11 @@ class DocumentsWriter:
         """Map a document URI to a file path under the output directory.
 
         Strips one leading ``/`` from the URI and joins the rest with the output
-        directory. The result is normalized lexically, so ``..`` segments that
-        stay inside the output directory are allowed and symbolic links are not
-        followed.
+        directory. Resolves the output directory first, preserving the meaning
+        of symbolic links followed by ``..``. URI segments are then normalized
+        lexically against that absolute directory, so ``..`` segments that stay
+        inside it are allowed. Symbolic links in the URI path are not resolved
+        by this validation.
 
         Parameters
         ----------
@@ -127,8 +129,8 @@ class DocumentsWriter:
             If the path is outside the output directory (``..`` segments or a
             URI starting with ``//``) or is the output directory itself.
         """
-        output_dir = Path(os.path.normpath(output_path))
-        doc_path = Path(os.path.normpath(output_path / uri.removeprefix("/")))
+        output_dir = output_path.resolve()
+        doc_path = Path(os.path.normpath(output_dir / uri.removeprefix("/")))
         if not doc_path.is_relative_to(output_dir):
             msg = (
                 f"Document URI [{uri}] maps to a path outside the output directory "

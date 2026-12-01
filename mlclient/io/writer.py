@@ -7,6 +7,7 @@ It exports a class serializing Documents into files:
 
 from __future__ import annotations
 
+import os
 from collections.abc import Iterable
 from pathlib import Path
 from typing import cast
@@ -33,17 +34,26 @@ class DocumentsWriter:
     ) -> None:
         """Write documents to files under a path.
 
-        Each document is written to ``output_path`` joined with its URI. When a
-        document carries metadata, a ``.metadata.json`` or ``.metadata.xml``
-        sidecar is written alongside it - the suffix matches the format of the
-        metadata payload so a round-trip through DocumentsLoader preserves it.
+        Each document is written to ``output_path`` joined with its URI, without
+        the URI's leading ``/`` when present: ``/dir/doc.xml`` and ``dir/doc.xml``
+        are both written to ``<output_path>/dir/doc.xml``. When a document carries
+        metadata, a ``.metadata.json`` or ``.metadata.xml`` sidecar is written
+        alongside it - the suffix matches the format of the metadata payload so a
+        round-trip through DocumentsLoader preserves it. DocumentsLoader loads
+        both URI forms back as ``/dir/doc.xml``.
 
         Parameters
         ----------
         documents : Iterable[Document]
             The documents to write.
-        output_path : str
+        output_path : str | Path
             A path to the output directory.
+
+        Raises
+        ------
+        ValueError
+            If a document URI maps to a path outside ``output_path`` or to the
+            output directory itself. Documents before it are already written.
         """
         for document in documents:
             await cls.write_document(document, output_path)
@@ -56,19 +66,26 @@ class DocumentsWriter:
     ) -> None:
         """Write a single document to a file under a path.
 
-        For content-bearing documents writes the content body and, when
-        present, a metadata sidecar. For metadata-only documents
-        (``MetadataDocument``, whose ``content_bytes`` is None) writes the
-        sidecar without a content file.
+        The file path is ``output_path`` joined with the document URI, without
+        the URI's leading ``/`` when present. For content-bearing documents
+        writes the content body and, when present, a metadata sidecar. For
+        metadata-only documents (``MetadataDocument``, whose ``content_bytes``
+        is None) writes the sidecar without a content file.
 
         Parameters
         ----------
         document : Document
             The document to write.
-        output_path : str
+        output_path : str | Path
             A path to the output directory.
+
+        Raises
+        ------
+        ValueError
+            If the document URI maps to a path outside ``output_path`` or to the
+            output directory itself. Nothing is written then.
         """
-        doc_path = Path(output_path) / cast("str", document.uri)[1:]
+        doc_path = cls._document_path(cast("str", document.uri), Path(output_path))
         doc_path.parent.mkdir(parents=True, exist_ok=True)
 
         if document.content_bytes is not None:
@@ -78,6 +95,53 @@ class DocumentsWriter:
 
         if document.metadata is not None:
             await cls._write_metadata(document.metadata, doc_path)
+
+    @classmethod
+    def _document_path(
+        cls,
+        uri: str,
+        output_path: Path,
+    ) -> Path:
+        """Map a document URI to a file path under the output directory.
+
+        Strips one leading ``/`` from the URI and joins the rest with the output
+        directory. The result is normalized lexically, so ``..`` segments that
+        stay inside the output directory are allowed and symbolic links are not
+        followed.
+
+        Parameters
+        ----------
+        uri : str
+            The document URI.
+        output_path : Path
+            A path to the output directory.
+
+        Returns
+        -------
+        Path
+            The normalized path of the document file.
+
+        Raises
+        ------
+        ValueError
+            If the path is outside the output directory (``..`` segments or a
+            URI starting with ``//``) or is the output directory itself.
+        """
+        output_dir = Path(os.path.normpath(output_path))
+        doc_path = Path(os.path.normpath(output_path / uri.removeprefix("/")))
+        if not doc_path.is_relative_to(output_dir):
+            msg = (
+                f"Document URI [{uri}] maps to a path outside the output directory "
+                f"[{output_path}]"
+            )
+            raise ValueError(msg)
+        if doc_path == output_dir:
+            msg = (
+                f"Document URI [{uri}] does not name a file under the output "
+                f"directory [{output_path}]"
+            )
+            raise ValueError(msg)
+        return doc_path
 
     @classmethod
     async def _write_metadata(

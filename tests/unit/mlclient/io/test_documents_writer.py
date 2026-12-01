@@ -128,3 +128,78 @@ async def test_io_honors_an_application_fine_method(tmp_path, monkeypatch):
         f"Document [{tmp_path / 'document.xml'}] loaded with metadata "
         f"[{tmp_path / 'document.metadata.json'}]",
     ]
+
+
+@pytest.mark.asyncio
+async def test_write_document_with_relative_uri_keeps_its_first_character(tmp_path):
+    doc = Document.create("catalog-item/doc-1.xml", "<root/>")
+
+    await DocumentsWriter.write_document(doc, str(tmp_path))
+
+    assert (tmp_path / "catalog-item/doc-1.xml").read_bytes() == b"<root/>"
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize(
+    "uri",
+    [
+        "/../outside.xml",
+        "../outside.xml",
+        "/dir/../../outside.xml",
+        "//outside.xml",
+    ],
+)
+async def test_write_document_rejects_uri_escaping_output_directory(tmp_path, uri):
+    output_path = tmp_path / "output"
+    doc = Document.create(uri, "<root/>")
+
+    with pytest.raises(ValueError, match="outside the output directory") as error:
+        await DocumentsWriter.write_document(doc, output_path)
+
+    assert str(error.value) == (
+        f"Document URI [{uri}] maps to a path outside the output directory "
+        f"[{output_path}]"
+    )
+    assert list(tmp_path.iterdir()) == []
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("uri", ["/", "/dir/.."])
+async def test_write_document_rejects_uri_mapping_to_output_directory(tmp_path, uri):
+    doc = Document.create(uri, "<root/>")
+
+    with pytest.raises(ValueError, match="does not name a file") as error:
+        await DocumentsWriter.write_document(doc, tmp_path)
+
+    assert str(error.value) == (
+        f"Document URI [{uri}] does not name a file under the output directory "
+        f"[{tmp_path}]"
+    )
+
+
+@pytest.mark.asyncio
+async def test_write_document_allows_dot_segments_staying_inside(tmp_path):
+    doc = Document.create("/dir/../doc-1.xml", "<root/>")
+
+    await DocumentsWriter.write_document(doc, tmp_path)
+
+    assert (tmp_path / "doc-1.xml").read_bytes() == b"<root/>"
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("output_path", ["out", "out/"])
+async def test_written_documents_load_back_with_the_same_uris(
+    tmp_path,
+    monkeypatch,
+    output_path,
+):
+    monkeypatch.chdir(tmp_path)
+    docs = [
+        Document.create("/about/doc-1.xml", "<root/>"),
+        Document.create("/dir/doc-2.json", {"name": "Smith"}),
+    ]
+
+    await DocumentsWriter.write(docs, output_path)
+    loaded = DocumentsLoader.load(output_path)
+
+    assert sorted(doc.uri for doc in loaded) == ["/about/doc-1.xml", "/dir/doc-2.json"]

@@ -44,26 +44,23 @@ class ServersApi:
     ) -> Response:
         """Retrieve data about the App Servers in the cluster.
 
-        The data returned depends on the setting of the view request parameter.
-        The default view provides a summary of the servers.
+        The view parameter selects the level of detail, a summary by default.
 
         Documentation: https://docs.marklogic.com/REST/GET/manage/v2/servers
 
         Parameters
         ----------
         data_format : str
-            The format of the returned data. Can be either html, json, or xml (default).
+            Response format, ``html``, ``json`` or ``xml`` (default, also for None); it
+            also sets the Accept header.
         group_id : str
-            Specifies to return only the servers in the specified group.
-            The group can be identified either by id or name.
-            If not specified, the response includes information about all App Servers.
+            Group (id or name) to limit the list to; all App Servers when omitted.
         view : str
             A specific view of the returned data.
             Can be schema, properties-schema, metrics, package, describe, or default.
         full_refs : bool
-            If set to true, full detail is returned for all relationship references.
-            A value of false (the default) indicates to return detail only for first
-            references. This parameter is not meaningful with view=package.
+            Whether to expand every relationship reference rather than only the first
+            ones (default false). Ignored for view=package.
         timeout : httpx.Timeout | float | None, default unset
             A per-request timeout for this call. Unset uses the client's
             configured timeout; None disables every HTTP timeout; a number sets
@@ -107,15 +104,11 @@ class ServersApi:
         body : str | dict
             A server properties in XML or JSON format.
         group_id : str
-            The id or name of the group to which the App Server belongs.
-            The group must be specified by this parameter or by the group-name property
-            in the request payload. If it is specified in both places, the values
-            must be the same.
+            Group (id or name) of the new App Server. Give it here or as group-name in
+            the body; if both are given they must agree.
         server_type : str
-            The type of App Server to create.
-            The App Server type must be specified by this parameter or in the request
-            payload. If it is specified in both places, the values must be the same.
-            The valid types are: http, odbc, xdbc, or webdav.
+            Kind of App Server: http, odbc, xdbc or webdav. Give it here or in the body;
+            if both are given they must agree.
         timeout : httpx.Timeout | float | None, default unset
             A per-request timeout for this call. Unset uses the client's
             configured timeout; None disables every HTTP timeout; a number sets
@@ -151,38 +144,33 @@ class ServersApi:
     ) -> Response:
         """Retrieve data about a specific App Server.
 
-        The server can be identified either by ID or name. The data returned
-        depends on the value of the view request parameter. The default view
-        is a summary with links to additional data.
+        The server is given by id or name; the view parameter selects the level of
+        detail, a summary with links by default.
 
         Documentation: https://docs.marklogic.com/REST/GET/manage/v2/servers/[id-or-name]
 
         Parameters
         ----------
         server : str
-            A server identifier. The server can be identified either by ID or name.
+            App Server id or name.
         group_id : str
-            The id or name of the group to which the App Server belongs.
-            This parameter is required.
+            Group (id or name) of the App Server; required.
         data_format : str
-            The format of the returned data. Can be either html, json, or xml (default).
+            Response format, ``html``, ``json`` or ``xml`` (default, also for None); it
+            also sets the Accept header.
         view : str
             A specific view of the returned data.
             Can be properties-schema, config, edit, package, describe, status,
             xdmp:server-status or default.
         host_id : str
-            Meaningful only when view=status. Specifies to return the status for
-            the server in the specified host. The host can be identified either by id
-            or name.
+            Host (id or name) whose server status to report; used only with view=status.
         full_refs : bool
-            If set to true, full detail is returned for all relationship references.
-            A value of false (the default) indicates to return detail only for
-            first references. This parameter is not meaningful with view=package.
+            Whether to expand every relationship reference rather than only the first
+            ones (default false). Ignored for view=package.
         modules : bool
-            Meaningful only with view=package. Whether to include a manifest
-            of the modules database for the App Server in the results, if one exists.
-            It is an error to request a modules database manifest for an App Server
-            that uses the filesystem for modules. Default: false.
+            Whether a view=package result also lists the App Server's modules database
+            content (default false). Fails for servers that load modules from the
+            filesystem.
         timeout : httpx.Timeout | float | None, default unset
             A per-request timeout for this call. Unset uses the client's
             configured timeout; None disables every HTTP timeout; a number sets
@@ -226,10 +214,9 @@ class ServersApi:
         Parameters
         ----------
         server : str
-            A server identifier. The server can be identified either by ID or name.
+            App Server id or name.
         group_id : str
-            The id or name of the group to which the App Server belongs.
-            This parameter is required.
+            Group (id or name) of the App Server; required.
         timeout : httpx.Timeout | float | None, default unset
             A per-request timeout for this call. Unset uses the client's
             configured timeout; None disables every HTTP timeout; a number sets
@@ -266,13 +253,12 @@ class ServersApi:
         Parameters
         ----------
         server : str
-            A server identifier. The server can be identified either by ID or name.
+            App Server id or name.
         group_id : str
-            The id or name of the group to which the App Server belongs.
-            This parameter is required.
+            Group (id or name) of the App Server; required.
         data_format : str
-            The format of the returned data. Can be either json or xml (default).
-            This parameter overrides the Accept header if both are present.
+            Response format, ``html``, ``json`` or ``xml`` (default, also for None); it
+            also sets the Accept header.
         timeout : httpx.Timeout | float | None, default unset
             A per-request timeout for this call. Unset uses the client's
             configured timeout; None disables every HTTP timeout; a number sets
@@ -313,10 +299,9 @@ class ServersApi:
         Parameters
         ----------
         server : str
-            A server identifier. The server can be identified either by ID or name.
+            App Server id or name.
         group_id : str
-            The id or name of the group to which the App Server belongs.
-            This parameter is required.
+            Group (id or name) of the App Server; required.
         body : str | dict
             A server properties in XML or JSON format.
         timeout : httpx.Timeout | float | None, default unset
@@ -358,26 +343,23 @@ class AsyncServersApi:
     ) -> Response:
         """Retrieve data about the App Servers in the cluster.
 
-        The data returned depends on the setting of the view request parameter.
-        The default view provides a summary of the servers.
+        The view parameter selects the level of detail, a summary by default.
 
         Documentation: https://docs.marklogic.com/REST/GET/manage/v2/servers
 
         Parameters
         ----------
         data_format : str
-            The format of the returned data. Can be either html, json, or xml (default).
+            Response format, ``html``, ``json`` or ``xml`` (default, also for None); it
+            also sets the Accept header.
         group_id : str
-            Specifies to return only the servers in the specified group.
-            The group can be identified either by id or name.
-            If not specified, the response includes information about all App Servers.
+            Group (id or name) to limit the list to; all App Servers when omitted.
         view : str
             A specific view of the returned data.
             Can be schema, properties-schema, metrics, package, describe, or default.
         full_refs : bool
-            If set to true, full detail is returned for all relationship references.
-            A value of false (the default) indicates to return detail only for first
-            references. This parameter is not meaningful with view=package.
+            Whether to expand every relationship reference rather than only the first
+            ones (default false). Ignored for view=package.
         timeout : httpx.Timeout | float | None, default unset
             A per-request timeout for this call. Unset uses the client's
             configured timeout; None disables every HTTP timeout; a number sets
@@ -421,15 +403,11 @@ class AsyncServersApi:
         body : str | dict
             A server properties in XML or JSON format.
         group_id : str
-            The id or name of the group to which the App Server belongs.
-            The group must be specified by this parameter or by the group-name property
-            in the request payload. If it is specified in both places, the values
-            must be the same.
+            Group (id or name) of the new App Server. Give it here or as group-name in
+            the body; if both are given they must agree.
         server_type : str
-            The type of App Server to create.
-            The App Server type must be specified by this parameter or in the request
-            payload. If it is specified in both places, the values must be the same.
-            The valid types are: http, odbc, xdbc, or webdav.
+            Kind of App Server: http, odbc, xdbc or webdav. Give it here or in the body;
+            if both are given they must agree.
         timeout : httpx.Timeout | float | None, default unset
             A per-request timeout for this call. Unset uses the client's
             configured timeout; None disables every HTTP timeout; a number sets
@@ -465,38 +443,33 @@ class AsyncServersApi:
     ) -> Response:
         """Retrieve data about a specific App Server.
 
-        The server can be identified either by ID or name. The data returned
-        depends on the value of the view request parameter. The default view
-        is a summary with links to additional data.
+        The server is given by id or name; the view parameter selects the level of
+        detail, a summary with links by default.
 
         Documentation: https://docs.marklogic.com/REST/GET/manage/v2/servers/[id-or-name]
 
         Parameters
         ----------
         server : str
-            A server identifier. The server can be identified either by ID or name.
+            App Server id or name.
         group_id : str
-            The id or name of the group to which the App Server belongs.
-            This parameter is required.
+            Group (id or name) of the App Server; required.
         data_format : str
-            The format of the returned data. Can be either html, json, or xml (default).
+            Response format, ``html``, ``json`` or ``xml`` (default, also for None); it
+            also sets the Accept header.
         view : str
             A specific view of the returned data.
             Can be properties-schema, config, edit, package, describe, status,
             xdmp:server-status or default.
         host_id : str
-            Meaningful only when view=status. Specifies to return the status for
-            the server in the specified host. The host can be identified either by id
-            or name.
+            Host (id or name) whose server status to report; used only with view=status.
         full_refs : bool
-            If set to true, full detail is returned for all relationship references.
-            A value of false (the default) indicates to return detail only for
-            first references. This parameter is not meaningful with view=package.
+            Whether to expand every relationship reference rather than only the first
+            ones (default false). Ignored for view=package.
         modules : bool
-            Meaningful only with view=package. Whether to include a manifest
-            of the modules database for the App Server in the results, if one exists.
-            It is an error to request a modules database manifest for an App Server
-            that uses the filesystem for modules. Default: false.
+            Whether a view=package result also lists the App Server's modules database
+            content (default false). Fails for servers that load modules from the
+            filesystem.
         timeout : httpx.Timeout | float | None, default unset
             A per-request timeout for this call. Unset uses the client's
             configured timeout; None disables every HTTP timeout; a number sets
@@ -540,10 +513,9 @@ class AsyncServersApi:
         Parameters
         ----------
         server : str
-            A server identifier. The server can be identified either by ID or name.
+            App Server id or name.
         group_id : str
-            The id or name of the group to which the App Server belongs.
-            This parameter is required.
+            Group (id or name) of the App Server; required.
         timeout : httpx.Timeout | float | None, default unset
             A per-request timeout for this call. Unset uses the client's
             configured timeout; None disables every HTTP timeout; a number sets
@@ -580,13 +552,12 @@ class AsyncServersApi:
         Parameters
         ----------
         server : str
-            A server identifier. The server can be identified either by ID or name.
+            App Server id or name.
         group_id : str
-            The id or name of the group to which the App Server belongs.
-            This parameter is required.
+            Group (id or name) of the App Server; required.
         data_format : str
-            The format of the returned data. Can be either json or xml (default).
-            This parameter overrides the Accept header if both are present.
+            Response format, ``html``, ``json`` or ``xml`` (default, also for None); it
+            also sets the Accept header.
         timeout : httpx.Timeout | float | None, default unset
             A per-request timeout for this call. Unset uses the client's
             configured timeout; None disables every HTTP timeout; a number sets
@@ -627,10 +598,9 @@ class AsyncServersApi:
         Parameters
         ----------
         server : str
-            A server identifier. The server can be identified either by ID or name.
+            App Server id or name.
         group_id : str
-            The id or name of the group to which the App Server belongs.
-            This parameter is required.
+            Group (id or name) of the App Server; required.
         body : str | dict
             A server properties in XML or JSON format.
         timeout : httpx.Timeout | float | None, default unset

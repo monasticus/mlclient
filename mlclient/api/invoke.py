@@ -33,25 +33,21 @@ class InvokeApi:
         txid: str | None = None,
         timeout: httpx.Timeout | float | UnsetType | None = UNSET,
     ) -> Response:
-        """Evaluate an XQuery or server-side JavaScript module installed in MarkLogic.
+        """Run an XQuery or server-side JavaScript module stored on the server.
 
         Documentation: https://docs.marklogic.com/REST/POST/v1/invoke
 
         Parameters
         ----------
         module : str
-            The path of the module to be evaluated, resolved against the root
-            of the App Server receiving the request. The module filename suffix
-            determines whether the module is treated as XQuery or JavaScript.
+            Path of the module to run, relative to the REST server's modules root. Its
+            file extension decides whether it runs as XQuery or JavaScript.
         variables : dict
-            External variables to pass to the module
+            External variable values bound in the module
         database : str
-            Perform this operation on the named content database
-            instead of the default content database associated with the REST API
-            instance. The database can be identified by name or by database id.
+            Content database name or ID to use instead of the REST server's default.
         txid : str
-            The transaction identifier of the multi-statement transaction
-            in which to service this request.
+            Identifier of an open multi-statement transaction to run the request in.
         timeout : httpx.Timeout | float | None, default unset
             A per-request timeout for this call. Unset uses the client's
             configured timeout; None disables every HTTP timeout; a number sets
@@ -97,25 +93,21 @@ class AsyncInvokeApi:
         txid: str | None = None,
         timeout: httpx.Timeout | float | UnsetType | None = UNSET,
     ) -> Response:
-        """Evaluate an XQuery or server-side JavaScript module installed in MarkLogic.
+        """Run an XQuery or server-side JavaScript module stored on the server.
 
         Documentation: https://docs.marklogic.com/REST/POST/v1/invoke
 
         Parameters
         ----------
         module : str
-            The path of the module to be evaluated, resolved against the root
-            of the App Server receiving the request. The module filename suffix
-            determines whether the module is treated as XQuery or JavaScript.
+            Path of the module to run, relative to the REST server's modules root. Its
+            file extension decides whether it runs as XQuery or JavaScript.
         variables : dict
-            External variables to pass to the module
+            External variable values bound in the module
         database : str
-            Perform this operation on the named content database
-            instead of the default content database associated with the REST API
-            instance. The database can be identified by name or by database id.
+            Content database name or ID to use instead of the REST server's default.
         txid : str
-            The transaction identifier of the multi-statement transaction
-            in which to service this request.
+            Identifier of an open multi-statement transaction to run the request in.
         timeout : httpx.Timeout | float | None, default unset
             A per-request timeout for this call. Unset uses the client's
             configured timeout; None disables every HTTP timeout; a number sets

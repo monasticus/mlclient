@@ -209,101 +209,30 @@ class CtsService(_CtsConstructors):
     ) -> list[SearchHit]:
         """Execute ``cts:search`` via ``/v1/eval``.
 
-        Returns a relevance-ordered sequence of nodes specified by a given
-        query.
+        Runs a search and returns matching nodes, by default in relevance order.
 
         Parameters
         ----------
         expression : XqyExpression | list[XqyExpression] | None
-            An expression to be searched. This must be an inline fully searchable path
-            expression. Python strings are wrapped internally and validated
-            with the other literal paths in the expression before execution.
+            Fully searchable path expression to search over; None searches the whole
+            database. Python strings are wrapped internally and validated with the other
+            literal paths in the expression before execution.
         query : str | XqyExpression | None
-            A cts:query specifying the search to perform. If a string is entered, the
-            string is treated as a cts:word-query of the specified string.
+            The query to run; a plain string acts as a word query.
         options : StringInput
-            Options to this search. The default is (). Options include: "filtered" A
-            filtered search (the default). Filtered searches eliminate any
-            false-positive matches and properly resolve cases where there are multiple
-            candidate matches within the same fragment. Filtered search results fully
-            satisfy the specified cts:query . "unfiltered" An unfiltered search. An
-            unfiltered search selects fragments from the indexes that are candidates to
-            satisfy the specified cts:query , and then it returns a single node from
-            within each fragment that satisfies the specified searchable path
-            expression. Unfiltered searches are useful because of the performance they
-            afford when jumping deep into the result set (for example, when paginating a
-            long result set and jumping to the 1,000,000th result). However, depending
-            on the searchable path expression, the cts:query specified, the structure of
-            the documents in the database, and the configuration of the database,
-            unfiltered searches may yield false-positive results being included in the
-            search results. Unfiltered searches may also result in missed matches or in
-            incorrect matches, especially when there are multiple candidate matches
-            within a single fragment. To avoid these problems, you should only use
-            unfiltered searches on top-level XPath expressions (for example, document
-            nodes, collections, directories) or on fragment roots. Using unfiltered
-            searches on complex XPath expressions or on XPath expressions that traverse
-            below a fragment root can result in unexpected results. "score-logtfidf"
-            Compute scores using the logtfidf method (the default scoring method). This
-            uses the formula: log(term frequency) * (inverse document frequency)
-            "score-logtf" Compute scores using the logtf method. This does not take into
-            account how many documents have the term and uses the formula: log(term
-            frequency) "score-simple" Compute scores using the simple method. The
-            score-simple method gives a score of 8*weight for each matching term in the
-            cts:query expression, and then scales the score up by multiplying by 256. It
-            does not matter how many times a given term matches (that is, the term
-            frequency does not matter); each match contributes 8*weight to the score.
-            For example, the following query (assume the default weight of 1) would give
-            a score of 8*256=2048 for any fragment with one or more matches for "hello",
-            a score of 16*256=4096 for any fragment that also has one or more matches
-            for "goodbye", or a score of zero for fragments that have no matches for
-            either term: cts:or-query(("hello", "goodbye")) "score-random" Compute
-            scores using the random method. The score-random method gives a random value
-            to the score. You can use this to randomly choose fragments matching a
-            query. "score-zero" Compute all scores as zero. When combined with a quality
-            weight of zero, this is the fastest consistent scoring method. "score-bm25"
-            Compute scores using the bm25 method. This uses the formula: (log(term
-            frequency) / (1-'bm25-length-weight'+'bm25-length-weight'*(doc length /
-            average doc length))) * (inverse document frequency) "checked" Word
-            positions are checked (the default) when resolving the query. Checked
-            searches eliminate false-positive matches for phrases during the index
-            resolution phase of search processing. "unchecked" Word positions are not
-            checked when resolving the query. Unchecked searches do not take into
-            account word positions and can lead to false-positive matches during the
-            index resolution phase of search processing. This setting is useful for
-            debugging, but not recommended for normal use. "too-many-positions-error" If
-            too much memory is needed to perform positions calculations to check whether
-            a document matches a query, return an XDMP-TOOMANYPOSITIONS error, instead
-            of accepting the document as a match. "faceted" Do a little more work to
-            save faceting information about fragments matching this search so that
-            calculating facets will be faster. "unfaceted" Do not save faceting
-            information about fragments matching this search. "relevance-trace" Collect
-            relevance score computation details with which you can generate a trace
-            report using cts:relevance-info . Collecting this information is costly and
-            will significantly slow down your search, so you should only use it when
-            using cts:relevance-info to tune a query. "format- FORMAT " Limit the search
-            to documents in document format specified by FORMAT (binary, json, text, or
-            xml) cts:order Specification A sequence of cts:order specifications. The
-            order is evaluated in the order each appears in the sequence. Default:
-            (cts:score-order("descending"),cts:document-order("ascending")) . The
-            sequence typically consists of one or more of: cts:index-order ,
-            cts:score-order , cts:confidence-order , cts:fitness-order ,
-            cts:quality-order , cts:document-order , cts:unordered . When using
-            cts:index-order , there must be a range index defined on the index(es)
-            specified by the cts:reference specification (for example,
-            cts:element-reference .) "bm25-length-weight= NUMBER " The weight of the
-            document length to average document length ratio while using the
-            "score-BM25" option. Valid values are greater than 0.0 and less than or
-            equal to 1.0. The default is 0.333.
+            Native option strings; none by default. Options by purpose - evaluation:
+            "filtered", "unfiltered", "checked", "unchecked",
+            "too-many-positions-error", "faceted", "unfaceted", "relevance-trace",
+            "format-FORMAT"; scoring: "score-logtfidf", "score-logtf", "score-simple",
+            "score-random", "score-zero", "score-bm25", "bm25-length-weight=NUMBER";
+            ordering: ``cts:order`` values such as ``cts:index-order`` or
+            ``cts:score-order``. The native reference describes each option.
         quality_weight : float | XqyExpression | None
-            A document quality weight to use when computing scores. The default is 1.0.
+            Multiplier applied to document quality in relevance scores; the server uses
+            1.0 when omitted.
         forest_ids : int | list[int] | XqyExpression | list[XqyExpression] | None
-            A sequence of IDs of forests to which the search will be constrained. An
-            empty sequence means to search all forests in the database. The default is
-            (). In the XQuery version, you can use cts:search with this parameter and an
-            empty cts:and-query to specify a forest-specific XPath statement (see the
-            third example below). If you use this to constrain an XPath to one or more
-            forests, you should set the quality-weight to zero to keep the XPath
-            document order.
+            Forest IDs that limit where the operation looks; empty or None means every
+            forest of the database.
         pos : Position | PositionRange | None
             One-based position, or an inclusive two-item [start, end] range.
             Positions accept positive integers or fn.last().
@@ -392,72 +321,30 @@ class CtsService(_CtsConstructors):
     ) -> list[str] | list[bytes]:
         """Execute ``cts:uris`` via ``/v1/eval``.
 
-        Returns values from the URI lexicon.
+        Lists the entries of the URI lexicon.
 
         Parameters
         ----------
         start : str | XqyExpression | None
-            A starting value. Return only this value and following values. If the empty
-            string, return all values. If the parameter is not in the lexicon, then it
-            returns the values beginning with the next value.
+            First value to return, or the empty string for all values; when absent from
+            the lexicon, the result starts at the next value.
         options : StringInput
-            Options. The default is (). Options include: "ascending" URIs should be
-            returned in ascending order. "descending" URIs should be returned in
-            descending order. "any" URIs from any fragment should be included.
-            "document" URIs from document fragments should be included. "properties"
-            URIs from properties fragments should be included. "locks" URIs from locks
-            fragments should be included. "frequency-order" URIs should be returned
-            ordered by frequency. "item-order" URIs should be returned ordered by item.
-            "limit= N " Return no more than N URIs. You should not use this option with
-            the "skip" option. Use "truncate" instead. "skip= N " Skip over fragments
-            selected by the cts:query to treat the Nth fragment as the first fragment.
-            URIs from skipped fragments are not included. This option affects the number
-            of fragments selected by the cts:query to calculate frequencies. Only
-            applies when a $query parameter is specified. "sample= N " Return only URIs
-            from the first N fragments after skip selected by the cts:query . This
-            option does not affect the number of fragments selected by the cts:query to
-            calculate frequencies. Only applies when a $query parameter is specified.
-            "truncate= N " Include only URIs from the first N fragments after skip
-            selected by the cts:query . This option also affects the number of fragments
-            selected by the cts:query to calculate frequencies. Only applies when a
-            $query parameter is specified. "score-logtfidf" Compute scores using the
-            logtfidf method. Only applies when a $query parameter is specified.
-            "score-logtf" Compute scores using the logtf method. Only applies when a
-            $query parameter is specified. "score-simple" Compute scores using the
-            simple method. Only applies when a $query parameter is specified.
-            "score-random" Compute scores using the random method. Only applies when a
-            $query parameter is specified. "score-zero" Compute all scores as zero. Only
-            applies when a $query parameter is specified. "checked" Word positions
-            should be checked when resolving the query. "unchecked" Word positions
-            should not be checked when resolving the query. "too-many-positions-error"
-            If too much memory is needed to perform positions calculations to check
-            whether a document matches a query, return an XDMP-TOOMANYPOSITIONS error,
-            instead of accepting the document as a match. "eager" Perform most of the
-            work concurrently before returning the first item from the indexes, and only
-            some of the work sequentially while iterating through the rest of the items.
-            This usually takes the shortest time for a complete item-order result or for
-            any frequency-order result. "lazy" Perform only some the work concurrently
-            before returning the first item from the indexes, and most of the work
-            sequentially while iterating through the rest of the items. This usually
-            takes the shortest time for a small item-order partial result. "concurrent"
-            Perform the work concurrently in another thread. This is a hint to the query
-            optimizer to help parallelize the lexicon work, allowing the calling query
-            to continue performing other work while the lexicon processing occurs. This
-            is especially useful in cases where multiple lexicon calls occur in the same
-            query (for example, resolving many facets in a single query). "map" Return
-            results as a single map:map value instead of as an xs:string* sequence .
+            Native option strings; none by default. Options by purpose - result order:
+            "ascending", "descending", "frequency-order", "item-order"; fragment kinds:
+            "any", "document", "properties", "locks"; result size: "limit=N", "skip=N",
+            "sample=N", "truncate=N"; scoring: "score-logtfidf", "score-logtf",
+            "score-simple", "score-random", "score-zero"; evaluation: "checked",
+            "unchecked", "too-many-positions-error", "eager", "lazy", "concurrent",
+            "map". The native reference describes each option.
         query : str | XqyExpression | None
-            Only include URIs from fragments selected by the cts:query , and compute
-            frequencies from this set of included URIs. The fragments are not filtered
-            to ensure they match the query, but instead selected in the same manner as
-            "unfiltered" cts:search operations. If a string is entered, the string is
-            treated as a cts:word-query of the specified string.
+            Restricts the result to fragments the query selects, and frequencies are
+            counted over those fragments only. Selection is unfiltered.
         quality_weight : float | XqyExpression | None
-            A document quality weight to use when computing scores. The default is 1.0.
+            Multiplier applied to document quality in relevance scores; the server uses
+            1.0 when omitted.
         forest_ids : int | list[int] | XqyExpression | list[XqyExpression] | None
-            A sequence of IDs of forests to which the search will be constrained. An
-            empty sequence means to search all forests in the database. The default is
-            ().
+            Forest IDs that limit where the operation looks; empty or None means every
+            forest of the database.
         pos : Position | PositionRange | None
             One-based position, or an inclusive two-item [start, end] range.
             Positions accept positive integers or fn.last().
@@ -520,84 +407,35 @@ class CtsService(_CtsConstructors):
     ) -> list[ValueHit]:
         """Execute ``cts:values`` via ``/v1/eval``.
 
-        Returns values from the specified value lexicon(s).
+        Lists the entries of the value lexicon.
 
         Parameters
         ----------
         range_indexes : XqyExpression | list[XqyExpression] | None
             A sequence of references to range indexes.
         start : str | int | float | bool | XqyExpression | None
-            A starting value. The parameter type must match the lexicon type. If the
-            parameter value is not in the lexicon, then the values are returned
-            beginning with the next value.
+            First value to return, of the lexicon's type; when absent from the lexicon,
+            the result starts at the next value.
         options : StringInput
-            Options. The default is (). Options include: "ascending" Values should be
-            returned in ascending order. "descending" Values should be returned in
-            descending order. "any" Values from any fragment should be included.
-            "document" Values from document fragments should be included. "properties"
-            Values from properties fragments should be included. "locks" Values from
-            locks fragments should be included. "frequency-order" Values should be
-            returned ordered by frequency. "item-order" Values should be returned
-            ordered by item. "fragment-frequency" Frequency should be the number of
-            fragments with an included value. This option is used with cts:frequency .
-            "item-frequency" Frequency should be the number of occurrences of an
-            included value. This option is used with cts:frequency . "timezone= TZ "
-            Return timezone sensitive values (dateTime, time, date, gYearMonth, gYear,
-            gMonth, and gDay) adjusted to the timezone specified by TZ . Example
-            timezones: Z, -08:00, +01:00. "limit= N " Return no more than N values. You
-            should not use this option with the "skip" option. Use "truncate" instead.
-            "skip= N " Skip over fragments selected by the cts:query to treat the Nth
-            fragment as the first fragment. Values from skipped fragments are not
-            included. This option affects the number of fragments selected by the
-            cts:query to calculate frequencies. Only applies when a $query parameter is
-            specified. "sample= N " Return only values from the first N fragments after
-            skip selected by the cts:query . This option does not affect the number of
-            fragments selected by the cts:query to calculate frequencies. Only applies
-            when a $query parameter is specified. "truncate= N " Include only values
-            from the first N fragments after skip selected by the cts:query . This
-            option also affects the number of fragments selected by the cts:query to
-            calculate frequencies. Only applies when a $query parameter is specified.
-            "score-logtfidf" Compute scores using the logtfidf method. Only applies when
-            a $query parameter is specified. "score-logtf" Compute scores using the
-            logtf method. Only applies when a $query parameter is specified.
-            "score-simple" Compute scores using the simple method. Only applies when a
-            $query parameter is specified. "score-random" Compute scores using the
-            random method. Only applies when a $query parameter is specified.
-            "score-zero" Compute all scores as zero. Only applies when a $query
-            parameter is specified. "checked" Word positions should be checked when
-            resolving the query. "unchecked" Word positions should not be checked when
-            resolving the query. "too-many-positions-error" If too much memory is needed
-            to perform positions calculations to check whether a document matches a
-            query, return an XDMP-TOOMANYPOSITIONS error, instead of accepting the
-            document as a match. "eager" Perform most of the work concurrently before
-            returning the first item from the indexes, and only some of the work
-            sequentially while iterating through the rest of the items. This usually
-            takes the shortest time for a complete item-order result or for any
-            frequency-order result. "lazy" Perform only some the work concurrently
-            before returning the first item from the indexes, and most of the work
-            sequentially while iterating through the rest of the items. This usually
-            takes the shortest time for a small item-order partial result. "concurrent"
-            Perform the work concurrently in another thread. This is a hint to the query
-            optimizer to help parallelize the lexicon work, allowing the calling query
-            to continue performing other work while the lexicon processing occurs. This
-            is especially useful in cases where multiple lexicon calls occur in the same
-            query (for example, resolving many facets in a single query). "map" Return
-            results as a single map:map value instead of as an xs:anyAtomicType*
-            sequence .
+            Native option strings; none by default. Options by purpose - result order:
+            "ascending", "descending", "frequency-order", "item-order"; fragment kinds:
+            "any", "document", "properties", "locks"; frequency counting:
+            "fragment-frequency", "item-frequency"; index selection: "timezone=TZ";
+            result size: "limit=N", "skip=N", "sample=N", "truncate=N"; scoring:
+            "score-logtfidf", "score-logtf", "score-simple", "score-random",
+            "score-zero"; evaluation: "checked", "unchecked",
+            "too-many-positions-error", "eager", "lazy", "concurrent", "map". The native
+            reference describes each option.
         query : str | XqyExpression | None
-            Only include values in fragments selected by the cts:query , and compute
-            frequencies from this set of included values. The values do not need to
-            match the query, but they must occur in fragments selected by the query. The
-            fragments are not filtered to ensure they match the query, but instead
-            selected in the same manner as "unfiltered" cts:search operations. If a
-            string is entered, the string is treated as a cts:word-query of the
-            specified string.
+            Restricts the lexicon to fragments the query selects, and frequencies are
+            counted over those fragments only. Selection is unfiltered, as in an
+            unfiltered search, so a value need only occur in a selected fragment.
         quality_weight : float | XqyExpression | None
-            A document quality weight to use when computing scores. The default is 1.0.
+            Multiplier applied to document quality in relevance scores; the server uses
+            1.0 when omitted.
         forest_ids : int | list[int] | XqyExpression | list[XqyExpression] | None
-            A sequence of IDs of forests to which the search will be constrained. An
-            empty sequence means to search all forests in the database. The default is
-            ().
+            Forest IDs that limit where the operation looks; empty or None means every
+            forest of the database.
         pos : Position | PositionRange | None
             One-based position, or an inclusive two-item [start, end] range.
             Positions accept positive integers or fn.last().
@@ -659,21 +497,15 @@ class CtsService(_CtsConstructors):
         query : str | XqyExpression | None
             Query to estimate. None supplies the required empty query slot.
         options : StringInput
-            Options to this search. The default is (). See cts.search for details on
-            available options.
+            Search options as for ``cts:search``; none by default.
         quality_weight : float | XqyExpression | None
-            A document quality weight to use when computing scores. The default is 1.0.
+            Multiplier applied to document quality in relevance scores; the server uses
+            1.0 when omitted.
         forest_ids : int | list[int] | XqyExpression | list[XqyExpression] | None
-            A sequence of IDs of forests to which the search will be constrained. An
-            empty sequence means to search all forests in the database. The default is
-            (). In the XQuery version, you can use cts:search with this parameter and an
-            empty cts:and-query to specify a forest-specific XPath statement (see the
-            third example below). If you use this to constrain an XPath to one or more
-            forests, you should set the quality-weight to zero to keep the XPath
-            document order.
+            Forest IDs that limit where the operation looks; empty or None means every
+            forest of the database.
         maximum : float | XqyExpression | None
-            The maximum value to return. Stop selecting fragments if this number is
-            reached.
+            Upper bound for the estimate; counting stops once it is reached.
         kwargs : dict
             Execution options: database, txid, output_type, timeout and namespaces.
             Unknown names fail.
@@ -719,59 +551,34 @@ class CtsService(_CtsConstructors):
     ) -> list:
         """Execute ``cts:aggregate`` via ``/v1/eval``.
 
-        Executes a user-defined extension aggregate function against a value
-        lexicon or n-way co-occurrence of multiple value lexicons.
+        Runs a custom aggregate from a native plugin over one value lexicon or a
+        co-occurrence of several.
 
         Parameters
         ----------
         native_plugin : str | XqyExpression
-            The path to the native plugin library containing the implementation of the
-            user-defined extension aggregate.
+            Location of the native plugin library that implements the aggregate.
         aggregate_name : str | XqyExpression
-            The name of an aggregate function in $native-plugin .
+            Name of the aggregate function inside the plugin.
         range_indexes : XqyExpression | list[XqyExpression] | None
-            A sequence of references to range indexes. The first range index specified
-            in this or any other aggregate function cannot be of type "nullable".
+            Range index references to aggregate over; the first one may not be nullable.
         argument : XqyExpression | list[XqyExpression] | None
-            A sequence containing the arguments for the aggregate function. A map can be
-            used to pass in multiple sequences of arguments.
+            Arguments passed to the aggregate; a map can carry several argument
+            sequences.
         options : StringInput
-            options. The default is (). Options include: "any" Co-occurrences from any
-            fragment should be included. "document" Co-occurrences from document
-            fragments should be included. "properties" Co-occurrences from properties
-            fragments should be included. "locks" Co-occurrences from locks fragments
-            should be included. "fragment-frequency" Frequency should be the number of
-            fragments with an included co-occurrences. This option is used with
-            cts:frequency . "item-frequency" Frequency should be the number of
-            occurrences of an included co-occurrence. This option is used with
-            cts:frequency . "ordered" Include co-occurrences only when the value from
-            the first lexicon appears before the value from the second lexicon. Requires
-            that word positions be enabled for both lexicons. "proximity= N " Include
-            co-occurrences only when the values appear within N words of each other.
-            Requires that word positions be enabled for both lexicons. "checked" Word
-            positions should be checked when resolving the query. "unchecked" Word
-            positions should not be checked when resolving the query.
-            "too-many-positions-error" If too much memory is needed to perform positions
-            calculations to check whether a document matches a query, return an
-            XDMP-TOOMANYPOSITIONS error, instead of accepting the document as a match.
-            "concurrent" Perform the work concurrently in another thread. This is a hint
-            to the query optimizer to help parallelize the lexicon work, allowing the
-            calling query to continue performing other work while the lexicon processing
-            occurs. This is especially useful in cases where multiple lexicon calls
-            occur in the same query (for example, resolving many facets in a single
-            query).
+            Native option strings; none by default. Options by purpose - fragment kinds:
+            "any", "document", "properties", "locks"; frequency counting:
+            "fragment-frequency", "item-frequency"; co-occurrence: "ordered",
+            "proximity=N"; evaluation: "checked", "unchecked",
+            "too-many-positions-error", "concurrent". The native reference describes
+            each option.
         query : str | XqyExpression | None
-            Only include co-occurrences in fragments selected by the cts:query , and
-            compute frequencies from this set of included co-occurrences. The
-            co-occurrences do not need to match the query, but they must occur in
-            fragments selected by the query. The fragments are not filtered to ensure
-            they match the query, but instead selected in the same manner as
-            "unfiltered" cts:search operations. If a string is entered, the string is
-            treated as a cts:word-query of the specified string.
+            Restricts co-occurrences to fragments the query selects, and frequencies are
+            counted over those fragments only. Selection is unfiltered, so a pair need
+            only occur in a selected fragment.
         forest_ids : int | list[int] | XqyExpression | list[XqyExpression] | None
-            A sequence of IDs of forests to which the search will be constrained. An
-            empty sequence means to search all forests in the database. The default is
-            ().
+            Forest IDs that limit where the operation looks; empty or None means every
+            forest of the database.
         kwargs : dict
             Execution keywords: database, txid, output_type, timeout and namespaces.
 
@@ -827,11 +634,12 @@ class CtsService(_CtsConstructors):
         range_index : XqyExpression
             Reference to a range index.
         options : StringInput
-            Same as the "options" parameter in cts:aggregate .
+            Aggregate options, as for ``cts:aggregate``.
         query : str | XqyExpression | None
-            Same as the "query" parameter in cts:aggregate .
+            Restricts the input values to fragments the query selects, as for
+            ``cts:aggregate``.
         forest_ids : int | list[int] | XqyExpression | list[XqyExpression] | None
-            Same as the "forest-ids" parameter in cts:aggregate .
+            Forest IDs that limit where the operation looks, as for ``cts:aggregate``.
         kwargs : dict
             Execution keywords: database, txid, output_type, timeout and namespaces.
 
@@ -884,26 +692,15 @@ class CtsService(_CtsConstructors):
         data_nodes : XqyExpression | list[XqyExpression] | None
             The sequence of nodes to be classified.
         classifier : XqyExpression
-            An element node containing the classifier specification. This is typically
-            the output of cts:train , either run directly or saved in an XML document in
+            Classifier element, usually produced by ``cts:train`` and possibly stored in
             the database.
         options : XqyExpression | None
-            An options element . The options for classification are passed automatically
-            from cts:train to the cts:classifier specification as part of the classifier
-            element so that they are consistent with the parameters used in training.
-            The following option may be separately passed to cts:classify and is in the
-            cts:classify namespace . These options override the options present in the
-            classifier item-by-item. <thresholds> A definition of the thresholds to use
-            in classification. This is a complex element with one or more <threshold>
-            children. You can specify both a global value and per-class values (as
-            computed from cts:thresholds ). The global value will apply to any classes
-            for which a per-class value is not specified. For example: <options
-            xmlns="cts:classify"> <thresholds> <threshold>-1.0</threshold> <threshold
-            class="Example 1">-2.42</threshold> </thresholds> </options>
+            Element in the ``cts:classify`` namespace overriding the options embedded in
+            the classifier. Its ``thresholds`` child sets a global threshold and/or
+            per-class thresholds (for example from ``cts:thresholds``).
         training_nodes : XqyExpression | list[XqyExpression] | None
-            The sequence of training nodes used to train the classifier. Required if the
-            supports form of the classifier is used; ignored if the weights form of the
-            classifier is used.
+            Nodes the classifier was trained on; needed for a supports-form classifier,
+            ignored for a weights-form one.
         kwargs : dict
             Execution keywords: database, txid, output_type, timeout and namespaces.
 
@@ -954,58 +751,13 @@ class CtsService(_CtsConstructors):
         nodes : XqyExpression | list[XqyExpression] | None
             The sequence of nodes to cluster.
         options : XqyExpression | None
-            An XML representation of the options for defining the clustering parameters.
-            The options node must be in the cts:cluster namespace. The following is a
-            sample options node: <options xmlns="cts:cluster">
-            <label-max-terms>4</label-max-terms> <max-clusters>6</max-clusters>
-            <use-db-config>true</use-db-config> </options> The cts:cluster options
-            include: < hierarchical-levels > An integer specifying how many hierarchical
-            cluster levels the clusterer should return. The default is 1 , which means
-            no hierarchical clusters are returned. < label-max-terms > An integer
-            specifying the maximum number of terms to use in constructing a cluster
-            label. The default is 3 . < label-ignore-words > A space-separated list of
-            words that are to be excluded from cluster label. The default is to not
-            exclude any words. < label-ignore-attributes > A boolean that indicates
-            whether attribute terms should be excluded from the cluster label. The
-            default is to include terms from attributes. < details > A boolean that
-            indicates whether additional details on the terms used in label generation
-            are to be included in the output. See the documentation on
-            cts:distinctive-terms for details on the format of the terms returned. The
-            default false , meaning no such details are given. < min-clusters > An
-            integer specifying a minimum number of desired clusters returned (at any
-            hierarchical level). However, if no satisfactory clustering can be produced
-            at a given level, only one cluster will be returned, regardless of this
-            setting. The default is 3 . < max-clusters > An integer specifying a maximum
-            number of clusters that can be returned (at any hierarchical level). The
-            default is 15 . < overlapping > A boolean indicating whether it is
-            acceptable for nodes to be assigned to more than one cluster. The default is
-            false . < max-terms > An integer value specifying the maximum number of
-            distinct terms to use in calculating the cluster. The default is 200 .
-            Increasing the value will increase the cost (in terms of both time and
-            memory) of calculating the clusters, but may improve the quality of the
-            clusters. < algorithm > A value indicating which clustering algorithm to
-            use, either k-means or lsi . The default is k-means . The LSI algorithm is
-            significantly more expensive to compute, both in terms of time and space. <
-            num-tries > Specifies the number of times to run the clusterer against the
-            specified data. The default is 1. Because of the way the algorithms work,
-            running the cluster multiple times will increase the number of terms, and
-            tends to improve the accuratacy of the clusters. It does so at the cost of
-            performance, as each time it runs, it has to do more work. < use-db-config >
-            A boolean value indicating whether to use the current DB configuration for
-            determining which terms to use. The default is false , which means that the
-            default set of options, as well as any indexing options you specify in the
-            options node, will be used for calculating the clusters and their labels.
-            When set to true , any indexing options set in the context database
-            configuration (including any field settings) are used, as well as any
-            default settings that you have not explicitly turned off in the options
-            node. The options element also includes indexing options in the
-            http://marklogic.com/xdmp/database namespace. These control which terms to
-            use. Note that the use of certain options, such as
-            fast-case-sensitive-searches , will not impact final results unless the term
-            vector size is limited with the max-terms option. Other options, such as
-            phrase-throughs , will only generate terms if some other option is also
-            enabled (in this case fast-phrase-searches ). The database options are the
-            same as the database options shown for cts:distinctive-terms .
+            Element in the ``cts:cluster`` namespace tuning clustering. Settings cover
+            hierarchy depth, label size and excluded label words, minimum and maximum
+            cluster counts, overlap, term limit, algorithm (``k-means`` or ``lsi``),
+            number of runs and whether to use the database index configuration. Indexing
+            options from the ``http://marklogic.com/xdmp/database`` namespace choose the
+            terms, as for ``cts:distinctive-terms``. Omitted settings use server
+            defaults.
         kwargs : dict
             Execution keywords: database, txid, output_type, timeout and namespaces.
 
@@ -1048,74 +800,31 @@ class CtsService(_CtsConstructors):
     ) -> list[ValueHit]:
         """Execute ``cts:collection-match`` via ``/v1/eval``.
 
-        Returns values from the collection lexicon that match the specified
-        wildcard pattern.
+        Lists entries of the collection lexicon that match a pattern.
 
         Parameters
         ----------
         pattern : str | XqyExpression
             Wildcard pattern to match.
         options : StringInput
-            Options. The default is (). Options include: "case-sensitive" A
-            case-sensitive match. "case-insensitive" A case-insensitive match.
-            "diacritic-sensitive" A diacritic-sensitive match. "diacritic-insensitive" A
-            diacritic-insensitive match. "ascending" URIs should be returned in
-            ascending order. "descending" URIs should be returned in descending order.
-            "any" URIs from any fragment should be included. "document" URIs from
-            document fragments should be included. "properties" URIs from properties
-            fragments should be included. "locks" URIs from locks fragments should be
-            included. "frequency-order" URIs should be returned ordered by frequency.
-            "item-order" URIs should be returned ordered by item. "limit= N " Return no
-            more than N collections. You should not use this option with the "skip"
-            option. Use "truncate" instead. "skip= N " Skip over fragments selected by
-            the cts:query to treat the Nth fragment as the first fragment. URIs from
-            skipped fragments are not included. This option affects the number of
-            fragments selected by the cts:query to calculate frequencies. Only applies
-            when a $query parameter is specified. "sample= N " Return only URIs from the
-            first N fragments after skip selected by the cts:query . This option does
-            not affect the number of fragments selected by the cts:query to calculate
-            frequencies. Only applies when a $query parameter is specified. "truncate= N
-            " Include only URIs from the first N fragments after skip selected by the
-            cts:query . This option also affects the number of fragments selected by the
-            cts:query to calculate frequencies. Only applies when a $query parameter is
-            specified. "score-logtfidf" Compute scores using the logtfidf method. Only
-            applies when a $query parameter is specified. "score-logtf" Compute scores
-            using the logtf method. Only applies when a $query parameter is specified.
-            "score-simple" Compute scores using the simple method. Only applies when a
-            $query parameter is specified. "score-random" Compute scores using the
-            random method. Only applies when a $query parameter is specified.
-            "score-zero" Compute all scores as zero. Only applies when a $query
-            parameter is specified. "checked" Word positions should be checked when
-            resolving the query. "unchecked" Word positions should not be checked when
-            resolving the query. "too-many-positions-error" If too much memory is needed
-            to perform positions calculations to check whether a document matches a
-            query, return an XDMP-TOOMANYPOSITIONS error, instead of accepting the
-            document as a match. "eager" Perform most of the work concurrently before
-            returning the first item from the indexes, and only some of the work
-            sequentially while iterating through the rest of the items. This usually
-            takes the shortest time for a complete item-order result or for any
-            frequency-order result. "lazy" Perform only some the work concurrently
-            before returning the first item from the indexes, and most of the work
-            sequentially while iterating through the rest of the items. This usually
-            takes the shortest time for a small item-order partial result. "concurrent"
-            Perform the work concurrently in another thread. This is a hint to the query
-            optimizer to help parallelize the lexicon work, allowing the calling query
-            to continue performing other work while the lexicon processing occurs. This
-            is especially useful in cases where multiple lexicon calls occur in the same
-            query (for example, resolving many facets in a single query). "map" Return
-            results as a single map:map value instead of as an xs:string* sequence .
+            Native option strings; none by default. Options by purpose - matching
+            sensitivity: "<kind>-sensitive" or "<kind>-insensitive" for case and
+            diacritic; result order: "ascending", "descending", "frequency-order",
+            "item-order"; fragment kinds: "any", "document", "properties", "locks";
+            result size: "limit=N", "skip=N", "sample=N", "truncate=N"; scoring:
+            "score-logtfidf", "score-logtf", "score-simple", "score-random",
+            "score-zero"; evaluation: "checked", "unchecked",
+            "too-many-positions-error", "eager", "lazy", "concurrent"; result format:
+            "map". The native reference describes each option.
         query : str | XqyExpression | None
-            Only include URIs from fragments selected by the cts:query , and compute
-            frequencies from this set of included URIs. The fragments are not filtered
-            to ensure they match the query, but instead selected in the same manner as
-            "unfiltered" cts:search operations. If a string is entered, the string is
-            treated as a cts:word-query of the specified string.
+            Restricts the result to fragments the query selects, and frequencies are
+            counted over those fragments only. Selection is unfiltered.
         quality_weight : float | XqyExpression | None
-            A document quality weight to use when computing scores. The default is 1.0.
+            Multiplier applied to document quality in relevance scores; the server uses
+            1.0 when omitted.
         forest_ids : int | list[int] | XqyExpression | list[XqyExpression] | None
-            A sequence of IDs of forests to which the search will be constrained. An
-            empty sequence means to search all forests in the database. The default is
-            ().
+            Forest IDs that limit where the operation looks; empty or None means every
+            forest of the database.
         pos : Position | PositionRange | None
             One-based position, or an inclusive two-item [start, end] range.
             Positions accept positive integers or fn.last().
@@ -1169,72 +878,30 @@ class CtsService(_CtsConstructors):
     ) -> list[ValueHit]:
         """Execute ``cts:collections`` via ``/v1/eval``.
 
-        Returns values from the collection lexicon.
+        Lists the entries of the collection lexicon.
 
         Parameters
         ----------
         start : str | XqyExpression | None
-            A starting value. Return only this value and following values. If the
-            parameter is not in the lexicon, then it returns the values beginning with
+            First value to return; when absent from the lexicon, the result starts at
             the next value.
         options : StringInput
-            Options. The default is (). Options include: "ascending" URIs should be
-            returned in ascending order. "descending" URIs should be returned in
-            descending order. "any" URIs from any fragment should be included.
-            "document" URIs from document fragments should be included. "properties"
-            URIs from properties fragments should be included. "locks" URIs from locks
-            fragments should be included. "frequency-order" URIs should be returned
-            ordered by frequency. "item-order" URIs should be returned ordered by item.
-            "limit= N " Return no more than N URIs. You should not use this option with
-            the "skip" option. Use "truncate" instead. "skip= N " Skip over fragments
-            selected by the cts:query to treat the Nth fragment as the first fragment.
-            URIs from skipped fragments are not included. This option affects the number
-            of fragments selected by the cts:query to calculate frequencies. Only
-            applies when a $query parameter is specified. "sample= N " Return only URIs
-            from the first N fragments after skip selected by the cts:query . This
-            option does not affect the number of fragments selected by the cts:query to
-            calculate frequencies. Only applies when a $query parameter is specified.
-            "truncate= N " Include only URIs from the first N fragments after skip
-            selected by the cts:query . This option also affects the number of fragments
-            selected by the cts:query to calculate frequencies. Only applies when a
-            $query parameter is specified. "score-logtfidf" Compute scores using the
-            logtfidf method. Only applies when a $query parameter is specified.
-            "score-logtf" Compute scores using the logtf method. Only applies when a
-            $query parameter is specified. "score-simple" Compute scores using the
-            simple method. Only applies when a $query parameter is specified.
-            "score-random" Compute scores using the random method. Only applies when a
-            $query parameter is specified. "score-zero" Compute all scores as zero. Only
-            applies when a $query parameter is specified. "checked" Word positions
-            should be checked when resolving the query. "unchecked" Word positions
-            should not be checked when resolving the query. "too-many-positions-error"
-            If too much memory is needed to perform positions calculations to check
-            whether a document matches a query, return an XDMP-TOOMANYPOSITIONS error,
-            instead of accepting the document as a match. "eager" Perform most of the
-            work concurrently before returning the first item from the indexes, and only
-            some of the work sequentially while iterating through the rest of the items.
-            This usually takes the shortest time for a complete item-order result or for
-            any frequency-order result. "lazy" Perform only some the work concurrently
-            before returning the first item from the indexes, and most of the work
-            sequentially while iterating through the rest of the items. This usually
-            takes the shortest time for a small item-order partial result. "concurrent"
-            Perform the work concurrently in another thread. This is a hint to the query
-            optimizer to help parallelize the lexicon work, allowing the calling query
-            to continue performing other work while the lexicon processing occurs. This
-            is especially useful in cases where multiple lexicon calls occur in the same
-            query (for example, resolving many facets in a single query). "map" Return
-            results as a single map:map value instead of as an xs:string* sequence .
+            Native option strings; none by default. Options by purpose - result order:
+            "ascending", "descending", "frequency-order", "item-order"; fragment kinds:
+            "any", "document", "properties", "locks"; result size: "limit=N", "skip=N",
+            "sample=N", "truncate=N"; scoring: "score-logtfidf", "score-logtf",
+            "score-simple", "score-random", "score-zero"; evaluation: "checked",
+            "unchecked", "too-many-positions-error", "eager", "lazy", "concurrent";
+            result format: "map". The native reference describes each option.
         query : str | XqyExpression | None
-            Only include URIs from fragments selected by the cts:query , and compute
-            frequencies from this set of included URIs. The fragments are not filtered
-            to ensure they match the query, but instead selected in the same manner as
-            "unfiltered" cts:search operations. If a string is entered, the string is
-            treated as a cts:word-query of the specified string.
+            Restricts the result to fragments the query selects, and frequencies are
+            counted over those fragments only. Selection is unfiltered.
         quality_weight : float | XqyExpression | None
-            A document quality weight to use when computing scores. The default is 1.0.
+            Multiplier applied to document quality in relevance scores; the server uses
+            1.0 when omitted.
         forest_ids : int | list[int] | XqyExpression | list[XqyExpression] | None
-            A sequence of IDs of forests to which the search will be constrained. An
-            empty sequence means to search all forests in the database. The default is
-            ().
+            Forest IDs that limit where the operation looks; empty or None means every
+            forest of the database.
         pos : Position | PositionRange | None
             One-based position, or an inclusive two-item [start, end] range.
             Positions accept positive integers or fn.last().
@@ -1283,14 +950,12 @@ class CtsService(_CtsConstructors):
     ) -> list:
         """Execute ``cts:confidence`` via ``/v1/eval``.
 
-        Returns the confidence of a node, or of the context node if no node is
-        provided.
+        Gives the confidence of the given node, defaulting to the context node.
 
         Parameters
         ----------
         node : XqyExpression | None
-            A node. Typically this is an item in the result sequence of a cts:search
-            operation.
+            Node to evaluate, usually a ``cts:search`` result item.
         kwargs : dict
             Execution keywords: database, txid, output_type, timeout and namespaces.
 
@@ -1328,17 +993,15 @@ class CtsService(_CtsConstructors):
     ) -> list:
         """Execute ``cts:contains`` via ``/v1/eval``.
 
-        Returns true if any of a sequence of values matches a query.
+        Tests whether at least one of the given values matches the query.
 
         Parameters
         ----------
         nodes : XqyExpression | list[XqyExpression] | None
-            The nodes or atomic values to be checked for a match. Atomic values are
-            converted to a text node before checking for a match, which may result in an
-            error if the value cannot be converted.
+            Nodes or atomic values to test; atomic values are turned into text nodes
+            first, which raises an error when that conversion fails.
         query : str | XqyExpression
-            A query to match against. If a string is entered, the string is treated as a
-            cts:word-query of the specified string.
+            The query to match.
         kwargs : dict
             Execution keywords: database, txid, output_type, timeout and namespaces.
 
@@ -1385,15 +1048,16 @@ class CtsService(_CtsConstructors):
         Parameters
         ----------
         value1 : XqyExpression
-            Reference to a range index. The type of the range index must be numeric.
+            Reference to a numeric range index.
         value2 : XqyExpression
-            Reference to a range index. The type of the range index must be numeric.
+            Reference to a numeric range index.
         options : StringInput
-            Same as the "options" parameter in cts:aggregate .
+            Aggregate options, as for ``cts:aggregate``.
         query : str | XqyExpression | None
-            Same as the "query" parameter in cts:aggregate .
+            Restricts the input values to fragments the query selects, as for
+            ``cts:aggregate``.
         forest_ids : int | list[int] | XqyExpression | list[XqyExpression] | None
-            Same as the "forest-ids" parameter in cts:aggregate .
+            Forest IDs that limit where the operation looks, as for ``cts:aggregate``.
         kwargs : dict
             Execution keywords: database, txid, output_type, timeout and namespaces.
 
@@ -1447,11 +1111,12 @@ class CtsService(_CtsConstructors):
         range_index : XqyExpression
             Reference to a range index.
         options : StringInput
-            Same as the "options" parameter in cts:aggregate .
+            Aggregate options, as for ``cts:aggregate``.
         query : str | XqyExpression | None
-            Same as the "query" parameter in cts:aggregate .
+            Restricts the input values to fragments the query selects, as for
+            ``cts:aggregate``.
         forest_ids : int | list[int] | XqyExpression | list[XqyExpression] | None
-            Same as the "forest-ids" parameter in cts:aggregate .
+            Forest IDs that limit where the operation looks, as for ``cts:aggregate``.
         kwargs : dict
             Execution keywords: database, txid, output_type, timeout and namespaces.
 
@@ -1498,21 +1163,22 @@ class CtsService(_CtsConstructors):
     ) -> list:
         """Execute ``cts:covariance`` via ``/v1/eval``.
 
-        Returns the frequency-weighted sample covariance given a 2-way co-
-        occurrence.
+        Computes the frequency-weighted sample covariance of two co-occurring numeric
+        lexicons.
 
         Parameters
         ----------
         value1 : XqyExpression
-            Reference to a range index. The type of the range index must be numeric.
+            Reference to a numeric range index.
         value2 : XqyExpression
-            Reference to a range index. The type of the range index must be numeric.
+            Reference to a numeric range index.
         options : StringInput
-            Same as the "options" parameter in cts:aggregate .
+            Aggregate options, as for ``cts:aggregate``.
         query : str | XqyExpression | None
-            Same as the "query" parameter in cts:aggregate .
+            Restricts the input values to fragments the query selects, as for
+            ``cts:aggregate``.
         forest_ids : int | list[int] | XqyExpression | list[XqyExpression] | None
-            Same as the "forest-ids" parameter in cts:aggregate .
+            Forest IDs that limit where the operation looks, as for ``cts:aggregate``.
         kwargs : dict
             Execution keywords: database, txid, output_type, timeout and namespaces.
 
@@ -1560,21 +1226,22 @@ class CtsService(_CtsConstructors):
     ) -> list:
         """Execute ``cts:covariance-p`` via ``/v1/eval``.
 
-        Returns the frequency-weighted covariance of the population given a
-        2-way co-occurrence.
+        Computes the frequency-weighted population covariance of two co-occurring
+        numeric lexicons.
 
         Parameters
         ----------
         value1 : XqyExpression
-            Reference to a range index. The type of the range index must be numeric.
+            Reference to a numeric range index.
         value2 : XqyExpression
-            Reference to a range index. The type of the range index must be numeric.
+            Reference to a numeric range index.
         options : StringInput
-            Same as the "options" parameter in cts:aggregate .
+            Aggregate options, as for ``cts:aggregate``.
         query : str | XqyExpression | None
-            Same as the "query" parameter in cts:aggregate .
+            Restricts the input values to fragments the query selects, as for
+            ``cts:aggregate``.
         forest_ids : int | list[int] | XqyExpression | list[XqyExpression] | None
-            Same as the "forest-ids" parameter in cts:aggregate .
+            Forest IDs that limit where the operation looks, as for ``cts:aggregate``.
         kwargs : dict
             Execution keywords: database, txid, output_type, timeout and namespaces.
 
@@ -1662,89 +1329,21 @@ class CtsService(_CtsConstructors):
     ) -> list:
         """Execute ``cts:distinctive-terms`` via ``/v1/eval``.
 
-        Return the most "relevant" terms in the model nodes (that is, the terms
-        with the highest scores).
+        Lists the highest-scoring terms found in the given model nodes.
 
         Parameters
         ----------
         nodes : XqyExpression | list[XqyExpression] | None
-            Some model nodes.
+            Model nodes to extract terms from.
         options : XqyExpression | None
-            An XML representation of the options for defining which terms to generate
-            and how to evaluate them. The options node must be in the
-            cts:distinctive-terms namespace. The following is a sample options node:
-            <options xmlns="cts:distinctive-terms"> <max-terms>20</max-terms> </options>
-            The cts:distinctive-terms options (which are also valid for
-            cts:similar-query , cts:train , and cts:cluster ) include: < max-terms > An
-            integer defining the maximum number of distinctive terms to list in the
-            cts:distinctive-terms output. The default is 16. < min-val > A double
-            specifying the minimum value a term can have and still be considered a
-            distinctive term. The default is 0. < min-weight > A number specifying the
-            minimum weighted term frequency a term can have and still be considered a
-            distinctive term. In general this value will be either 0 (include unweighted
-            terms) or 1 (don't include unweighted terms). The default is 1. < score > A
-            string defining which scoring method to use in comparing the values of the
-            terms. The default is logtfidf . See the description of scoring methods in
-            the cts:search function for more details. Possible values are: logtfidf
-            Compute scores using the logtfidf method. logtf Compute scores using the
-            logtf method. simple Compute scores using the simple method. < complete > A
-            boolean value indicating whether to return terms even if there is no query
-            associated with them. The default is false . < use-db-config > The options
-            below may be used to easily target a small set of terms. < use-db-config >
-            is a boolean value indicating whether to use the currently configured DB
-            options as defaults (overriding the built-in ones below) to determine the
-            terms to generate. This is true by default. When this is false , any options
-            below not explicitly specified take their default values as listed; they do
-            not take the database settings' values. Flags explicitly specified override
-            defaults, whether built-in (listed below), or from the database
-            configuration. Flags not specified in a field apply to all fields, unless
-            the field has its own setting, which will be the final value. In other words
-            it's a hierarchy, with each more-specific level overriding previous
-            less-specific levels. The options element also includes indexing options in
-            the http://marklogic.com/xdmp/database namespace. These control which terms
-            to use. These database options include the following (shown here with a db
-            prefix to denote the http://marklogic.com/xdmp/database namespace . The
-            default given below is the default value if use-db-config is set to false :
-            < db:word-searches > Include terms for the words in the node. The default is
-            false . < db:stemmed-searches > Define whether to include terms for the
-            stems in the node, and at what level of stemming: off , basic , advanced ,
-            or decompounding . The default is basic . < db:word-positions > Include
-            terms for word positions in the node. The default is false . <
-            db:fast-case-sensitive-searches > Include terms for case-sensitive
-            variations of the words in the node. The default is false . <
-            db:fast-diacritic-sensitive-searches > Include terms for diacritic-sensitive
-            variations of the words in the node. The default is false . <
-            db:fast-phrase-searches > Include terms for two-word phrases in the node.
-            The default is true . < db:phrase-throughs > If phrase terms are included,
-            include terms for phrases that cross the given elements. The default is to
-            have no such elements. Any number can be passed in a single string,
-            separated by spaces. < db:phrase-arounds > If phrase terms are included,
-            include terms for phrases that skip over the given elements. The default is
-            to have no such elements. Any number can be passed in a single string,
-            separated by spaces. < db:fast-element-word-searches > Include terms for
-            words in particular elements. The default is true . <
-            db:fast-element-phrase-searches > Include terms for phrases in particular
-            elements. The default is true . < db:element-word-positions > Include terms
-            for element word positions in the node. The default is false . <
-            db:element-word-query-throughs > Include terms for words in sub-elements of
-            the given elements. The default is to have no such elements. Any number can
-            be passed in a single string, separated by spaces. <
-            db:fast-element-character-searches > Include terms for characters in
-            particular elements. The default is false . < db:range-element-indexes >
-            Include terms for data values in specific elements. The default is to have
-            no such indexes. < db:range-field-indexes > Include terms for data values in
-            specific fields. The default is to have no such indexes. <
-            db:range-element-attribute-indexes > Include terms for data values in
-            specific attributes. The default is to have no such indexes. <
-            db:one-character-searches > Include terms for single character. The default
-            is false . < db:two-character-searches > Include terms for two-character
-            sequences. The default is false . < db:three-character-searches > Include
-            terms three-character sequences. The default is false . <
-            db:trailing-wildcard-searches > Include terms for trailing wildcards. The
-            default is false . < db:fast-element-trailing-wildcard-searches > If
-            trailing wildcard terms are included, include terms for trailing wildcards
-            by element. The default is false . < db:fields > Include terms for the
-            defined fields. The default is to have no fields.
+            Element in the ``cts:distinctive-terms`` namespace (also accepted by
+            ``cts:similar-query``, ``cts:train`` and ``cts:cluster``). Settings limit
+            the number of terms, set minimum term value and weight, pick the scoring
+            method (``logtfidf``, ``logtf`` or ``simple``), include terms without a
+            query, and choose whether the database index configuration supplies the
+            defaults. Indexing options in the ``http://marklogic.com/xdmp/database``
+            namespace (word, stem, phrase, element, wildcard, character, range and field
+            settings) decide which kinds of terms are produced.
         kwargs : dict
             Execution keywords: database, txid, output_type, timeout and namespaces.
 
@@ -1803,96 +1402,43 @@ class CtsService(_CtsConstructors):
     ) -> list[ValueHit]:
         """Execute ``cts:element-attribute-pair-geospatial-boxes`` via ``/v1/eval``.
 
-        Returns boxes derived from the specified element point lexicon(s).
+        Groups the points of an element attribute pair geospatial lexicon into boxes.
 
         Parameters
         ----------
         parent_element_names : StringInput
-            One or more element QNames.
+            One or more parent element QNames.
         latitude_names : StringInput
-            One or more element QNames.
+            One or more latitude attribute QNames.
         longitude_names : StringInput
-            One or more element QNames.
+            One or more longitude attribute QNames.
         latitude_bounds : FloatInput
-            A sequence of latitude bounds. The values must be in strictly ascending
-            order, otherwise an exception is thrown.
+            Latitude bucket boundaries, strictly increasing (otherwise an error is
+            raised).
         longitude_bounds : FloatInput
-            A sequence of longitude bounds. The values must be in strictly ascending
-            order, otherwise an exception is thrown.
+            Longitude bucket boundaries, strictly increasing (otherwise an error is
+            raised).
         options : StringInput
-            Options. The default is (). Options include: "ascending" Boxes should be
-            returned in ascending order. "descending" Boxes should be returned in
-            descending order. "gridded" For each side that a bucket is bounded, return
-            the corresponding bound as the edge of the box, instead of the extremum from
-            the points in the bucket. "empties" Include fully-bounded ranges whose
-            frequency is 0. Only empty ranges that have both their upper and lower
-            bounds specified in the $bounds options are returned; any empty ranges that
-            are less than the first bound or greater than the last bound are not
-            returned. For example, if you specify 4 bounds and there are no results for
-            any of the bounds, 3 elements are returned (not 5 elements). "any" Points
-            from any fragment should be included. "document" Points from document
-            fragments should be included. "properties" Points from properties fragments
-            should be included. "locks" Points from locks fragments should be included.
-            "frequency-order" Boxes should be returned ordered by frequency.
-            "item-order" Boxes should be returned ordered by item. "fragment-frequency"
-            Frequency should be the number of fragments with an included point. This
-            option is used with cts:frequency . "item-frequency" Frequency should be the
-            number of occurrences of an included point. This option is used with
-            cts:frequency . "coordinate-system= name " Use the lexicon with the
-            coordinate system specified by name . Allowed values: "wgs84",
-            "wgs84/double", "etrs89", "etrs89/double", "raw", "raw/double". "precision=
-            value " Use the coordinate system at the given precision. Allowed values:
-            float and double . "limit= N " Return no more than N boxes. You should not
-            use this option with the "skip" option. Use "truncate" instead. "skip= N "
-            Skip over fragments selected by the query to treat the Nth matching fragment
-            as the first fragment. Points from skipped fragments are not included. This
-            option affects the number of fragments selected by the query to calculate
-            frequencies. Only applies when a $query parameter is specified. "sample= N "
-            Return only boxes for buckets with at least one point from the first N
-            fragments after skip selected by the query . This option does not affect the
-            number of fragments selected by the query to calculate frequencies. Only
-            applies when a $query parameter is specified. "truncate= N " Include only
-            points from the first N fragments after skip selected by the query . This
-            option affects the number of fragments selected by the query to calculate
-            frequencies. Only applies when a $query parameter is specified.
-            "score-logtfidf" Compute scores using the logtfidf method. Only applies when
-            a $query parameter is specified. "score-logtf" Compute scores using the
-            logtf method. Only applies when a $query parameter is specified.
-            "score-simple" Compute scores using the simple method. Only applies when a
-            $query parameter is specified. "score-random" Compute scores using the
-            random method. Only applies when a $query parameter is specified.
-            "score-zero" Compute all scores as zero. Only applies when a $query
-            parameter is specified. "checked" Word positions should be checked when
-            resolving the query. "unchecked" Word positions should not be checked when
-            resolving the query. "too-many-positions-error" If too much memory is needed
-            to perform positions calculations to check whether a document matches a
-            query, return an XDMP-TOOMANYPOSITIONS error, instead of accepting the
-            document as a match. "eager" Perform most of the work concurrently before
-            returning the first item from the indexes, and only some of the work
-            sequentially while iterating through the rest of the items. This usually
-            takes the shortest time for a complete item-order result or for any
-            frequency-order result. "lazy" Perform only some the work concurrently
-            before returning the first item from the indexes, and most of the work
-            sequentially while iterating through the rest of the items. This usually
-            takes the shortest time for a small item-order partial result. "concurrent"
-            Perform the work concurrently in another thread. This is a hint to the query
-            optimizer to help parallelize the lexicon work, allowing the calling query
-            to continue performing other work while the lexicon processing occurs. This
-            is especially useful in cases where multiple lexicon calls occur in the same
-            query (for example, resolving many facets in a single query). "map" Return
-            results as a single map:map value instead of as a cts:box* sequence .
+            Native option strings; none by default. Options by purpose - result order:
+            "ascending", "descending", "frequency-order", "item-order"; bucket output:
+            "gridded", "empties"; result size: "limit=N", "skip=N", "sample=N",
+            "truncate=N"; fragment kinds: "any", "document", "properties", "locks";
+            frequency counting: "fragment-frequency", "item-frequency"; index selection:
+            "coordinate-system=name", "precision=value"; scoring: "score-logtfidf",
+            "score-logtf", "score-simple", "score-random", "score-zero"; evaluation:
+            "checked", "unchecked", "too-many-positions-error", "eager", "lazy",
+            "concurrent"; result format: "map". The native reference describes each
+            option.
         query : str | XqyExpression | None
-            Only include points in fragments selected by this query, and compute
-            frequencies from this set of included points. The points do not need to
-            match the query, but they must occur in fragments selected by the query. The
-            fragments are not filtered to ensure they match the query, but instead
-            selected in the same manner as "unfiltered" cts:search operations.
+            Restricts points to fragments the query selects, and frequencies are counted
+            over those fragments only. Selection is unfiltered, so a point need only
+            occur in a selected fragment.
         quality_weight : float | XqyExpression | None
-            A document quality weight to use when computing scores. The default is 1.0.
+            Multiplier applied to document quality in relevance scores; the server uses
+            1.0 when omitted.
         forest_ids : int | list[int] | XqyExpression | list[XqyExpression] | None
-            A sequence of IDs of forests to which the search will be constrained. An
-            empty sequence means to search all forests in the database. The default is
-            ().
+            Forest IDs that limit where the operation looks; empty or None means every
+            forest of the database.
         pos : Position | PositionRange | None
             One-based position, or an inclusive two-item [start, end] range.
             Positions accept positive integers or fn.last().
@@ -1917,7 +1463,7 @@ class CtsService(_CtsConstructors):
 
         Notes
         -----
-        Native reference:
+        Native reference: https://docs.marklogic.com/cts:element-attribute-pair-geospatial-boxes
         """
         expr: XqyExpression = Cts.element_attribute_pair_geospatial_boxes(
             parent_element_names=parent_element_names,
@@ -1953,8 +1499,8 @@ class CtsService(_CtsConstructors):
     ) -> list[ValueHit]:
         """Build an ``element-attribute-pair-geospatial-value-match`` call.
 
-        Returns values from the specified element attribute pair geospatial
-        value lexicon(s) that match the specified wildcard pattern.
+        Lists entries of the element attribute pair geospatial value lexicon that match
+        a pattern.
 
         Parameters
         ----------
@@ -1965,73 +1511,28 @@ class CtsService(_CtsConstructors):
         longitude_names : StringInput
             One or more longitude element QNames.
         pattern : str | int | float | bool | XqyExpression
-            A pattern to match. The parameter type must match the lexicon type.
+            Pattern to match, of the same type as the lexicon.
         options : StringInput
-            Options. The default is (). Options include: "ascending" Values should be
-            returned in ascending order. "descending" Values should be returned in
-            descending order. "any" Values from any fragment should be included.
-            "document" Values from document fragments should be included. "properties"
-            Values from properties fragments should be included. "locks" Values from
-            locks fragments should be included. "frequency-order" Values should be
-            returned ordered by frequency. "item-order" Values should be returned
-            ordered by item. "fragment-frequency" Frequency should be the number of
-            fragments with an included value. This option is used with cts:frequency .
-            "item-frequency" Frequency should be the number of occurrences of an
-            included value. This option is used with cts:frequency . "coordinate-system=
-            name " Use the lexicon with the coordinate system specified by name .
-            Allowed values: "wgs84", "wgs84/double", "etrs89", "etrs89/double", "raw",
-            "raw/double". "precision= value " Use the coordinate system at the given
-            precision. Allowed values: float and double . "limit= N " Return no more
-            than N values. You should not use this option with the "skip" option. Use
-            "truncate" instead. "skip= N " Skip over fragments selected by the query to
-            treat the Nth matching fragment as the first fragment. Values from skipped
-            fragments are not included. This option affects the number of fragments
-            selected by the query to calculate frequencies. Only applies when a $query
-            parameter is specified. "sample= N " Return only values from the first N
-            fragments after skip selected by the query . This option does not affect the
-            number of fragments selected by the query to calculate frequencies. Only
-            applies when a $query parameter is specified. "truncate= N " Include only
-            values from the first N fragments after skip selected by the query . This
-            option affects the number of fragments selected by the query to calculate
-            frequencies. Only applies when a $query parameter is specified.
-            "score-logtfidf" Compute scores using the logtfidf method. Only applies when
-            a $query parameter is specified. "score-logtf" Compute scores using the
-            logtf method. Only applies when a $query parameter is specified.
-            "score-simple" Compute scores using the simple method. Only applies when a
-            $query parameter is specified. "score-random" Compute scores using the
-            random method. Only applies when a $query parameter is specified.
-            "score-zero" Compute all scores as zero. Only applies when a $query
-            parameter is specified. "checked" Word positions should be checked when
-            resolving the query. "unchecked" Word positions should not be checked when
-            resolving the query. "too-many-positions-error" If too much memory is needed
-            to perform positions calculations to check whether a document matches a
-            query, return an XDMP-TOOMANYPOSITIONS error, instead of accepting the
-            document as a match. "eager" Perform most of the work concurrently before
-            returning the first item from the indexes, and only some of the work
-            sequentially while iterating through the rest of the items. This usually
-            takes the shortest time for a complete item-order result or for any
-            frequency-order result. "lazy" Perform only some the work concurrently
-            before returning the first item from the indexes, and most of the work
-            sequentially while iterating through the rest of the items. This usually
-            takes the shortest time for a small item-order partial result. "concurrent"
-            Perform the work concurrently in another thread. This is a hint to the query
-            optimizer to help parallelize the lexicon work, allowing the calling query
-            to continue performing other work while the lexicon processing occurs. This
-            is especially useful in cases where multiple lexicon calls occur in the same
-            query (for example, resolving many facets in a single query). "map" Return
-            results as a single map:map value instead of as a cts:point* sequence .
+            Native option strings; none by default. Options by purpose - result order:
+            "ascending", "descending", "frequency-order", "item-order"; fragment kinds:
+            "any", "document", "properties", "locks"; frequency counting:
+            "fragment-frequency", "item-frequency"; index selection:
+            "coordinate-system=name", "precision=value"; result size: "limit=N",
+            "skip=N", "sample=N", "truncate=N"; scoring: "score-logtfidf",
+            "score-logtf", "score-simple", "score-random", "score-zero"; evaluation:
+            "checked", "unchecked", "too-many-positions-error", "eager", "lazy",
+            "concurrent"; result format: "map". The native reference describes each
+            option.
         query : str | XqyExpression | None
-            Only include values in fragments selected by this query, and compute
-            frequencies from this set of included values. The values do not need to
-            match the query, but they must occur in fragments selected by the query. The
-            fragments are not filtered to ensure they match the query, but instead
-            selected in the same manner as "unfiltered" cts:search operations.
+            Restricts the lexicon to fragments the query selects, and frequencies are
+            counted over those fragments only. Fragments are selected as in an
+            unfiltered search, so a value need only occur in a selected fragment.
         quality_weight : float | XqyExpression | None
-            A document quality weight to use when computing scores. The default is 1.0.
+            Multiplier applied to document quality in relevance scores; the server uses
+            1.0 when omitted.
         forest_ids : int | list[int] | XqyExpression | list[XqyExpression] | None
-            A sequence of IDs of forests to which the search will be constrained. An
-            empty sequence means to search all forests in the database. The default is
-            ().
+            Forest IDs that limit where the operation looks; empty or None means every
+            forest of the database.
         pos : Position | PositionRange | None
             One-based position, or an inclusive two-item [start, end] range.
             Positions accept positive integers or fn.last().
@@ -2056,7 +1557,7 @@ class CtsService(_CtsConstructors):
 
         Notes
         -----
-        Native reference:
+        Native reference: https://docs.marklogic.com/cts:element-attribute-pair-geospatial-value-match
         """
         expr: XqyExpression = Cts.element_attribute_pair_geospatial_value_match(
             element_names=element_names,
@@ -2091,8 +1592,7 @@ class CtsService(_CtsConstructors):
     ) -> list[ValueHit]:
         """Execute ``cts:element-attribute-pair-geospatial-values`` via ``/v1/eval``.
 
-        Returns values from the specified element-attribute-pair geospatial
-        value lexicon(s).
+        Lists the entries of the element-attribute-pair geospatial value lexicon.
 
         Parameters
         ----------
@@ -2103,74 +1603,29 @@ class CtsService(_CtsConstructors):
         longitude_names : StringInput
             One or more longitude element QNames.
         start : XqyExpression | None
-            A starting value. If the parameter value is not in the lexicon, then the
-            values are returned beginning with the next value.
+            First value to return; when absent from the lexicon, the result starts at
+            the next value.
         options : StringInput
-            Options. The default is (). Options include: "ascending" Values should be
-            returned in ascending order. "descending" Values should be returned in
-            descending order. "any" Values from any fragment should be included.
-            "document" Values from document fragments should be included. "properties"
-            Values from properties fragments should be included. "locks" Values from
-            locks fragments should be included. "frequency-order" Values should be
-            returned ordered by frequency. "item-order" Values should be returned
-            ordered by item. "fragment-frequency" Frequency should be the number of
-            fragments with an included value. This option is used with cts:frequency .
-            "item-frequency" Frequency should be the number of occurrences of an
-            included value. This option is used with cts:frequency . "coordinate-system=
-            name " Use the lexicon with the coordinate system specified by name .
-            Allowed values: "wgs84", "wgs84/double", "etrs89", "etrs89/double", "raw",
-            "raw/double". "precision= value " Use the coordinate system at the given
-            precision. Allowed values: float and double . "limit= N " Return no more
-            than N values. You should not use this option with the "skip" option. Use
-            "truncate" instead. "skip= N " Skip over fragments selected by the query to
-            treat the Nth matching fragment as the first fragment. Values from skipped
-            fragments are not included. This option affects the number of fragments
-            selected by the query to calculate frequencies. Only applies when a $query
-            parameter is specified. "sample= N " Return only values from the first N
-            fragments after skip selected by the query . This option does not affect the
-            number of fragments selected by the query to calculate frequencies. Only
-            applies when a $query parameter is specified. "truncate= N " Include only
-            values from the first N fragments after skip selected by the query . This
-            option affects the number of fragments selected by the query to calculate
-            frequencies. Only applies when a $query parameter is specified.
-            "score-logtfidf" Compute scores using the logtfidf method. Only applies when
-            a $query parameter is specified. "score-logtf" Compute scores using the
-            logtf method. Only applies when a $query parameter is specified.
-            "score-simple" Compute scores using the simple method. Only applies when a
-            $query parameter is specified. "score-random" Compute scores using the
-            random method. Only applies when a $query parameter is specified.
-            "score-zero" Compute all scores as zero. Only applies when a $query
-            parameter is specified. "checked" Word positions should be checked when
-            resolving the query. "unchecked" Word positions should not be checked when
-            resolving the query. "too-many-positions-error" If too much memory is needed
-            to perform positions calculations to check whether a document matches a
-            query, return an XDMP-TOOMANYPOSITIONS error, instead of accepting the
-            document as a match. "eager" Perform most of the work concurrently before
-            returning the first item from the indexes, and only some of the work
-            sequentially while iterating through the rest of the items. This usually
-            takes the shortest time for a complete item-order result or for any
-            frequency-order result. "lazy" Perform only some the work concurrently
-            before returning the first item from the indexes, and most of the work
-            sequentially while iterating through the rest of the items. This usually
-            takes the shortest time for a small item-order partial result. "concurrent"
-            Perform the work concurrently in another thread. This is a hint to the query
-            optimizer to help parallelize the lexicon work, allowing the calling query
-            to continue performing other work while the lexicon processing occurs. This
-            is especially useful in cases where multiple lexicon calls occur in the same
-            query (for example, resolving many facets in a single query). "map" Return
-            results as a single map:map value instead of as a cts:point* sequence .
+            Native option strings; none by default. Options by purpose - result order:
+            "ascending", "descending", "frequency-order", "item-order"; fragment kinds:
+            "any", "document", "properties", "locks"; frequency counting:
+            "fragment-frequency", "item-frequency"; index selection:
+            "coordinate-system=name", "precision=value"; result size: "limit=N",
+            "skip=N", "sample=N", "truncate=N"; scoring: "score-logtfidf",
+            "score-logtf", "score-simple", "score-random", "score-zero"; evaluation:
+            "checked", "unchecked", "too-many-positions-error", "eager", "lazy",
+            "concurrent"; result format: "map". The native reference describes each
+            option.
         query : str | XqyExpression | None
-            Only include values in fragments selected by this query, and compute
-            frequencies from this set of included values. The values do not need to
-            match the query, but they must occur in fragments selected by the query. The
-            fragments are not filtered to ensure they match the query, but instead
-            selected in the same manner as "unfiltered" cts:search operations.
+            Restricts the lexicon to fragments the query selects, and frequencies are
+            counted over those fragments only. Fragments are selected as in an
+            unfiltered search, so a value need only occur in a selected fragment.
         quality_weight : float | XqyExpression | None
-            A document quality weight to use when computing scores. The default is 1.0.
+            Multiplier applied to document quality in relevance scores; the server uses
+            1.0 when omitted.
         forest_ids : int | list[int] | XqyExpression | list[XqyExpression] | None
-            A sequence of IDs of forests to which the search will be constrained. An
-            empty sequence means to search all forests in the database. The default is
-            ().
+            Forest IDs that limit where the operation looks; empty or None means every
+            forest of the database.
         pos : Position | PositionRange | None
             One-based position, or an inclusive two-item [start, end] range.
             Positions accept positive integers or fn.last().
@@ -2195,7 +1650,7 @@ class CtsService(_CtsConstructors):
 
         Notes
         -----
-        Native reference:
+        Native reference: https://docs.marklogic.com/cts:element-attribute-pair-geospatial-values
         """
         expr: XqyExpression = Cts.element_attribute_pair_geospatial_values(
             element_names=element_names,
@@ -2229,115 +1684,42 @@ class CtsService(_CtsConstructors):
     ) -> list:
         """Execute ``cts:element-attribute-value-co-occurrences`` via ``/v1/eval``.
 
-        Returns value co-occurrences from the specified element or element-
-        attribute value lexicon(s).
+        Lists pairs of element or element-attribute lexicon entries found together in
+        one fragment.
 
         Parameters
         ----------
         element_name_1 : str | XqyExpression
             An element QName.
         attribute_name_1 : str | XqyExpression | None
-            An attribute QName or empty sequence. The empty sequence specifies an
-            element lexicon.
+            Attribute QName; empty selects the element lexicon instead.
         element_name_2 : str | XqyExpression
             An element QName.
         attribute_name_2 : str | XqyExpression | None
-            An attribute QName or empty sequence. The empty sequence specifies an
-            element lexicon.
+            Attribute QName; empty selects the element lexicon instead.
         options : StringInput
-            Options. The default is (). Options include: "ascending" Co-occurrences
-            should be returned in ascending order. "descending" Co-occurrences should be
-            returned in descending order. "any" Co-occurrences from any fragment should
-            be included. "document" Co-occurrences from document fragments should be
-            included. "properties" Co-occurrences from properties fragments should be
-            included. "locks" Co-occurrences from locks fragments should be included.
-            "frequency-order" Co-occurrences should be returned ordered by frequency.
-            "item-order" Co-occurrences should be returned ordered by item.
-            "fragment-frequency" Frequency should be the number of fragments with an
-            included co-occurrences. This option is used with cts:frequency .
-            "item-frequency" Frequency should be the number of occurrences of an
-            included co-occurrence. This option is used with cts:frequency . "type= type
-            " For both lexicons, use the type specified by type (int, unsignedInt, long,
-            unsignedLong, float, double, decimal, dateTime, time, date, gYearMonth,
-            gYear, gMonth, gDay, yearMonthDuration, dayTimeDuration, string, or anyURI)
-            "type-1= type " For the first lexicon, use the type specified by type (int,
-            unsignedInt, long, unsignedLong, float, double, decimal, dateTime, time,
-            date, gYearMonth, gYear, gMonth, gDay, yearMonthDuration, dayTimeDuration,
-            string, or anyURI) "type-2= type " For the second lexicon, use the type
-            specified by type (int, unsignedInt, long, unsignedLong, float, double,
-            decimal, dateTime, time, date, gYearMonth, gYear, gMonth, gDay,
-            yearMonthDuration, dayTimeDuration, string, or anyURI) "collation= URI " For
-            both lexicons, use the collation specified by URI . "collation-1= URI " For
-            the first lexicon, use the collation specified by URI . "collation-2= URI "
-            For the second lexicon, use the collation specified by URI . "timezone= TZ "
-            Return timezone sensitive values (dateTime, time, date, gYearMonth, gYear,
-            gMonth, and gDay) adjusted to the timezone specified by TZ . Example
-            timezones: Z, -08:00, +01:00. "ordered" Include co-occurrences only when the
-            value from the first lexicon appears before the value from the second
-            lexicon. Requires that word positions be enabled for both lexicons.
-            "proximity= N " Include co-occurrences only when the values appear within N
-            words of each other. Requires that word positions be enabled for both
-            lexicons. "limit= N " Return no more than N co-occurrences. You should not
-            use this option with the "skip" option. Use "truncate" instead. "skip= N "
-            Skip over fragments selected by the cts:query to treat the Nth fragment as
-            the first fragment. Co-occurrences from skipped fragments are not included.
-            This option affects the number of fragments selected by the cts:query to
-            calculate frequencies. Only applies when a $query parameter is specified.
-            "sample= N " Return only co-occurrences from the first N fragments after
-            skip selected by the cts:query . This option does not affect the number of
-            fragments selected by the cts:query to calculate frequencies. Only applies
-            when a $query parameter is specified. "truncate= N " Include only
-            co-occurrences from the first N fragments after skip selected by the
-            cts:query . This option also affects the number of fragments selected by the
-            cts:query to calculate frequencies. Only applies when a $query parameter is
-            specified. "score-logtfidf" Compute scores using the logtfidf method. Only
-            applies when a $query parameter is specified. "score-logtf" Compute scores
-            using the logtf method. Only applies when a $query parameter is specified.
-            "score-simple" Compute scores using the simple method. Only applies when a
-            $query parameter is specified. "score-random" Compute scores using the
-            random method. Only applies when a $query parameter is specified.
-            "score-zero" Compute all scores as zero. Only applies when a $query
-            parameter is specified. "checked" Word positions should be checked when
-            resolving the query. "unchecked" Word positions should not be checked when
-            resolving the query. "too-many-positions-error" If too much memory is needed
-            to perform positions calculations to check whether a document matches a
-            query, return an XDMP-TOOMANYPOSITIONS error, instead of accepting the
-            document as a match. "eager" Perform most of the work concurrently before
-            returning the first item from the indexes, and only some of the work
-            sequentially while iterating through the rest of the items. This usually
-            takes the shortest time for a complete item-order result or for any
-            frequency-order result. "lazy" Perform only some the work concurrently
-            before returning the first item from the indexes, and most of the work
-            sequentially while iterating through the rest of the items. This usually
-            takes the shortest time for a small item-order partial result. "concurrent"
-            Perform the work concurrently in another thread. This is a hint to the query
-            optimizer to help parallelize the lexicon work, allowing the calling query
-            to continue performing other work while the lexicon processing occurs. This
-            is especially useful in cases where multiple lexicon calls occur in the same
-            query (for example, resolving many facets in a single query). "map" Return
-            results as a single map:map value instead of as an
-            element(cts:co-occurrence)* sequence . "coordinate-system= name " Use the
-            lexicon that is configured with the specified coordinate system. Allowed
-            values: "wgs84", "wgs84/double", "raw", "raw/double". Only applicable if the
-            lexicon value type is point or long-lat-point . "precision= value " Use the
-            lexicon that is configured with the specified precision. Allowed values:
-            float and double . Only applicable if the lexicon value type is point or
-            long-lat-point . This value takes precedence over the precision implicit in
-            the coordinate system name.
+            Native option strings; none by default. Options by purpose - result order:
+            "ascending", "descending", "frequency-order", "item-order"; co-occurrence:
+            "ordered", "proximity=N"; fragment kinds: "any", "document", "properties",
+            "locks"; frequency counting: "fragment-frequency", "item-frequency"; index
+            selection: "type=type", "type-1=type", "type-2=type", "collation=URI",
+            "collation-1=URI", "collation-2=URI", "timezone=TZ",
+            "coordinate-system=name", "precision=value"; result size: "limit=N",
+            "skip=N", "sample=N", "truncate=N"; scoring: "score-logtfidf",
+            "score-logtf", "score-simple", "score-random", "score-zero"; evaluation:
+            "checked", "unchecked", "too-many-positions-error", "eager", "lazy",
+            "concurrent"; result format: "map". The native reference describes each
+            option.
         query : str | XqyExpression | None
-            Only include co-occurrences in fragments selected by the cts:query , and
-            compute frequencies from this set of included co-occurrences. The
-            co-occurrences do not need to match the query, but they must occur in
-            fragments selected by the query. The fragments are not filtered to ensure
-            they match the query, but instead selected in the same manner as
-            "unfiltered" cts:search operations. If a string is entered, the string is
-            treated as a cts:word-query of the specified string.
+            Restricts co-occurrences to fragments the query selects, and frequencies are
+            counted over those fragments only. Selection is unfiltered, so a pair need
+            only occur in a selected fragment.
         quality_weight : float | XqyExpression | None
-            A document quality weight to use when computing scores. The default is 1.0.
+            Multiplier applied to document quality in relevance scores; the server uses
+            1.0 when omitted.
         forest_ids : int | list[int] | XqyExpression | list[XqyExpression] | None
-            A sequence of IDs of forests to which the search will be constrained. An
-            empty sequence means to search all forests in the database. The default is
-            ().
+            Forest IDs that limit where the operation looks; empty or None means every
+            forest of the database.
         kwargs : dict
             Execution keywords: database, txid, output_type, timeout and namespaces.
 
@@ -2359,7 +1741,7 @@ class CtsService(_CtsConstructors):
 
         Notes
         -----
-        Native reference:
+        Native reference: https://docs.marklogic.com/cts:element-attribute-value-co-occurrences
         """
         expr: XqyExpression = Cts.element_attribute_value_co_occurrences(
             element_name_1=element_name_1,
@@ -2392,123 +1774,46 @@ class CtsService(_CtsConstructors):
     ) -> list:
         """Build an ``element-attribute-value-geospatial-co-occurrences`` call.
 
-        Returns value co-occurrences from the specified element-attribute value
-        lexicon with the specified geospatial lexicon.
+        Pairs entries of an element-attribute value lexicon with points from a
+        geospatial lexicon that occur in the same fragment.
 
         Parameters
         ----------
         element_name_1 : str | XqyExpression
-            A QName identifying the parent element of the first lexicon.
+            Parent element QName of the first (attribute) lexicon.
         attribute_name_1 : str | XqyExpression | None
-            A QName identifying an attribute of element-name-1 .
+            Attribute QName under ``element_name_1``.
         geo_element_name : str | XqyExpression
-            A QName identifying the second lexicon, which must reference a geospatial
-            lexicon. If it is an element child or JSON property child geospatial
-            lexicon, pass the child QName in the coord-child-name-1 parameter. For an
-            element, element attribute, or JSON property child pair geospatial lexicon,
-            pass the child QNames in coord-child-name-1 and coord-child-name-2 .
+            QName of the second lexicon, which must be geospatial. For child-based
+            lexicons give the child QName(s) in ``coord_child_name_*``.
         coord_child_name_1 : str | XqyExpression | None
-            An element, element attribute QName or JSON property name identifying the
-            child of geo-element-name that holds either the lat and longitude
-            coordinates (element child geospatial lexicon) or the latitude coordinate
-            (element/attribute/JSON property child pair geospatial lexicon). Use an
-            empty sequence if geo-element-name identifies an element or JSON property
-            geospatial lexicon.
+            Child element, attribute or JSON property of ``geo_element_name`` holding
+            the whole point (child lexicon) or the latitude (child pair lexicon); empty
+            for other lexicon kinds.
         coord_child_name_2 : str | XqyExpression | None
-            An element, element attribute QName or JSON property name identifying the
-            child of geo-element-name that holds the longitude coordinate when working
-            with an element/attribute/JSON property child pair geospatial lexicon. Use
-            empty sequence for an element or JSON property geospatial lexicon or element
-            or JSON property child geospatial lexicon.
+            Child holding the longitude for a child pair lexicon; empty otherwise.
         options : StringInput
-            Options. The default is (). The following options are available:
-            "geospatial-format= format " Use the kind of geospatial lexicon specified by
-            format (element, element-child, element-pair, or element-attribute-pair). If
-            neither of the child QNames is specified, the default is "element"; if only
-            the first of the child QNames is specified, the default is "element-child:;
-            if both child QNames are specified, the default is "element-pair". If the
-            selection is not compatible with the number of geospatial QNames specified,
-            an error is raised. "ascending" Co-occurrences should be returned in
-            ascending order. "descending" Co-occurrences should be returned in
-            descending order. "any" Co-occurrences from any fragment should be included.
-            "document" Co-occurrences from document fragments should be included.
-            "properties" Co-occurrences from properties fragments should be included.
-            "locks" Co-occurrences from locks fragments should be included.
-            "frequency-order" Co-occurrences should be returned ordered by frequency.
-            "item-order" Co-occurrences should be returned ordered by item.
-            "fragment-frequency" Frequency should be the number of fragments with an
-            included co-occurrences. This option is used with cts:frequency .
-            "item-frequency" Frequency should be the number of occurrences of an
-            included co-occurrence. This option is used with cts:frequency . "type= type
-            " For the non-geospatial lexicon, use the type specified by type (int,
-            unsignedInt, long, unsignedLong, float, double, decimal, dateTime, time,
-            date, gYearMonth, gYear, gMonth, gDay, yearMonthDuration, dayTimeDuration,
-            string, or anyURI) "collation= URI " For the non-geospatial lexicon, use the
-            collation specified by URI . "coordinate-system= name " For the geospatial
-            lexicons, use the coordinate system specified by name . Allowed values:
-            "wgs84", "wgs84/double", "etrs89", "etrs89/double", "raw", "raw/double".
-            "precision= value " Use the coordinate system at the given precision.
-            Allowed values: float and double . "timezone= TZ " Return timezone sensitive
-            values (dateTime, time, date, gYearMonth, gYear, gMonth, and gDay) adjusted
-            to the timezone specified by TZ . Example timezones: Z, -08:00, +01:00.
-            "ordered" Include co-occurrences only when the value from the first lexicon
-            appears before the value from the second lexicon. Requires that word
-            positions be enabled for both lexicons. "reversed" Consider the second
-            lexicon as the first and vice versa. "proximity= N " Include co-occurrences
-            only when the values appear within N words of each other. Requires that word
-            positions be enabled for both lexicons. "limit= N " Return no more than N
-            co-occurrences. You should not use this option with the "skip" option. Use
-            "truncate" instead. "skip= N " Skip over fragments selected by the query to
-            treat the Nth matching fragment as the first fragment. Co-occurrences from
-            skipped fragments are not included. This option affects the number of
-            fragments selected by the query to calculate frequencies. Only applies when
-            a $query parameter is specified. "sample= N " Return only co-occurrences
-            from the first N fragments after skip selected by the query . This option
-            does not affect the number of fragments selected by the query to calculate
-            frequencies. Only applies when a $query parameter is specified. "truncate= N
-            " Include only co-occurrences from the first N fragments after skip selected
-            by the query . This option affects the number of fragments selected by the
-            query to calculate frequencies. Only applies when a $query parameter is
-            specified. "score-logtfidf" Compute scores using the logtfidf method. Only
-            applies when a $query parameter is specified. "score-logtf" Compute scores
-            using the logtf method. Only applies when a $query parameter is specified.
-            "score-simple" Compute scores using the simple method. Only applies when a
-            $query parameter is specified. "score-random" Compute scores using the
-            random method. Only applies when a $query parameter is specified.
-            "score-zero" Compute all scores as zero. Only applies when a $query
-            parameter is specified. "checked" Word positions should be checked when
-            resolving the query. "unchecked" Word positions should not be checked when
-            resolving the query. "too-many-positions-error" If too much memory is needed
-            to perform positions calculations to check whether a document matches a
-            query, return an XDMP-TOOMANYPOSITIONS error, instead of accepting the
-            document as a match. "eager" Perform most of the work concurrently before
-            returning the first item from the indexes, and only some of the work
-            sequentially while iterating through the rest of the items. This usually
-            takes the shortest time for a complete item-order result or for any
-            frequency-order result. "lazy" Perform only some the work concurrently
-            before returning the first item from the indexes, and most of the work
-            sequentially while iterating through the rest of the items. This usually
-            takes the shortest time for a small item-order partial result. "concurrent"
-            Perform the work concurrently in another thread. This is a hint to the query
-            optimizer to help parallelize the lexicon work, allowing the calling query
-            to continue performing other work while the lexicon processing occurs. This
-            is especially useful in cases where multiple lexicon calls occur in the same
-            query (for example, resolving many facets in a single query). "map" Return
-            results as a single map:map value instead of as a
-            element(cts:co-occurrence)* sequence .
+            Native option strings; none by default. Options by purpose - index
+            selection: "geospatial-format=format", "type=type", "collation=URI",
+            "coordinate-system=name", "precision=value", "timezone=TZ"; result order:
+            "ascending", "descending", "frequency-order", "item-order"; co-occurrence:
+            "ordered", "reversed", "proximity=N"; fragment kinds: "any", "document",
+            "properties", "locks"; frequency counting: "fragment-frequency",
+            "item-frequency"; result size: "limit=N", "skip=N", "sample=N",
+            "truncate=N"; scoring: "score-logtfidf", "score-logtf", "score-simple",
+            "score-random", "score-zero"; evaluation: "checked", "unchecked",
+            "too-many-positions-error", "eager", "lazy", "concurrent"; result format:
+            "map". The native reference describes each option.
         query : str | XqyExpression | None
-            Only include co-occurrences in fragments selected by this query, and compute
-            frequencies from this set of included co-occurrences. The co-occurrences do
-            not need to match the query, but they must occur in fragments selected by
-            the query. The fragments are not filtered to ensure they match the query,
-            but instead selected in the same manner as "unfiltered" cts:search
-            operations.
+            Restricts co-occurrences to fragments the query selects, and frequencies are
+            counted over those fragments only. Selection is unfiltered, so a pair need
+            only occur in a selected fragment.
         quality_weight : float | XqyExpression | None
-            A document quality weight to use when computing scores. The default is 1.0.
+            Multiplier applied to document quality in relevance scores; the server uses
+            1.0 when omitted.
         forest_ids : int | list[int] | XqyExpression | list[XqyExpression] | None
-            A sequence of IDs of forests to which the search will be constrained. An
-            empty sequence means to search all forests in the database. The default is
-            ().
+            Forest IDs that limit where the operation looks; empty or None means every
+            forest of the database.
         kwargs : dict
             Execution keywords: database, txid, output_type, timeout and namespaces.
 
@@ -2530,7 +1835,7 @@ class CtsService(_CtsConstructors):
 
         Notes
         -----
-        Native reference:
+        Native reference: https://docs.marklogic.com/cts:element-attribute-value-geospatial-co-occurrences
         """
         expr: XqyExpression = Cts.element_attribute_value_geospatial_co_occurrences(
             element_name_1=element_name_1,
@@ -2563,8 +1868,7 @@ class CtsService(_CtsConstructors):
     ) -> list[ValueHit]:
         """Execute ``cts:element-attribute-value-match`` via ``/v1/eval``.
 
-        Returns values from the specified element-attribute value lexicon(s)
-        that match the specified pattern.
+        Lists entries of the element-attribute value lexicon that match a pattern.
 
         Parameters
         ----------
@@ -2573,90 +1877,30 @@ class CtsService(_CtsConstructors):
         attribute_names : StringInput
             One or more attribute QNames.
         pattern : str | int | float | bool | XqyExpression
-            A pattern to match. The parameter type must match the lexicon type. String
-            parameters may include wildcard characters.
+            Pattern to match, of the same type as the lexicon; strings may use
+            wildcards.
         options : StringInput
-            Options. The default is (). Options include: "case-sensitive" A
-            case-sensitive match. "case-insensitive" A case-insensitive match.
-            "diacritic-sensitive" A diacritic-sensitive match. "diacritic-insensitive" A
-            diacritic-insensitive match. "ascending" Values should be returned in
-            ascending order. "descending" Values should be returned in descending order.
-            "any" Values from any fragment should be included. "document" Values from
-            document fragments should be included. "properties" Values from properties
-            fragments should be included. "locks" Values from locks fragments should be
-            included. "frequency-order" Values should be returned ordered by frequency.
-            "item-order" Values should be returned ordered by item. "fragment-frequency"
-            Frequency should be the number of fragments with an included value. This
-            option is used with cts:frequency . "item-frequency" Frequency should be the
-            number of occurrences of an included value. This option is used with
-            cts:frequency . "item-order" Values should be returned ordered by item.
-            "type= type " Use the lexicon with the type specified by type (int,
-            unsignedInt, long, unsignedLong, float, double, decimal, dateTime, time,
-            date, gYearMonth, gYear, gMonth, gDay, yearMonthDuration, dayTimeDuration,
-            string, or anyURI) "collation= URI " Use the range index with the collation
-            specified by URI . "timezone= TZ " Return timezone sensitive values
-            (dateTime, time, date, gYearMonth, gYear, gMonth, and gDay) adjusted to the
-            timezone specified by TZ . Example timezones: Z, -08:00, +01:00. "limit= N "
-            Return no more than N values. You should not use this option with the "skip"
-            option. Use "truncate" instead. "skip= N " Skip over fragments selected by
-            the cts:query to treat the Nth fragment as the first fragment. Values from
-            skipped fragments are not included. This option affects the number of
-            fragments selected by the cts:query to calculate frequencies. Only applies
-            when a $query parameter is specified. "sample= N " Return only values from
-            the first N fragments after skip selected by the cts:query . This option
-            does not affect the number of fragments selected by the cts:query to
-            calculate frequencies. Only applies when a $query parameter is specified.
-            "truncate= N " Include only values from the first N fragments after skip
-            selected by the cts:query . This option also affects the number of fragments
-            selected by the cts:query to calculate frequencies. Only applies when a
-            $query parameter is specified. "score-logtfidf" Compute scores using the
-            logtfidf method. Only applies when a $query parameter is specified.
-            "score-logtf" Compute scores using the logtf method. Only applies when a
-            $query parameter is specified. "score-simple" Compute scores using the
-            simple method. Only applies when a $query parameter is specified.
-            "score-random" Compute scores using the random method. Only applies when a
-            $query parameter is specified. "score-zero" Compute all scores as zero. Only
-            applies when a $query parameter is specified. "checked" Word positions
-            should be checked when resolving the query. "unchecked" Word positions
-            should not be checked when resolving the query. "too-many-positions-error"
-            If too much memory is needed to perform positions calculations to check
-            whether a document matches a query, return an XDMP-TOOMANYPOSITIONS error,
-            instead of accepting the document as a match. "eager" Perform most of the
-            work concurrently before returning the first item from the indexes, and only
-            some of the work sequentially while iterating through the rest of the items.
-            This usually takes the shortest time for a complete item-order result or for
-            any frequency-order result. "lazy" Perform only some the work concurrently
-            before returning the first item from the indexes, and most of the work
-            sequentially while iterating through the rest of the items. This usually
-            takes the shortest time for a small item-order partial result. "concurrent"
-            Perform the work concurrently in another thread. This is a hint to the query
-            optimizer to help parallelize the lexicon work, allowing the calling query
-            to continue performing other work while the lexicon processing occurs. This
-            is especially useful in cases where multiple lexicon calls occur in the same
-            query (for example, resolving many facets in a single query). "map" Return
-            results as a single map:map value instead of as an xs:anyAtomicType*
-            sequence . "coordinate-system= name " Use the lexicon that is configured
-            with the specified coordinate system. Allowed values: "wgs84",
-            "wgs84/double", "raw", "raw/double". Only applicable if the lexicon value
-            type is point or long-lat-point . "precision= value " Use the lexicon that
-            is configured with the specified precision. Allowed values: float and double
-            . Only applicable if the lexicon value type is point or long-lat-point .
-            This value takes precedence over the precision implicit in the coordinate
-            system name.
+            Native option strings; none by default. Options by purpose - matching
+            sensitivity: "<kind>-sensitive" or "<kind>-insensitive" for case and
+            diacritic; result order: "ascending", "descending", "frequency-order",
+            "item-order"; fragment kinds: "any", "document", "properties", "locks";
+            frequency counting: "fragment-frequency", "item-frequency"; index selection:
+            "type=type", "collation=URI", "timezone=TZ", "coordinate-system=name",
+            "precision=value"; result size: "limit=N", "skip=N", "sample=N",
+            "truncate=N"; scoring: "score-logtfidf", "score-logtf", "score-simple",
+            "score-random", "score-zero"; evaluation: "checked", "unchecked",
+            "too-many-positions-error", "eager", "lazy", "concurrent"; result format:
+            "map". The native reference describes each option.
         query : str | XqyExpression | None
-            Only include values in fragments selected by the cts:query , and compute
-            frequencies from this set of included values. The values do not need to
-            match the query, but they must occur in fragments selected by the query. The
-            fragments are not filtered to ensure they match the query, but instead
-            selected in the same manner as "unfiltered" cts:search operations. If a
-            string is entered, the string is treated as a cts:word-query of the
-            specified string.
+            Restricts the lexicon to fragments the query selects, and frequencies are
+            counted over those fragments only. Fragments are selected as in an
+            unfiltered search, so a value need only occur in a selected fragment.
         quality_weight : float | XqyExpression | None
-            A document quality weight to use when computing scores. The default is 1.0.
+            Multiplier applied to document quality in relevance scores; the server uses
+            1.0 when omitted.
         forest_ids : int | list[int] | XqyExpression | list[XqyExpression] | None
-            A sequence of IDs of forests to which the search will be constrained. An
-            empty sequence means to search all forests in the database. The default is
-            ().
+            Forest IDs that limit where the operation looks; empty or None means every
+            forest of the database.
         pos : Position | PositionRange | None
             One-based position, or an inclusive two-item [start, end] range.
             Positions accept positive integers or fn.last().
@@ -2720,8 +1964,7 @@ class CtsService(_CtsConstructors):
     ) -> list:
         """Execute ``cts:element-attribute-value-ranges`` via ``/v1/eval``.
 
-        Returns value ranges from the specified element-attribute value
-        lexicon(s).
+        Groups the entries of the element-attribute value lexicon into buckets.
 
         Parameters
         ----------
@@ -2730,91 +1973,28 @@ class CtsService(_CtsConstructors):
         attribute_names : StringInput
             One or more attribute QNames.
         bounds : AtomicInput
-            A sequence of range bounds. The types must match the lexicon type. The
-            values must be in strictly ascending order.
+            Bucket boundaries of the lexicon's type, strictly increasing.
         options : StringInput
-            Options. The default is (). Options include: "ascending" Ranges should be
-            returned in ascending order. "descending" Ranges should be returned in
-            descending order. "empties" Include fully-bounded ranges whose frequency is
-            0. These ranges will have no minimum or maximum value. Only empty ranges
-            that have both their upper and lower bounds specified in the $bounds options
-            are returned; any empty ranges that are less than the first bound or greater
-            than the last bound are not returned. For example, if you specify 4 bounds
-            and there are no results for any of the bounds, 3 elements are returned (not
-            5 elements). "any" Values from any fragment should be included. "document"
-            Values from document fragments should be included. "properties" Values from
-            properties fragments should be included. "locks" Values from locks fragments
-            should be included. "frequency-order" Ranges should be returned ordered by
-            frequency. "item-order" Ranges should be returned ordered by item.
-            "fragment-frequency" Frequency should be the number of fragments with an
-            included value. This option is used with cts:frequency . "item-frequency"
-            Frequency should be the number of occurrences of an included value. This
-            option is used with cts:frequency . "type= type " Use the lexicon with the
-            type specified by type (int, unsignedInt, long, unsignedLong, float, double,
-            decimal, dateTime, time, date, gYearMonth, gYear, gMonth, gDay,
-            yearMonthDuration, dayTimeDuration, string, or anyURI) "collation= URI " Use
-            the range index with the collation specified by URI . "timezone= TZ " Return
-            timezone sensitive values (dateTime, time, date, gYearMonth, gYear, gMonth,
-            and gDay) adjusted to the timezone specified by TZ . Example timezones: Z,
-            -08:00, +01:00. "limit= N " Return no more than N ranges. You should not use
-            this option with the "skip" option. Use "truncate" instead. "skip= N " Skip
-            over fragments selected by the cts:query to treat the Nth fragment as the
-            first fragment. Values from skipped fragments are not included. This option
-            affects the number of fragments selected by the cts:query to calculate
-            frequencies. Only applies when a $query parameter is specified. "sample= N "
-            Return only ranges for buckets with at least one value from the first N
-            fragments after skip selected by the cts:query . This option does not affect
-            the number of fragments selected by the cts:query to calculate frequencies.
-            Only applies when a $query parameter is specified. "truncate= N " Include
-            only values from the first N fragments after skip selected by the cts:query
-            . This option also affects the number of fragments selected by the cts:query
-            to calculate frequencies. Only applies when a $query parameter is specified.
-            "score-logtfidf" Compute scores using the logtfidf method. Only applies when
-            a $query parameter is specified. "score-logtf" Compute scores using the
-            logtf method. Only applies when a $query parameter is specified.
-            "score-simple" Compute scores using the simple method. Only applies when a
-            $query parameter is specified. "score-random" Compute scores using the
-            random method. Only applies when a $query parameter is specified.
-            "score-zero" Compute all scores as zero. Only applies when a $query
-            parameter is specified. "checked" Word positions should be checked when
-            resolving the query. "unchecked" Word positions should not be checked when
-            resolving the query. "too-many-positions-error" If too much memory is needed
-            to perform positions calculations to check whether a document matches a
-            query, return an XDMP-TOOMANYPOSITIONS error, instead of accepting the
-            document as a match. "eager" Perform most of the work concurrently before
-            returning the first item from the indexes, and only some of the work
-            sequentially while iterating through the rest of the items. This usually
-            takes the shortest time for a complete item-order result or for any
-            frequency-order result. "lazy" Perform only some the work concurrently
-            before returning the first item from the indexes, and most of the work
-            sequentiallya while iterating through the rest of the items. This usually
-            takes the shortest time for a small item-order partial result. "concurrent"
-            Perform the work concurrently in another thread. This is a hint to the query
-            optimizer to help parallelize the lexicon work, allowing the calling query
-            to continue performing other work while the lexicon processing occurs. This
-            is especially useful in cases where multiple lexicon calls occur in the same
-            query (for example, resolving many facets in a single query).
-            "coordinate-system= name " Use the lexicon that is configured with the
-            specified coordinate system. Allowed values: "wgs84", "wgs84/double", "raw",
-            "raw/double". Only applicable if the lexicon value type is point or
-            long-lat-point . "precision= value " Use the lexicon that is configured with
-            the specified precision. Allowed values: float and double . Only applicable
-            if the lexicon value type is point or long-lat-point . This value takes
-            precedence over the precision implicit in the coordinate system name.
+            Native option strings; none by default. Options by purpose - result order:
+            "ascending", "descending", "frequency-order", "item-order"; bucket output:
+            "empties"; result size: "limit=N", "skip=N", "sample=N", "truncate=N";
+            fragment kinds: "any", "document", "properties", "locks"; frequency
+            counting: "fragment-frequency", "item-frequency"; index selection:
+            "type=type", "collation=URI", "timezone=TZ", "coordinate-system=name",
+            "precision=value"; scoring: "score-logtfidf", "score-logtf", "score-simple",
+            "score-random", "score-zero"; evaluation: "checked", "unchecked",
+            "too-many-positions-error", "eager", "lazy", "concurrent". The native
+            reference describes each option.
         query : str | XqyExpression | None
-            Only include values in fragments selected by the cts:query , and compute
-            frequencies from this set of included values. The values do not need to
-            match the query, but they must occur in fragments selected by the query. The
-            fragments are not filtered to ensure they match the query, but instead
-            selected in the same manner as "unfiltered" cts:search operations. If a
-            string is entered, the string is treated as a cts:word-query of the
-            specified string.
+            Restricts the lexicon to fragments the query selects, and frequencies are
+            counted over those fragments only. Fragments are selected as in an
+            unfiltered search, so a value need only occur in a selected fragment.
         quality_weight : float | XqyExpression | None
-            A document quality weight to use when computing scores. The default is 1.0.
+            Multiplier applied to document quality in relevance scores; the server uses
+            1.0 when omitted.
         forest_ids : int | list[int] | XqyExpression | list[XqyExpression] | None
-            A sequence of IDs of forests to which the search will be constrained. An
-            empty sequence means to search all forests in the database. The default is
-            ().
+            Forest IDs that limit where the operation looks; empty or None means every
+            forest of the database.
         kwargs : dict
             Execution keywords: database, txid, output_type, timeout and namespaces.
 
@@ -2867,7 +2047,7 @@ class CtsService(_CtsConstructors):
     ) -> list[ValueHit]:
         """Execute ``cts:element-attribute-values`` via ``/v1/eval``.
 
-        Returns values from the specified element-attribute value lexicon(s).
+        Lists the entries of the element-attribute value lexicon.
 
         Parameters
         ----------
@@ -2876,88 +2056,29 @@ class CtsService(_CtsConstructors):
         attribute_names : StringInput
             One or more attribute QNames.
         start : str | int | float | bool | XqyExpression | None
-            A starting value. The parameter type must match the lexicon type. If the
-            parameter value is not in the lexicon, then the values are returned
-            beginning with the next value.
+            First value to return, of the lexicon's type; when absent from the lexicon,
+            the result starts at the next value.
         options : StringInput
-            Options. The default is (). Options include: "ascending" Values should be
-            returned in ascending order. "descending" Values should be returned in
-            descending order. "any" Values from any fragment should be included.
-            "document" Values from document fragments should be included. "properties"
-            Values from properties fragments should be included. "locks" Values from
-            locks fragments should be included. "frequency-order" Values should be
-            returned ordered by frequency. "item-order" Values should be returned
-            ordered by item. "fragment-frequency" Frequency should be the number of
-            fragments with an included value. This option is used with cts:frequency .
-            "item-frequency" Frequency should be the number of occurrences of an
-            included value. This option is used with cts:frequency . "type= type " Use
-            the lexicon with the type specified by type (int, unsignedInt, long,
-            unsignedLong, float, double, decimal, dateTime, time, date, gYearMonth,
-            gYear, gMonth, gDay, yearMonthDuration, dayTimeDuration, string, or anyURI)
-            "collation= URI " Use the range index with the collation specified by URI .
-            "timezone= TZ " Return timezone sensitive values (dateTime, time, date,
-            gYearMonth, gYear, gMonth, and gDay) adjusted to the timezone specified by
-            TZ . Example timezones: Z, -08:00, +01:00. "limit= N " Return no more than N
-            values. You should not use this option with the "skip" option. Use
-            "truncate" instead. "skip= N " Skip over fragments selected by the cts:query
-            to treat the Nth fragment as the first fragment. Values from skipped
-            fragments are not included. This option affects the number of fragments
-            selected by the cts:query to calculate frequencies. Only applies when a
-            $query parameter is specified. "sample= N " Return only values from the
-            first N fragments after skip selected by the cts:query . This option does
-            not affect the number of fragments selected by the cts:query to calculate
-            frequencies. Only applies when a $query parameter is specified. "truncate= N
-            " Include only values from the first N fragments after skip selected by the
-            cts:query . This option also affects the number of fragments selected by the
-            cts:query to calculate frequencies. Only applies when a $query parameter is
-            specified. "score-logtfidf" Compute scores using the logtfidf method. Only
-            applies when a $query parameter is specified. "score-logtf" Compute scores
-            using the logtf method. Only applies when a $query parameter is specified.
-            "score-simple" Compute scores using the simple method. Only applies when a
-            $query parameter is specified. "score-random" Compute scores using the
-            random method. Only applies when a $query parameter is specified.
-            "score-zero" Compute all scores as zero. Only applies when a $query
-            parameter is specified. "checked" Word positions should be checked when
-            resolving the query. "unchecked" Word positions should not be checked when
-            resolving the query. "too-many-positions-error" If too much memory is needed
-            to perform positions calculations to check whether a document matches a
-            query, return an XDMP-TOOMANYPOSITIONS error, instead of accepting the
-            document as a match. "eager" Perform most of the work concurrently before
-            returning the first item from the indexes, and only some of the work
-            sequentially while iterating through the rest of the items. This usually
-            takes the shortest time for a complete item-order result or for any
-            frequency-order result. "lazy" Perform only some the work concurrently
-            before returning the first item from the indexes, and most of the work
-            sequentially while iterating through the rest of the items. This usually
-            takes the shortest time for a small item-order partial result. "concurrent"
-            Perform the work concurrently in another thread. This is a hint to the query
-            optimizer to help parallelize the lexicon work, allowing the calling query
-            to continue performing other work while the lexicon processing occurs. This
-            is especially useful in cases where multiple lexicon calls occur in the same
-            query (for example, resolving many facets in a single query). "map" Return
-            results as a single map:map value instead of as an xs:anyAtomicType*
-            sequence . "coordinate-system= name " Use the lexicon that is configured
-            with the specified coordinate system. Allowed values: "wgs84",
-            "wgs84/double", "raw", "raw/double". Only applicable if the lexicon value
-            type is point or long-lat-point . "precision= value " Use the lexicon that
-            is configured with the specified precision. Allowed values: float and double
-            . Only applicable if the lexicon value type is point or long-lat-point .
-            This value takes precedence over the precision implicit in the coordinate
-            system name.
+            Native option strings; none by default. Options by purpose - result order:
+            "ascending", "descending", "frequency-order", "item-order"; fragment kinds:
+            "any", "document", "properties", "locks"; frequency counting:
+            "fragment-frequency", "item-frequency"; index selection: "type=type",
+            "collation=URI", "timezone=TZ", "coordinate-system=name", "precision=value";
+            result size: "limit=N", "skip=N", "sample=N", "truncate=N"; scoring:
+            "score-logtfidf", "score-logtf", "score-simple", "score-random",
+            "score-zero"; evaluation: "checked", "unchecked",
+            "too-many-positions-error", "eager", "lazy", "concurrent"; result format:
+            "map". The native reference describes each option.
         query : str | XqyExpression | None
-            Only include values in fragments selected by the cts:query , and compute
-            frequencies from this set of included values. The values do not need to
-            match the query, but they must occur in fragments selected by the query. The
-            fragments are not filtered to ensure they match the query, but instead
-            selected in the same manner as "unfiltered" cts:search operations. If a
-            string is entered, the string is treated as a cts:word-query of the
-            specified string.
+            Restricts the lexicon to fragments the query selects, and frequencies are
+            counted over those fragments only. Fragments are selected as in an
+            unfiltered search, so a value need only occur in a selected fragment.
         quality_weight : float | XqyExpression | None
-            A document quality weight to use when computing scores. The default is 1.0.
+            Multiplier applied to document quality in relevance scores; the server uses
+            1.0 when omitted.
         forest_ids : int | list[int] | XqyExpression | list[XqyExpression] | None
-            A sequence of IDs of forests to which the search will be constrained. An
-            empty sequence means to search all forests in the database. The default is
-            ().
+            Forest IDs that limit where the operation looks; empty or None means every
+            forest of the database.
         pos : Position | PositionRange | None
             One-based position, or an inclusive two-item [start, end] range.
             Positions accept positive integers or fn.last().
@@ -3015,8 +2136,7 @@ class CtsService(_CtsConstructors):
     ) -> list[ValueHit]:
         """Execute ``cts:element-attribute-word-match`` via ``/v1/eval``.
 
-        Returns words from the specified element-attribute word lexicon(s) that
-        match a wildcard pattern.
+        Lists words of the element-attribute word lexicon that match a wildcard pattern.
 
         Parameters
         ----------
@@ -3027,55 +2147,24 @@ class CtsService(_CtsConstructors):
         pattern : str | XqyExpression
             Wildcard pattern to match.
         options : StringInput
-            Options. The default is (). Options include: "case-sensitive" A
-            case-sensitive match. "case-insensitive" A case-insensitive match.
-            "diacritic-sensitive" A diacritic-sensitive match. "diacritic-insensitive" A
-            diacritic-insensitive match. "ascending" Words should be returned in
-            ascending order. "descending" Words should be returned in descending order.
-            "any" Words from any fragment should be included. "document" Words from
-            document fragments should be included. "properties" Words from properties
-            fragments should be included. "locks" Words from locks fragments should be
-            included. "collation= URI " Use the lexicon with the collation specified by
-            URI . "limit= N " Return no more than N words. You should not use this
-            option with the "skip" option. Use "truncate" instead. "skip= N " Skip over
-            fragments selected by the cts:query to treat the Nth fragment as the first
-            fragment. Words from skipped fragments are not included. Only applies when a
-            $query parameter is specified. "sample= N " Return only words from the first
-            N fragments after skip selected by the cts:query . Only applies when a
-            $query parameter is specified. "truncate= N " Include only words from the
-            first N fragments after skip selected by the cts:query . Only applies when a
-            $query parameter is specified. "score-logtfidf" Compute scores using the
-            logtfidf method. Only applies when a $query parameter is specified.
-            "score-logtf" Compute scores using the logtf method. Only applies when a
-            $query parameter is specified. "score-simple" Compute scores using the
-            simple method. Only applies when a $query parameter is specified.
-            "score-random" Compute scores using the random method. Only applies when a
-            $query parameter is specified. "score-zero" Compute all scores as zero. Only
-            applies when a $query parameter is specified. "checked" Word positions
-            should be checked when resolving the query. "unchecked" Word positions
-            should not be checked when resolving the query. "too-many-positions-error"
-            If too much memory is needed to perform positions calculations to check
-            whether a document matches a query, return an XDMP-TOOMANYPOSITIONS error,
-            instead of accepting the document as a match. "concurrent" Perform the work
-            concurrently in another thread. This is a hint to the query optimizer to
-            help parallelize the lexicon work, allowing the calling query to continue
-            performing other work while the lexicon processing occurs. This is
-            especially useful in cases where multiple lexicon calls occur in the same
-            query (for example, resolving many facets in a single query). "map" Return
-            results as a single map:map value instead of as an xs:string* sequence .
+            Native option strings; none by default. Options by purpose - matching
+            sensitivity: "<kind>-sensitive" or "<kind>-insensitive" for case and
+            diacritic; result order: "ascending", "descending"; fragment kinds: "any",
+            "document", "properties", "locks"; index selection: "collation=URI"; result
+            size: "limit=N", "skip=N", "sample=N", "truncate=N"; scoring:
+            "score-logtfidf", "score-logtf", "score-simple", "score-random",
+            "score-zero"; evaluation: "checked", "unchecked",
+            "too-many-positions-error", "concurrent"; result format: "map". The native
+            reference describes each option.
         query : str | XqyExpression | None
-            Only include words in fragments selected by the cts:query . The words do not
-            need to match the query, but the words must occur in fragments selected by
-            the query. The fragments are not filtered to ensure they match the query,
-            but instead selected in the same manner as "unfiltered" cts:search
-            operations. If a string is entered, the string is treated as a
-            cts:word-query of the specified string.
+            Restricts words to fragments the query selects. Selection is unfiltered, so
+            a word need only occur in a selected fragment.
         quality_weight : float | XqyExpression | None
-            A document quality weight to use when computing scores. The default is 1.0.
+            Multiplier applied to document quality in relevance scores; the server uses
+            1.0 when omitted.
         forest_ids : int | list[int] | XqyExpression | list[XqyExpression] | None
-            A sequence of IDs of forests to which the search will be constrained. An
-            empty sequence means to search all forests in the database. The default is
-            ().
+            Forest IDs that limit where the operation looks; empty or None means every
+            forest of the database.
         pos : Position | PositionRange | None
             One-based position, or an inclusive two-item [start, end] range.
             Positions accept positive integers or fn.last().
@@ -3133,7 +2222,7 @@ class CtsService(_CtsConstructors):
     ) -> list[ValueHit]:
         """Execute ``cts:element-attribute-words`` via ``/v1/eval``.
 
-        Returns words from the specified element-attribute word lexicon(s).
+        Lists the words of the element-attribute word lexicon.
 
         Parameters
         ----------
@@ -3142,57 +2231,25 @@ class CtsService(_CtsConstructors):
         attribute_names : StringInput
             One or more attribute QNames.
         start : str | XqyExpression | None
-            A starting word. Returns only this word and any following words from the
-            lexicon. If the parameter is not in the lexicon, then it returns the words
-            beginning with the next word.
+            First word to return; when absent from the lexicon, the result starts at the
+            next word in lexicon order.
         options : StringInput
-            Options. The default is (). Options include: "ascending" Words should be
-            returned in ascending order. "descending" Words should be returned in
-            descending order. "any" Words from any fragment should be included.
-            "document" Words from document fragments should be included. "properties"
-            Words from properties fragments should be included. "locks" Words from locks
-            fragments should be included. "collation= URI " Use the lexicon with the
-            collation specified by URI . "limit= N " Return no more than N words. You
-            should not use this option with the "skip" option. Use "truncate" instead.
-            "skip= N " Skip over fragments selected by the cts:query to treat the Nth
-            fragment as the first fragment. Words from skipped fragments are not
-            included. Only applies when a $query parameter is specified. "sample= N "
-            Return only words from the first N fragments after skip selected by the
-            cts:query . Only applies when a $query parameter is specified. "truncate= N
-            " Include only words from the first N fragments after skip selected by the
-            cts:query . Only applies when a $query parameter is specified.
-            "score-logtfidf" Compute scores using the logtfidf method. Only applies when
-            a $query parameter is specified. "score-logtf" Compute scores using the
-            logtf method. Only applies when a $query parameter is specified.
-            "score-simple" Compute scores using the simple method. Only applies when a
-            $query parameter is specified. "score-random" Compute scores using the
-            random method. Only applies when a $query parameter is specified.
-            "score-zero" Compute all scores as zero. Only applies when a $query
-            parameter is specified. "checked" Word positions should be checked when
-            resolving the query. "unchecked" Word positions should not be checked when
-            resolving the query. "too-many-positions-error" If too much memory is needed
-            to perform positions calculations to check whether a document matches a
-            query, return an XDMP-TOOMANYPOSITIONS error, instead of accepting the
-            document as a match. "concurrent" Perform the work concurrently in another
-            thread. This is a hint to the query optimizer to help parallelize the
-            lexicon work, allowing the calling query to continue performing other work
-            while the lexicon processing occurs. This is especially useful in cases
-            where multiple lexicon calls occur in the same query (for example, resolving
-            many facets in a single query). "map" Return results as a single map:map
-            value instead of as an xs:string* sequence .
+            Native option strings; none by default. Options by purpose - result order:
+            "ascending", "descending"; fragment kinds: "any", "document", "properties",
+            "locks"; index selection: "collation=URI"; result size: "limit=N", "skip=N",
+            "sample=N", "truncate=N"; scoring: "score-logtfidf", "score-logtf",
+            "score-simple", "score-random", "score-zero"; evaluation: "checked",
+            "unchecked", "too-many-positions-error", "concurrent"; result format: "map".
+            The native reference describes each option.
         query : str | XqyExpression | None
-            Only include words in fragments selected by the cts:query . The words do not
-            need to match the query, but the words must occur in fragments selected by
-            the query. The fragments are not filtered to ensure they match the query,
-            but instead selected in the same manner as "unfiltered" cts:search
-            operations. If a string is entered, the string is treated as a
-            cts:word-query of the specified string.
+            Restricts words to fragments the query selects. Selection is unfiltered, so
+            a word need only occur in a selected fragment.
         quality_weight : float | XqyExpression | None
-            A document quality weight to use when computing scores. The default is 1.0.
+            Multiplier applied to document quality in relevance scores; the server uses
+            1.0 when omitted.
         forest_ids : int | list[int] | XqyExpression | list[XqyExpression] | None
-            A sequence of IDs of forests to which the search will be constrained. An
-            empty sequence means to search all forests in the database. The default is
-            ().
+            Forest IDs that limit where the operation looks; empty or None means every
+            forest of the database.
         pos : Position | PositionRange | None
             One-based position, or an inclusive two-item [start, end] range.
             Positions accept positive integers or fn.last().
@@ -3276,88 +2333,32 @@ class CtsService(_CtsConstructors):
         child_element_names : StringInput
             One or more element QNames.
         latitude_bounds : FloatInput
-            A sequence of latitude bounds. The values must be in strictly ascending
-            order, otherwise an exception is thrown.
+            Latitude bucket boundaries, strictly increasing (otherwise an error is
+            raised).
         longitude_bounds : FloatInput
-            A sequence of longitude bounds. The values must be in strictly ascending
-            order, otherwise an exception is thrown.
+            Longitude bucket boundaries, strictly increasing (otherwise an error is
+            raised).
         options : StringInput
-            Options. The default is (). Options include: "ascending" Boxes should be
-            returned in ascending order. "descending" Boxes should be returned in
-            descending order. "gridded" For each side that a bucket is bounded, return
-            the corresponding bound as the edge of the box, instead of the extremum from
-            the points in the bucket. "empties" Include fully-bounded ranges whose
-            frequency is 0. Only empty ranges that have both their upper and lower
-            bounds specified in the $bounds options are returned; any empty ranges that
-            are less than the first bound or greater than the last bound are not
-            returned. For example, if you specify 4 bounds and there are no results for
-            any of the bounds, 3 elements are returned (not 5 elements). "any" Points
-            from any fragment should be included. "document" Points from document
-            fragments should be included. "properties" Points from properties fragments
-            should be included. "locks" Points from locks fragments should be included.
-            "frequency-order" Boxes should be returned ordered by frequency.
-            "item-order" Boxes should be returned ordered by item. "fragment-frequency"
-            Frequency should be the number of fragments with an included point. This
-            option is used with cts:frequency . "item-frequency" Frequency should be the
-            number of occurrences of an included point. This option is used with
-            cts:frequency . "coordinate-system= name " Use the lexicon with the
-            coordinate system specified by name . Allowed values: "wgs84",
-            "wgs84/double", "etrs89", "etrs89/double", "raw", "raw/double". "precision=
-            value " Use the coordinate system at the given precision. Allowed values:
-            float and double . "limit= N " Return no more than N boxes. You should not
-            use this option with the "skip" option. Use "truncate" instead. "skip= N "
-            Skip over fragments selected by the query to treat the Nth matching fragment
-            as the first fragment. Points from skipped fragments are not included. This
-            option affects the number of fragments selected by the query to calculate
-            frequencies. Only applies when a $query parameter is specified. "sample= N "
-            Return only boxes for buckets with at least one point from the first N
-            fragments after skip selected by the query . This option does not affect the
-            number of fragments selected by the query to calculate frequencies. Only
-            applies when a $query parameter is specified. "truncate= N " Include only
-            points from the first N fragments after skip selected by the query . This
-            option affects the number of fragments selected by the query to calculate
-            frequencies. Only applies when a $query parameter is specified.
-            "type=long-lat-point" Specifies the format for the point in the data as
-            longitude first, latitude second. "type=point" Specifies the format for the
-            point in the data as latitude first, longitude second. This is the default
-            format. "score-logtfidf" Compute scores using the logtfidf method. Only
-            applies when a $query parameter is specified. "score-logtf" Compute scores
-            using the logtf method. Only applies when a $query parameter is specified.
-            "score-simple" Compute scores using the simple method. Only applies when a
-            $query parameter is specified. "score-random" Compute scores using the
-            random method. Only applies when a $query parameter is specified.
-            "score-zero" Compute all scores as zero. Only applies when a $query
-            parameter is specified. "checked" Word positions should be checked when
-            resolving the query. "unchecked" Word positions should not be checked when
-            resolving the query. "too-many-positions-error" If too much memory is needed
-            to perform positions calculations to check whether a document matches a
-            query, return an XDMP-TOOMANYPOSITIONS error, instead of accepting the
-            document as a match. "eager" Perform most of the work concurrently before
-            returning the first item from the indexes, and only some of the work
-            sequentially while iterating through the rest of the items. This usually
-            takes the shortest time for a complete item-order result or for any
-            frequency-order result. "lazy" Perform only some the work concurrently
-            before returning the first item from the indexes, and most of the work
-            sequentially while iterating through the rest of the items. This usually
-            takes the shortest time for a small item-order partial result. "concurrent"
-            Perform the work concurrently in another thread. This is a hint to the query
-            optimizer to help parallelize the lexicon work, allowing the calling query
-            to continue performing other work while the lexicon processing occurs. This
-            is especially useful in cases where multiple lexicon calls occur in the same
-            query (for example, resolving many facets in a single query). "map" Return
-            results as a single map:map value instead of as a cts:box* sequence .
+            Native option strings; none by default. Options by purpose - result order:
+            "ascending", "descending", "frequency-order", "item-order"; bucket output:
+            "gridded", "empties"; result size: "limit=N", "skip=N", "sample=N",
+            "truncate=N"; fragment kinds: "any", "document", "properties", "locks";
+            frequency counting: "fragment-frequency", "item-frequency"; index selection:
+            "coordinate-system=name", "precision=value", "type=long-lat-point",
+            "type=point"; scoring: "score-logtfidf", "score-logtf", "score-simple",
+            "score-random", "score-zero"; evaluation: "checked", "unchecked",
+            "too-many-positions-error", "eager", "lazy", "concurrent"; result format:
+            "map". The native reference describes each option.
         query : str | XqyExpression | None
-            Only include points in fragments selected by this query, and compute
-            frequencies from this set of included points. The points do not need to
-            match the query, but they must occur in fragments selected by the query. The
-            fragments are not filtered to ensure they match the query, but instead
-            selected in the same manner as "unfiltered" cts:search operations.
+            Restricts points to fragments the query selects, and frequencies are counted
+            over those fragments only. Selection is unfiltered, so a point need only
+            occur in a selected fragment.
         quality_weight : float | XqyExpression | None
-            A document quality weight to use when computing scores. The default is 1.0.
+            Multiplier applied to document quality in relevance scores; the server uses
+            1.0 when omitted.
         forest_ids : int | list[int] | XqyExpression | list[XqyExpression] | None
-            A sequence of IDs of forests to which the search will be constrained. An
-            empty sequence means to search all forests in the database. The default is
-            ().
+            Forest IDs that limit where the operation looks; empty or None means every
+            forest of the database.
         pos : Position | PositionRange | None
             One-based position, or an inclusive two-item [start, end] range.
             Positions accept positive integers or fn.last().
@@ -3416,86 +2417,38 @@ class CtsService(_CtsConstructors):
     ) -> list[ValueHit]:
         """Execute ``cts:element-child-geospatial-value-match`` via ``/v1/eval``.
 
-        Returns values from the specified element child geospatial value
-        lexicon(s) that match the specified wildcard pattern.
+        Lists entries of the element child geospatial value lexicon that match a
+        pattern.
 
         Parameters
         ----------
         element_names : StringInput
-            One or more element QNames identifying the parent element(s).
+            Parent element QNames.
         child_names : StringInput
             One or more child element QNames.
         pattern : str | int | float | bool | XqyExpression
-            A pattern to match. The parameter type must match the lexicon type.
+            Pattern to match, of the same type as the lexicon.
         options : StringInput
-            Options. The default is (). Options include: "ascending" Values should be
-            returned in ascending order. "descending" Values should be returned in
-            descending order. "any" Values from any fragment should be included.
-            "document" Values from document fragments should be included. "properties"
-            Values from properties fragments should be included. "locks" Values from
-            locks fragments should be included. "frequency-order" Values should be
-            returned ordered by frequency. "item-order" Values should be returned
-            ordered by item. "fragment-frequency" Frequency should be the number of
-            fragments with an included value. This option is used with cts:frequency .
-            "item-frequency" Frequency should be the number of occurrences of an
-            included value. This option is used with cts:frequency . "coordinate-system=
-            name " Use the lexicon with the coordinate system specified by name .
-            Allowed values: "wgs84", "wgs84/double", "etrs89", "etrs89/double", "raw",
-            "raw/double". "precision= value " Use the coordinate system at the given
-            precision. Allowed values: float and double . "limit= N " Return no more
-            than N values. You should not use this option with the "skip" option. Use
-            "truncate" instead. "skip= N " Skip over fragments selected by the query to
-            treat the Nth matching fragment as the first fragment. Values from skipped
-            fragments are not included. This option affects the number of fragments
-            selected by the query to calculate frequencies. Only applies when a $query
-            parameter is specified. "sample= N " Return only values from the first N
-            fragments after skip selected by the query . This option does not affect the
-            number of fragments selected by the query to calculate frequencies. Only
-            applies when a $query parameter is specified. "truncate= N " Include only
-            values from the first N fragments after skip selected by the query . This
-            option affects the number of fragments selected by the query to calculate
-            frequencies. Only applies when a $query parameter is specified.
-            "type=long-lat-point" Specifies the format for the point in the data as
-            longitude first, latitude second. "type=point" Specifies the format for the
-            point in the data as latitude first, longitude second. This is the default
-            format. "score-logtfidf" Compute scores using the logtfidf method. Only
-            applies when a $query parameter is specified. "score-logtf" Compute scores
-            using the logtf method. Only applies when a $query parameter is specified.
-            "score-simple" Compute scores using the simple method. Only applies when a
-            $query parameter is specified. "score-random" Compute scores using the
-            random method. Only applies when a $query parameter is specified.
-            "score-zero" Compute all scores as zero. Only applies when a $query
-            parameter is specified. "checked" Word positions should be checked when
-            resolving the query. "unchecked" Word positions should not be checked when
-            resolving the query. "too-many-positions-error" If too much memory is needed
-            to perform positions calculations to check whether a document matches a
-            query, return an XDMP-TOOMANYPOSITIONS error, instead of accepting the
-            document as a match. "eager" Perform most of the work concurrently before
-            returning the first item from the indexes, and only some of the work
-            sequentially while iterating through the rest of the items. This usually
-            takes the shortest time for a complete item-order result or for any
-            frequency-order result. "lazy" Perform only some the work concurrently
-            before returning the first item from the indexes, and most of the work
-            sequentially while iterating through the rest of the items. This usually
-            takes the shortest time for a small item-order partial result. "concurrent"
-            Perform the work concurrently in another thread. This is a hint to the query
-            optimizer to help parallelize the lexicon work, allowing the calling query
-            to continue performing other work while the lexicon processing occurs. This
-            is especially useful in cases where multiple lexicon calls occur in the same
-            query (for example, resolving many facets in a single query). "map" Return
-            results as a single map:map value instead of as a cts:point* sequence .
+            Native option strings; none by default. Options by purpose - result order:
+            "ascending", "descending", "frequency-order", "item-order"; fragment kinds:
+            "any", "document", "properties", "locks"; frequency counting:
+            "fragment-frequency", "item-frequency"; index selection:
+            "coordinate-system=name", "precision=value", "type=long-lat-point",
+            "type=point"; result size: "limit=N", "skip=N", "sample=N", "truncate=N";
+            scoring: "score-logtfidf", "score-logtf", "score-simple", "score-random",
+            "score-zero"; evaluation: "checked", "unchecked",
+            "too-many-positions-error", "eager", "lazy", "concurrent"; result format:
+            "map". The native reference describes each option.
         query : str | XqyExpression | None
-            Only include values in fragments selected by this query, and compute
-            frequencies from this set of included values. The values do not need to
-            match the query, but they must occur in fragments selected by the query. The
-            fragments are not filtered to ensure they match the query, but instead
-            selected in the same manner as "unfiltered" cts:search operations.
+            Restricts the lexicon to fragments the query selects, and frequencies are
+            counted over those fragments only. Fragments are selected as in an
+            unfiltered search, so a value need only occur in a selected fragment.
         quality_weight : float | XqyExpression | None
-            A document quality weight to use when computing scores. The default is 1.0.
+            Multiplier applied to document quality in relevance scores; the server uses
+            1.0 when omitted.
         forest_ids : int | list[int] | XqyExpression | list[XqyExpression] | None
-            A sequence of IDs of forests to which the search will be constrained. An
-            empty sequence means to search all forests in the database. The default is
-            ().
+            Forest IDs that limit where the operation looks; empty or None means every
+            forest of the database.
         pos : Position | PositionRange | None
             One-based position, or an inclusive two-item [start, end] range.
             Positions accept positive integers or fn.last().
@@ -3520,7 +2473,7 @@ class CtsService(_CtsConstructors):
 
         Notes
         -----
-        Native reference:
+        Native reference: https://docs.marklogic.com/cts:element-child-geospatial-value-match
         """
         expr: XqyExpression = Cts.element_child_geospatial_value_match(
             element_names=element_names,
@@ -3553,8 +2506,7 @@ class CtsService(_CtsConstructors):
     ) -> list[ValueHit]:
         """Execute ``cts:element-child-geospatial-values`` via ``/v1/eval``.
 
-        Returns values from the specified element-child geospatial value
-        lexicon(s).
+        Lists the entries of the element-child geospatial value lexicon.
 
         Parameters
         ----------
@@ -3563,78 +2515,29 @@ class CtsService(_CtsConstructors):
         child_names : StringInput
             One or more child element QNames.
         start : XqyExpression | None
-            A starting value. If the parameter value is not in the lexicon, then the
-            values are returned beginning with the next value.
+            First value to return; when absent from the lexicon, the result starts at
+            the next value.
         options : StringInput
-            Options. The default is (). Options include: "ascending" Values should be
-            returned in ascending order. "descending" Values should be returned in
-            descending order. "any" Values from any fragment should be included.
-            "document" Values from document fragments should be included. "properties"
-            Values from properties fragments should be included. "locks" Values from
-            locks fragments should be included. "frequency-order" Values should be
-            returned ordered by frequency. "item-order" Values should be returned
-            ordered by item. "fragment-frequency" Frequency should be the number of
-            fragments with an included value. This option is used with cts:frequency .
-            "item-frequency" Frequency should be the number of occurrences of an
-            included value. This option is used with cts:frequency . "coordinate-system=
-            name " Use the lexicon with the coordinate system specified by name .
-            Allowed values: "wgs84", "wgs84/double", "etrs89", "etrs89/double", "raw",
-            "raw/double". "precision= value " Use the coordinate system at the given
-            precision. Allowed values: float and double . "limit= N " Return no more
-            than N values. You should not use this option with the "skip" option. Use
-            "truncate" instead. "skip= N " Skip over fragments selected by the query to
-            treat the Nth matching fragment as the first fragment. Values from skipped
-            fragments are not included. This option affects the number of fragments
-            selected by the query to calculate frequencies. Only applies when a $query
-            parameter is specified. "sample= N " Return only values from the first N
-            fragments after skip selected by the query . This option does not affect the
-            number of fragments selected by the query to calculate frequencies. Only
-            applies when a $query parameter is specified. "truncate= N " Include only
-            values from the first N fragments after skip selected by the query . This
-            option affects the number of fragments selected by the query to calculate
-            frequencies. Only applies when a $query parameter is specified.
-            "type=long-lat-point" Specifies the format for the point in the data as
-            longitude first, latitude second. "type=point" Specifies the format for the
-            point in the data as latitude first, longitude second. This is the default
-            format. "score-logtfidf" Compute scores using the logtfidf method. Only
-            applies when a $query parameter is specified. "score-logtf" Compute scores
-            using the logtf method. Only applies when a $query parameter is specified.
-            "score-simple" Compute scores using the simple method. Only applies when a
-            $query parameter is specified. "score-random" Compute scores using the
-            random method. Only applies when a $query parameter is specified.
-            "score-zero" Compute all scores as zero. Only applies when a $query
-            parameter is specified. "score-zero" Compute all scores as zero. "checked"
-            Word positions should be checked when resolving the query. "unchecked" Word
-            positions should not be checked when resolving the query.
-            "too-many-positions-error" If too much memory is needed to perform positions
-            calculations to check whether a document matches a query, return an
-            XDMP-TOOMANYPOSITIONS error, instead of accepting the document as a match.
-            "eager" Perform most of the work concurrently before returning the first
-            item from the indexes, and only some of the work sequentially while
-            iterating through the rest of the items. This usually takes the shortest
-            time for a complete item-order result or for any frequency-order result.
-            "lazy" Perform only some the work concurrently before returning the first
-            item from the indexes, and most of the work sequentially while iterating
-            through the rest of the items. This usually takes the shortest time for a
-            small item-order partial result. "concurrent" Perform the work concurrently
-            in another thread. This is a hint to the query optimizer to help parallelize
-            the lexicon work, allowing the calling query to continue performing other
-            work while the lexicon processing occurs. This is especially useful in cases
-            where multiple lexicon calls occur in the same query (for example, resolving
-            many facets in a single query). "map" Return results as a single map:map
-            value instead of as a cts:point* sequence .
+            Native option strings; none by default. Options by purpose - result order:
+            "ascending", "descending", "frequency-order", "item-order"; fragment kinds:
+            "any", "document", "properties", "locks"; frequency counting:
+            "fragment-frequency", "item-frequency"; index selection:
+            "coordinate-system=name", "precision=value", "type=long-lat-point",
+            "type=point"; result size: "limit=N", "skip=N", "sample=N", "truncate=N";
+            scoring: "score-logtfidf", "score-logtf", "score-simple", "score-random",
+            "score-zero"; evaluation: "checked", "unchecked",
+            "too-many-positions-error", "eager", "lazy", "concurrent"; result format:
+            "map". The native reference describes each option.
         query : str | XqyExpression | None
-            Only include values in fragments selected by this query, and compute
-            frequencies from this set of included values. The values do not need to
-            match the query, but they must occur in fragments selected by the query. The
-            fragments are not filtered to ensure they match the query, but instead
-            selected in the same manner as "unfiltered" cts:search operations.
+            Restricts the lexicon to fragments the query selects, and frequencies are
+            counted over those fragments only. Fragments are selected as in an
+            unfiltered search, so a value need only occur in a selected fragment.
         quality_weight : float | XqyExpression | None
-            A document quality weight to use when computing scores. The default is 1.0.
+            Multiplier applied to document quality in relevance scores; the server uses
+            1.0 when omitted.
         forest_ids : int | list[int] | XqyExpression | list[XqyExpression] | None
-            A sequence of IDs of forests to which the search will be constrained. An
-            empty sequence means to search all forests in the database. The default is
-            ().
+            Forest IDs that limit where the operation looks; empty or None means every
+            forest of the database.
         pos : Position | PositionRange | None
             One-based position, or an inclusive two-item [start, end] range.
             Positions accept positive integers or fn.last().
@@ -3707,88 +2610,32 @@ class CtsService(_CtsConstructors):
         element_names : StringInput
             One or more element QNames.
         latitude_bounds : FloatInput
-            A sequence of latitude bounds. The values must be in strictly ascending
-            order, otherwise an exception is thrown.
+            Latitude bucket boundaries, strictly increasing (otherwise an error is
+            raised).
         longitude_bounds : FloatInput
-            A sequence of longitude bounds. The values must be in strictly ascending
-            order, otherwise an exception is thrown.
+            Longitude bucket boundaries, strictly increasing (otherwise an error is
+            raised).
         options : StringInput
-            Use the following options to customize your lexicon query: "ascending" Boxes
-            should be returned in ascending order. "descending" Boxes should be returned
-            in descending order. "gridded" For each side that a bucket is bounded,
-            return the corresponding bound as the edge of the box, instead of the
-            extremum from the points in the bucket. "empties" Include fully-bounded
-            ranges whose frequency is 0. Only empty ranges that have both their upper
-            and lower bounds specified in the $bounds options are returned; any empty
-            ranges that are less than the first bound or greater than the last bound are
-            not returned. For example, if you specify 4 bounds and there are no results
-            for any of the bounds, 3 elements are returned (not 5 elements). "any"
-            Points from any fragment should be included. "document" Points from document
-            fragments should be included. "properties" Points from properties fragments
-            should be included. "locks" Points from locks fragments should be included.
-            "frequency-order" Boxes should be returned ordered by frequency.
-            "item-order" Boxes should be returned ordered by item. "fragment-frequency"
-            Frequency should be the number of fragments with an included point. This
-            option is used with cts:frequency . "item-frequency" Frequency should be the
-            number of occurrences of an included point. This option is used with
-            cts:frequency . "coordinate-system= name " Use the lexicon that is
-            configured with the specified coordinate system. Allowed values: "wgs84",
-            "wgs84/double", "etrs89", "etrs89/double", "raw", "raw/double". "precision=
-            value " Use the coordinate system at the given precision. Allowed values:
-            float and double . "limit= N " Return no more than N boxes. You should not
-            use this option with the "skip" option. Use "truncate" instead. "skip= N "
-            Skip over fragments selected by the query to treat the Nth matching fragment
-            as the first fragment. Points from skipped fragments are not included. This
-            option affects the number of fragments selected by the query to calculate
-            frequencies. Only applies when a $query parameter is specified. "sample= N "
-            Return only boxes for buckets with at least one point from the first N
-            fragments after skip selected by the query . This option does not affect the
-            number of fragments selected by the query to calculate frequencies. Only
-            applies when a $query parameter is specified. "truncate= N " Include only
-            points from the first N fragments after skip selected by the query . This
-            option affects the number of fragments selected by the query to calculate
-            frequencies. Only applies when a $query parameter is specified.
-            "type=long-lat-point" Specifies the format for the point in the data as
-            longitude first, latitude second. "type=point" Specifies the format for the
-            point in the data as latitude first, longitude second. This is the default
-            format. "score-logtfidf" Compute scores using the logtfidf method. Only
-            applies when a $query parameter is specified. "score-logtf" Compute scores
-            using the logtf method. Only applies when a $query parameter is specified.
-            "score-simple" Compute scores using the simple method. Only applies when a
-            $query parameter is specified. "score-random" Compute scores using the
-            random method. Only applies when a $query parameter is specified.
-            "score-zero" Compute all scores as zero. Only applies when a $query
-            parameter is specified. "checked" Word positions should be checked when
-            resolving the query. "unchecked" Word positions should not be checked when
-            resolving the query. "too-many-positions-error" If too much memory is needed
-            to perform positions calculations to check whether a document matches a
-            query, return an XDMP-TOOMANYPOSITIONS error, instead of accepting the
-            document as a match. "eager" Perform most of the work concurrently before
-            returning the first item from the indexes, and only some of the work
-            sequentially while iterating through the rest of the items. This usually
-            takes the shortest time for a complete item-order result or for any
-            frequency-order result. "lazy" Perform only some the work concurrently
-            before returning the first item from the indexes, and most of the work
-            sequentially while iterating through the rest of the items. This usually
-            takes the shortest time for a small item-order partial result. "concurrent"
-            Perform the work concurrently in another thread. This is a hint to the query
-            optimizer to help parallelize the lexicon work, allowing the calling query
-            to continue performing other work while the lexicon processing occurs. This
-            is especially useful in cases where multiple lexicon calls occur in the same
-            query (for example, resolving many facets in a single query). "map" Return
-            results as a single map:map value instead of as a cts:box* sequence .
+            Native option strings. Options by purpose - result order: "ascending",
+            "descending", "frequency-order", "item-order"; bucket output: "gridded",
+            "empties"; result size: "limit=N", "skip=N", "sample=N", "truncate=N";
+            fragment kinds: "any", "document", "properties", "locks"; frequency
+            counting: "fragment-frequency", "item-frequency"; index selection:
+            "coordinate-system=name", "precision=value", "type=long-lat-point",
+            "type=point"; scoring: "score-logtfidf", "score-logtf", "score-simple",
+            "score-random", "score-zero"; evaluation: "checked", "unchecked",
+            "too-many-positions-error", "eager", "lazy", "concurrent"; result format:
+            "map". The native reference describes each option.
         query : str | XqyExpression | None
-            Only include points in fragments selected by this query, and compute
-            frequencies from this set of included points. The points do not need to
-            match the query, but they must occur in fragments selected by the query. The
-            fragments are not filtered to ensure they match the query, but instead
-            selected in the same manner as "unfiltered" cts:search operations.
+            Restricts points to fragments the query selects, and frequencies are counted
+            over those fragments only. Selection is unfiltered, so a point need only
+            occur in a selected fragment.
         quality_weight : float | XqyExpression | None
-            A document quality weight to use when computing scores. The default is 1.0.
+            Multiplier applied to document quality in relevance scores; the server uses
+            1.0 when omitted.
         forest_ids : int | list[int] | XqyExpression | list[XqyExpression] | None
-            A sequence of IDs of forests to which the search will be constrained. An
-            empty sequence means to search all forests in the database. The default is
-            ().
+            Forest IDs that limit where the operation looks; empty or None means every
+            forest of the database.
         pos : Position | PositionRange | None
             One-based position, or an inclusive two-item [start, end] range.
             Positions accept positive integers or fn.last().
@@ -3845,84 +2692,35 @@ class CtsService(_CtsConstructors):
     ) -> list[ValueHit]:
         """Execute ``cts:element-geospatial-value-match`` via ``/v1/eval``.
 
-        Returns values from the specified element geospatial value lexicon(s)
-        that match the specified wildcard pattern.
+        Lists entries of the element geospatial value lexicon that match a pattern.
 
         Parameters
         ----------
         element_names : StringInput
             One or more element QNames.
         pattern : str | int | float | bool | XqyExpression
-            A pattern to match. The parameter type must match the lexicon type.
+            Pattern to match, of the same type as the lexicon.
         options : StringInput
-            Options. The default is (). Options include: "ascending" Values should be
-            returned in ascending order. "descending" Values should be returned in
-            descending order. "any" Values from any fragment should be included.
-            "document" Values from document fragments should be included. "properties"
-            Values from properties fragments should be included. "locks" Values from
-            locks fragments should be included. "frequency-order" Values should be
-            returned ordered by frequency. "item-order" Values should be returned
-            ordered by item. "fragment-frequency" Frequency should be the number of
-            fragments with an included value. This option is used with cts:frequency .
-            "item-frequency" Frequency should be the number of occurrences of an
-            included value. This option is used with cts:frequency . "coordinate-system=
-            name " Use the lexicon with the coordinate system specified by name .
-            Allowed values: "wgs84", "wgs84/double", "etrs89", "etrs89/double", "raw",
-            "raw/double". "precision= value " Use the coordinate system at the given
-            precision. Allowed values: float and double . "limit= N " Return no more
-            than N values. You should not use this option with the "skip" option. Use
-            "truncate" instead. "skip= N " Skip over fragments selected by the query to
-            treat the Nth matching fragment as the first fragment. Values from skipped
-            fragments are not included. This option affects the number of fragments
-            selected by the query to calculate frequencies. Only applies when a $query
-            parameter is specified. "sample= N " Return only values from the first N
-            fragments after skip selected by the query . This option does not affect the
-            number of fragments selected by the query to calculate frequencies. Only
-            applies when a $query parameter is specified. "truncate= N " Include only
-            values from the first N fragments after skip selected by the query . This
-            option affects the number of fragments selected by the query to calculate
-            frequencies. Only applies when a $query parameter is specified.
-            "type=long-lat-point" Specifies the format for the point in the data as
-            longitude first, latitude second. "type=point" Specifies the format for the
-            point in the data as latitude first, longitude second. This is the default
-            format. "score-logtfidf" Compute scores using the logtfidf method. Only
-            applies when a $query parameter is specified. "score-logtf" Compute scores
-            using the logtf method. Only applies when a $query parameter is specified.
-            "score-simple" Compute scores using the simple method. Only applies when a
-            $query parameter is specified. "score-random" Compute scores using the
-            random method. Only applies when a $query parameter is specified.
-            "score-zero" Compute all scores as zero. Only applies when a $query
-            parameter is specified. "checked" Word positions should be checked when
-            resolving the query. "unchecked" Word positions should not be checked when
-            resolving the query. "too-many-positions-error" If too much memory is needed
-            to perform positions calculations to check whether a document matches a
-            query, return an XDMP-TOOMANYPOSITIONS error, instead of accepting the
-            document as a match. "eager" Perform most of the work concurrently before
-            returning the first item from the indexes, and only some of the work
-            sequentially while iterating through the rest of the items. This usually
-            takes the shortest time for a complete item-order result or for any
-            frequency-order result. "lazy" Perform only some the work concurrently
-            before returning the first item from the indexes, and most of the work
-            sequentially while iterating through the rest of the items. This usually
-            takes the shortest time for a small item-order partial result. "concurrent"
-            Perform the work concurrently in another thread. This is a hint to the query
-            optimizer to help parallelize the lexicon work, allowing the calling query
-            to continue performing other work while the lexicon processing occurs. This
-            is especially useful in cases where multiple lexicon calls occur in the same
-            query (for example, resolving many facets in a single query). "map" Return
-            results as a single map:map value instead of as a cts:point* sequence .
+            Native option strings; none by default. Options by purpose - result order:
+            "ascending", "descending", "frequency-order", "item-order"; fragment kinds:
+            "any", "document", "properties", "locks"; frequency counting:
+            "fragment-frequency", "item-frequency"; index selection:
+            "coordinate-system=name", "precision=value", "type=long-lat-point",
+            "type=point"; result size: "limit=N", "skip=N", "sample=N", "truncate=N";
+            scoring: "score-logtfidf", "score-logtf", "score-simple", "score-random",
+            "score-zero"; evaluation: "checked", "unchecked",
+            "too-many-positions-error", "eager", "lazy", "concurrent"; result format:
+            "map". The native reference describes each option.
         query : str | XqyExpression | None
-            Only include values in fragments selected by this query, and compute
-            frequencies from this set of included values. The values do not need to
-            match the query, but they must occur in fragments selected by the query. The
-            fragments are not filtered to ensure they match the query, but instead
-            selected in the same manner as "unfiltered" cts:search operations.
+            Restricts the lexicon to fragments the query selects, and frequencies are
+            counted over those fragments only. Fragments are selected as in an
+            unfiltered search, so a value need only occur in a selected fragment.
         quality_weight : float | XqyExpression | None
-            A document quality weight to use when computing scores. The default is 1.0.
+            Multiplier applied to document quality in relevance scores; the server uses
+            1.0 when omitted.
         forest_ids : int | list[int] | XqyExpression | list[XqyExpression] | None
-            A sequence of IDs of forests to which the search will be constrained. An
-            empty sequence means to search all forests in the database. The default is
-            ().
+            Forest IDs that limit where the operation looks; empty or None means every
+            forest of the database.
         pos : Position | PositionRange | None
             One-based position, or an inclusive two-item [start, end] range.
             Positions accept positive integers or fn.last().
@@ -3978,84 +2776,36 @@ class CtsService(_CtsConstructors):
     ) -> list[ValueHit]:
         """Execute ``cts:element-geospatial-values`` via ``/v1/eval``.
 
-        Returns values from the specified element geospatial value lexicon(s).
+        Lists the entries of the element geospatial value lexicon.
 
         Parameters
         ----------
         element_names : StringInput
             One or more element QNames.
         start : XqyExpression | None
-            A starting value. If the parameter value is not in the lexicon, then the
-            values are returned beginning with the next value.
+            First value to return; when absent from the lexicon, the result starts at
+            the next value.
         options : StringInput
-            Options. The default is (). Options include: "ascending" Values should be
-            returned in ascending order. "descending" Values should be returned in
-            descending order. "any" Values from any fragment should be included.
-            "document" Values from document fragments should be included. "properties"
-            Values from properties fragments should be included. "locks" Values from
-            locks fragments should be included. "frequency-order" Values should be
-            returned ordered by frequency. "item-order" Values should be returned
-            ordered by item. "fragment-frequency" Frequency should be the number of
-            fragments with an included value. This option is used with cts:frequency .
-            "item-frequency" Frequency should be the number of occurrences of an
-            included value. This option is used with cts:frequency . "coordinate-system=
-            name " Use the lexicon with the coordinate system specified by name .
-            Allowed values: "wgs84", "wgs84/double", "etrs89", "etrs89/double", "raw",
-            "raw/double". "precision= value " Use the coordinate system at the given
-            precision. Allowed values: float and double . "limit= N " Return no more
-            than N values. You should not use this option with the "skip" option. Use
-            "truncate" instead. "skip= N " Skip over fragments selected by the query to
-            treat the Nth matching fragment as the first fragment. Values from skipped
-            fragments are not included. This option affects the number of fragments
-            selected by the query to calculate frequencies. Only applies when a $query
-            parameter is specified. "sample= N " Return only values from the first N
-            fragments after skip selected by the query . This option does not affect the
-            number of fragments selected by the query to calculate frequencies. Only
-            applies when a $query parameter is specified. "truncate= N " Include only
-            values from the first N fragments after skip selected by the query . This
-            option affects the number of fragments selected by the query to calculate
-            frequencies. Only applies when a $query parameter is specified.
-            "type=long-lat-point" Specifies the format for the point in the data as
-            longitude first, latitude second. "type=point" Specifies the format for the
-            point in the data as latitude first, longitude second. This is the default
-            format. "score-logtfidf" Compute scores using the logtfidf method. Only
-            applies when a $query parameter is specified. "score-logtf" Compute scores
-            using the logtf method. Only applies when a $query parameter is specified.
-            "score-simple" Compute scores using the simple method. Only applies when a
-            $query parameter is specified. "score-random" Compute scores using the
-            random method. Only applies when a $query parameter is specified.
-            "score-zero" Compute all scores as zero. Only applies when a $query
-            parameter is specified. "checked" Word positions should be checked when
-            resolving the query. "unchecked" Word positions should not be checked when
-            resolving the query. "too-many-positions-error" If too much memory is needed
-            to perform positions calculations to check whether a document matches a
-            query, return an XDMP-TOOMANYPOSITIONS error, instead of accepting the
-            document as a match. "eager" Perform most of the work concurrently before
-            returning the first item from the indexes, and only some of the work
-            sequentially while iterating through the rest of the items. This usually
-            takes the shortest time for a complete item-order result or for any
-            frequency-order result. "lazy" Perform only some the work concurrently
-            before returning the first item from the indexes, and most of the work
-            sequentially while iterating through the rest of the items. This usually
-            takes the shortest time for a small item-order partial result. "concurrent"
-            Perform the work concurrently in another thread. This is a hint to the query
-            optimizer to help parallelize the lexicon work, allowing the calling query
-            to continue performing other work while the lexicon processing occurs. This
-            is especially useful in cases where multiple lexicon calls occur in the same
-            query (for example, resolving many facets in a single query). "map" Return
-            results as a single map:map value instead of as a cts:point* sequence .
+            Native option strings; none by default. Options by purpose - result order:
+            "ascending", "descending", "frequency-order", "item-order"; fragment kinds:
+            "any", "document", "properties", "locks"; frequency counting:
+            "fragment-frequency", "item-frequency"; index selection:
+            "coordinate-system=name", "precision=value", "type=long-lat-point",
+            "type=point"; result size: "limit=N", "skip=N", "sample=N", "truncate=N";
+            scoring: "score-logtfidf", "score-logtf", "score-simple", "score-random",
+            "score-zero"; evaluation: "checked", "unchecked",
+            "too-many-positions-error", "eager", "lazy", "concurrent"; result format:
+            "map". The native reference describes each option.
         query : str | XqyExpression | None
-            Only include values in fragments selected by this query, and compute
-            frequencies from this set of included values. The values do not need to
-            match the query, but they must occur in fragments selected by the query. The
-            fragments are not filtered to ensure they match the query, but instead
-            selected in the same manner as "unfiltered" cts:search operations.
+            Restricts the lexicon to fragments the query selects, and frequencies are
+            counted over those fragments only. Fragments are selected as in an
+            unfiltered search, so a value need only occur in a selected fragment.
         quality_weight : float | XqyExpression | None
-            A document quality weight to use when computing scores. The default is 1.0.
+            Multiplier applied to document quality in relevance scores; the server uses
+            1.0 when omitted.
         forest_ids : int | list[int] | XqyExpression | list[XqyExpression] | None
-            A sequence of IDs of forests to which the search will be constrained. An
-            empty sequence means to search all forests in the database. The default is
-            ().
+            Forest IDs that limit where the operation looks; empty or None means every
+            forest of the database.
         pos : Position | PositionRange | None
             One-based position, or an inclusive two-item [start, end] range.
             Positions accept positive integers or fn.last().
@@ -4137,85 +2887,32 @@ class CtsService(_CtsConstructors):
         longitude_names : StringInput
             One or more element QNames.
         latitude_bounds : FloatInput
-            A sequence of latitude bounds. The values must be in strictly ascending
-            order, otherwise an exception is thrown.
+            Latitude bucket boundaries, strictly increasing (otherwise an error is
+            raised).
         longitude_bounds : FloatInput
-            A sequence of longitude bounds. The values must be in strictly ascending
-            order, otherwise an exception is thrown.
+            Longitude bucket boundaries, strictly increasing (otherwise an error is
+            raised).
         options : StringInput
-            Options. The default is (). Options include: "ascending" Boxes should be
-            returned in ascending order. "descending" Boxes should be returned in
-            descending order. "gridded" For each side that a bucket is bounded, return
-            the corresponding bound as the edge of the box, instead of the extremum from
-            the points in the bucket. "empties" Include fully-bounded ranges whose
-            frequency is 0. Only empty ranges that have both their upper and lower
-            bounds specified in the $bounds options are returned; any empty ranges that
-            are less than the first bound or greater than the last bound are not
-            returned. For example, if you specify 4 bounds and there are no results for
-            any of the bounds, 3 elements are returned (not 5 elements). "any" Points
-            from any fragment should be included. "document" Points from document
-            fragments should be included. "properties" Points from properties fragments
-            should be included. "locks" Points from locks fragments should be included.
-            "frequency-order" Boxes should be returned ordered by frequency.
-            "item-order" Boxes should be returned ordered by item. "fragment-frequency"
-            Frequency should be the number of fragments with an included point. This
-            option is used with cts:frequency . "item-frequency" Frequency should be the
-            number of occurrences of an included point. This option is used with
-            cts:frequency . "coordinate-system= name " Use the lexicon with the
-            coordinate system specified by name . Allowed values: "wgs84",
-            "wgs84/double", "etrs89", "etrs89/double", "raw", "raw/double". "precision=
-            value " Use the coordinate system at the given precision. Allowed values:
-            float and double . "limit= N " Return no more than N boxes. You should not
-            use this option with the "skip" option. Use "truncate" instead. "skip= N "
-            Skip over fragments selected by the query to treat the Nth matching fragment
-            as the first fragment. Points from skipped fragments are not included. This
-            option affects the number of fragments selected by the query to calculate
-            frequencies. Only applies when a $query parameter is specified. "sample= N "
-            Return only boxes for buckets with at least one point from the first N
-            fragments after skip selected by the query . This option does not affect the
-            number of fragments selected by the query to calculate frequencies. Only
-            applies when a $query parameter is specified. "truncate= N " Include only
-            points from the first N fragments after skip selected by the query . This
-            option affects the number of fragments selected by the query to calculate
-            frequencies. Only applies when a $query parameter is specified.
-            "score-logtfidf" Compute scores using the logtfidf method. Only applies when
-            a $query parameter is specified. "score-logtf" Compute scores using the
-            logtf method. Only applies when a $query parameter is specified.
-            "score-simple" Compute scores using the simple method. Only applies when a
-            $query parameter is specified. "score-random" Compute scores using the
-            random method. Only applies when a $query parameter is specified.
-            "score-zero" Compute all scores as zero. Only applies when a $query
-            parameter is specified. "checked" Word positions should be checked when
-            resolving the query. "unchecked" Word positions should not be checked when
-            resolving the query. "too-many-positions-error" If too much memory is needed
-            to perform positions calculations to check whether a document matches a
-            query, return an XDMP-TOOMANYPOSITIONS error, instead of accepting the
-            document as a match. "eager" Perform most of the work concurrently before
-            returning the first item from the indexes, and only some of the work
-            sequentially while iterating through the rest of the items. This usually
-            takes the shortest time for a complete item-order result or for any
-            frequency-order result. "lazy" Perform only some the work concurrently
-            before returning the first item from the indexes, and most of the work
-            sequentially while iterating through the rest of the items. This usually
-            takes the shortest time for a small item-order partial result. "concurrent"
-            Perform the work concurrently in another thread. This is a hint to the query
-            optimizer to help parallelize the lexicon work, allowing the calling query
-            to continue performing other work while the lexicon processing occurs. This
-            is especially useful in cases where multiple lexicon calls occur in the same
-            query (for example, resolving many facets in a single query). "map" Return
-            results as a single map:map value instead of as a cts:box* sequence .
+            Native option strings; none by default. Options by purpose - result order:
+            "ascending", "descending", "frequency-order", "item-order"; bucket output:
+            "gridded", "empties"; result size: "limit=N", "skip=N", "sample=N",
+            "truncate=N"; fragment kinds: "any", "document", "properties", "locks";
+            frequency counting: "fragment-frequency", "item-frequency"; index selection:
+            "coordinate-system=name", "precision=value"; scoring: "score-logtfidf",
+            "score-logtf", "score-simple", "score-random", "score-zero"; evaluation:
+            "checked", "unchecked", "too-many-positions-error", "eager", "lazy",
+            "concurrent"; result format: "map". The native reference describes each
+            option.
         query : str | XqyExpression | None
-            Only include points in fragments selected by this query, and compute
-            frequencies from this set of included points. The points do not need to
-            match the query, but they must occur in fragments selected by the query. The
-            fragments are not filtered to ensure they match the query, but instead
-            selected in the same manner as "unfiltered" cts:search operations.
+            Restricts points to fragments the query selects, and frequencies are counted
+            over those fragments only. Selection is unfiltered, so a point need only
+            occur in a selected fragment.
         quality_weight : float | XqyExpression | None
-            A document quality weight to use when computing scores. The default is 1.0.
+            Multiplier applied to document quality in relevance scores; the server uses
+            1.0 when omitted.
         forest_ids : int | list[int] | XqyExpression | list[XqyExpression] | None
-            A sequence of IDs of forests to which the search will be constrained. An
-            empty sequence means to search all forests in the database. The default is
-            ().
+            Forest IDs that limit where the operation looks; empty or None means every
+            forest of the database.
         pos : Position | PositionRange | None
             One-based position, or an inclusive two-item [start, end] range.
             Positions accept positive integers or fn.last().
@@ -4276,8 +2973,7 @@ class CtsService(_CtsConstructors):
     ) -> list[ValueHit]:
         """Execute ``cts:element-pair-geospatial-value-match`` via ``/v1/eval``.
 
-        Returns values from the specified element pair geospatial value
-        lexicon(s) that match the specified wildcard pattern.
+        Lists entries of the element pair geospatial value lexicon that match a pattern.
 
         Parameters
         ----------
@@ -4288,73 +2984,28 @@ class CtsService(_CtsConstructors):
         longitude_names : StringInput
             One or more longitude element QNames.
         pattern : str | int | float | bool | XqyExpression
-            A pattern to match. The parameter type must match the lexicon type.
+            Pattern to match, of the same type as the lexicon.
         options : StringInput
-            Options. The default is (). Options include: "ascending" Values should be
-            returned in ascending order. "descending" Values should be returned in
-            descending order. "any" Values from any fragment should be included.
-            "document" Values from document fragments should be included. "properties"
-            Values from properties fragments should be included. "locks" Values from
-            locks fragments should be included. "frequency-order" Values should be
-            returned ordered by frequency. "item-order" Values should be returned
-            ordered by item. "fragment-frequency" Frequency should be the number of
-            fragments with an included value. This option is used with cts:frequency .
-            "item-frequency" Frequency should be the number of occurrences of an
-            included value. This option is used with cts:frequency . "coordinate-system=
-            name " Use the lexicon with the coordinate system specified by name .
-            Allowed values: "wgs84", "wgs84/double", "etrs89", "etrs89/double", "raw",
-            "raw/double". "precision= value " Use the coordinate system at the given
-            precision. Allowed values: float and double . "limit= N " Return no more
-            than N values. You should not use this option with the "skip" option. Use
-            "truncate" instead. "skip= N " Skip over fragments selected by the query to
-            treat the Nth matching fragment as the first fragment. Values from skipped
-            fragments are not included. This option affects the number of fragments
-            selected by the query to calculate frequencies. Only applies when a $query
-            parameter is specified. "sample= N " Return only values from the first N
-            fragments after skip selected by the query . This option does not affect the
-            number of fragments selected by the query to calculate frequencies. Only
-            applies when a $query parameter is specified. "truncate= N " Include only
-            values from the first N fragments after skip selected by the query . This
-            option affects the number of fragments selected by the query to calculate
-            frequencies. Only applies when a $query parameter is specified.
-            "score-logtfidf" Compute scores using the logtfidf method. Only applies when
-            a $query parameter is specified. "score-logtf" Compute scores using the
-            logtf method. Only applies when a $query parameter is specified.
-            "score-simple" Compute scores using the simple method. Only applies when a
-            $query parameter is specified. "score-random" Compute scores using the
-            random method. Only applies when a $query parameter is specified.
-            "score-zero" Compute all scores as zero. Only applies when a $query
-            parameter is specified. "checked" Word positions should be checked when
-            resolving the query. "unchecked" Word positions should not be checked when
-            resolving the query. "too-many-positions-error" If too much memory is needed
-            to perform positions calculations to check whether a document matches a
-            query, return an XDMP-TOOMANYPOSITIONS error, instead of accepting the
-            document as a match. "eager" Perform most of the work concurrently before
-            returning the first item from the indexes, and only some of the work
-            sequentially while iterating through the rest of the items. This usually
-            takes the shortest time for a complete item-order result or for any
-            frequency-order result. "lazy" Perform only some the work concurrently
-            before returning the first item from the indexes, and most of the work
-            sequentially while iterating through the rest of the items. This usually
-            takes the shortest time for a small item-order partial result. "concurrent"
-            Perform the work concurrently in another thread. This is a hint to the query
-            optimizer to help parallelize the lexicon work, allowing the calling query
-            to continue performing other work while the lexicon processing occurs. This
-            is especially useful in cases where multiple lexicon calls occur in the same
-            query (for example, resolving many facets in a single query). "map" Return
-            results as a single map:map value instead of as a cts:point* sequence .
+            Native option strings; none by default. Options by purpose - result order:
+            "ascending", "descending", "frequency-order", "item-order"; fragment kinds:
+            "any", "document", "properties", "locks"; frequency counting:
+            "fragment-frequency", "item-frequency"; index selection:
+            "coordinate-system=name", "precision=value"; result size: "limit=N",
+            "skip=N", "sample=N", "truncate=N"; scoring: "score-logtfidf",
+            "score-logtf", "score-simple", "score-random", "score-zero"; evaluation:
+            "checked", "unchecked", "too-many-positions-error", "eager", "lazy",
+            "concurrent"; result format: "map". The native reference describes each
+            option.
         query : str | XqyExpression | None
-            Only include values in fragments selected by this query, and compute
-            frequencies from this set of included values. The values do not need to
-            match the query, but they must occur in fragments selected by the query. The
-            fragments are not filtered to ensure they match the query, but instead
-            selected in the same manner as "unfiltered" cts:search operations.
+            Restricts the lexicon to fragments the query selects, and frequencies are
+            counted over those fragments only. Fragments are selected as in an
+            unfiltered search, so a value need only occur in a selected fragment.
         quality_weight : float | XqyExpression | None
-            A document quality weight to use when computing scores. The default is 1.0.
+            Multiplier applied to document quality in relevance scores; the server uses
+            1.0 when omitted.
         forest_ids : int | list[int] | XqyExpression | list[XqyExpression] | None
-            A sequence of IDs of forests to which the search will be constrained. An
-            empty sequence means to search all forests in the database. The default is
-            ().
+            Forest IDs that limit where the operation looks; empty or None means every
+            forest of the database.
         pos : Position | PositionRange | None
             One-based position, or an inclusive two-item [start, end] range.
             Positions accept positive integers or fn.last().
@@ -4379,7 +3030,7 @@ class CtsService(_CtsConstructors):
 
         Notes
         -----
-        Native reference:
+        Native reference: https://docs.marklogic.com/cts:element-pair-geospatial-value-match
         """
         expr: XqyExpression = Cts.element_pair_geospatial_value_match(
             element_names=element_names,
@@ -4414,87 +3065,40 @@ class CtsService(_CtsConstructors):
     ) -> list[ValueHit]:
         """Execute ``cts:element-pair-geospatial-values`` via ``/v1/eval``.
 
-        Returns values from the specified element-pair geospatial value
-        lexicon(s).
+        Lists the entries of the element-pair geospatial value lexicon.
 
         Parameters
         ----------
         element_names : StringInput
-            One or more element QNames identifying the parent element of the latitude
-            and longitude elements.
+            QNames of the elements that contain the latitude and longitude children.
         latitude_names : StringInput
             One or more latitude element QNames.
         longitude_names : StringInput
             One or more longitude element QNames.
         start : XqyExpression | None
-            A starting value. If the parameter value is not in the lexicon, then the
-            values are returned beginning with the next value.
+            First value to return; when absent from the lexicon, the result starts at
+            the next value.
         options : StringInput
-            Options. The default is (). Options include: "ascending" Values should be
-            returned in ascending order. "descending" Values should be returned in
-            descending order. "any" Values from any fragment should be included.
-            "document" Values from document fragments should be included. "properties"
-            Values from properties fragments should be included. "locks" Values from
-            locks fragments should be included. "frequency-order" Values should be
-            returned ordered by frequency. "item-order" Values should be returned
-            ordered by item. "fragment-frequency" Frequency should be the number of
-            fragments with an included value. This option is used with cts:frequency .
-            "item-frequency" Frequency should be the number of occurrences of an
-            included value. This option is used with cts:frequency . "coordinate-system=
-            name " Use the lexicon with the coordinate system specified by name .
-            Allowed values: "wgs84", "wgs84/double", "etrs89", "etrs89/double", "raw",
-            "raw/double". "precision= value " Use the coordinate system at the given
-            precision. Allowed values: float and double . "limit= N " Return no more
-            than N values. You should not use this option with the "skip" option. Use
-            "truncate" instead. "skip= N " Skip over fragments selected by the query to
-            treat the Nth matching fragment as the first fragment. Values from skipped
-            fragments are not included. This option affects the number of fragments
-            selected by the query to calculate frequencies. Only applies when a $query
-            parameter is specified. "sample= N " Return only values from the first N
-            fragments after skip selected by the query . This option does not affect the
-            number of fragments selected by the query to calculate frequencies. Only
-            applies when a $query parameter is specified. "truncate= N " Include only
-            values from the first N fragments after skip selected by the query . This
-            option affects the number of fragments selected by the query to calculate
-            frequencies. Only applies when a $query parameter is specified.
-            "score-logtfidf" Compute scores using the logtfidf method. Only applies when
-            a $query parameter is specified. "score-logtf" Compute scores using the
-            logtf method. Only applies when a $query parameter is specified.
-            "score-simple" Compute scores using the simple method. Only applies when a
-            $query parameter is specified. "score-random" Compute scores using the
-            random method. Only applies when a $query parameter is specified.
-            "score-zero" Compute all scores as zero. Only applies when a $query
-            parameter is specified. "checked" Word positions should be checked when
-            resolving the query. "unchecked" Word positions should not be checked when
-            resolving the query. "too-many-positions-error" If too much memory is needed
-            to perform positions calculations to check whether a document matches a
-            query, return an XDMP-TOOMANYPOSITIONS error, instead of accepting the
-            document as a match. "eager" Perform most of the work concurrently before
-            returning the first item from the indexes, and only some of the work
-            sequentially while iterating through the rest of the items. This usually
-            takes the shortest time for a complete item-order result or for any
-            frequency-order result. "lazy" Perform only some the work concurrently
-            before returning the first item from the indexes, and most of the work
-            sequentially while iterating through the rest of the items. This usually
-            takes the shortest time for a small item-order partial result. "concurrent"
-            Perform the work concurrently in another thread. This is a hint to the query
-            optimizer to help parallelize the lexicon work, allowing the calling query
-            to continue performing other work while the lexicon processing occurs. This
-            is especially useful in cases where multiple lexicon calls occur in the same
-            query (for example, resolving many facets in a single query). "map" Return
-            results as a single map:map value instead of as a cts:point* sequence .
+            Native option strings; none by default. Options by purpose - result order:
+            "ascending", "descending", "frequency-order", "item-order"; fragment kinds:
+            "any", "document", "properties", "locks"; frequency counting:
+            "fragment-frequency", "item-frequency"; index selection:
+            "coordinate-system=name", "precision=value"; result size: "limit=N",
+            "skip=N", "sample=N", "truncate=N"; scoring: "score-logtfidf",
+            "score-logtf", "score-simple", "score-random", "score-zero"; evaluation:
+            "checked", "unchecked", "too-many-positions-error", "eager", "lazy",
+            "concurrent"; result format: "map". The native reference describes each
+            option.
         query : str | XqyExpression | None
-            Only include values in fragments selected by this query, and compute
-            frequencies from this set of included values. The values do not need to
-            match the query, but they must occur in fragments selected by the query. The
-            fragments are not filtered to ensure they match the query, but instead
-            selected in the same manner as "unfiltered" cts:search operations.
+            Restricts the lexicon to fragments the query selects, and frequencies are
+            counted over those fragments only. Fragments are selected as in an
+            unfiltered search, so a value need only occur in a selected fragment.
         quality_weight : float | XqyExpression | None
-            A document quality weight to use when computing scores. The default is 1.0.
+            Multiplier applied to document quality in relevance scores; the server uses
+            1.0 when omitted.
         forest_ids : int | list[int] | XqyExpression | list[XqyExpression] | None
-            A sequence of IDs of forests to which the search will be constrained. An
-            empty sequence means to search all forests in the database. The default is
-            ().
+            Forest IDs that limit where the operation looks; empty or None means every
+            forest of the database.
         pos : Position | PositionRange | None
             One-based position, or an inclusive two-item [start, end] range.
             Positions accept positive integers or fn.last().
@@ -4551,9 +3155,7 @@ class CtsService(_CtsConstructors):
     ) -> list:
         """Execute ``cts:element-value-co-occurrences`` via ``/v1/eval``.
 
-        Returns value co-occurrences (that is, pairs of values, both of which
-        appear in the same fragment) from the specified element value
-        lexicon(s).
+        Lists pairs of element value lexicon entries found together in one fragment.
 
         Parameters
         ----------
@@ -4562,99 +3164,28 @@ class CtsService(_CtsConstructors):
         element_name_2 : str | XqyExpression
             An element QName.
         options : StringInput
-            Options. The default is (). Options include: "ascending" Co-occurrences
-            should be returned in ascending order. "descending" Co-occurrences should be
-            returned in descending order. "any" Co-occurrences from any fragment should
-            be included. "document" Co-occurrences from document fragments should be
-            included. "properties" Co-occurrences from properties fragments should be
-            included. "locks" Co-occurrences from locks fragments should be included.
-            "frequency-order" Co-occurrences should be returned ordered by frequency.
-            "item-order" Co-occurrences should be returned ordered by item.
-            "fragment-frequency" Frequency should be the number of fragments with an
-            included co-occurrences. This option is used with cts:frequency .
-            "item-frequency" Frequency should be the number of occurrences of an
-            included co-occurrence. This option is used with cts:frequency . "type= type
-            " For both lexicons, use the type specified by type (int, unsignedInt, long,
-            unsignedLong, float, double, decimal, dateTime, time, date, gYearMonth,
-            gYear, gMonth, gDay, yearMonthDuration, dayTimeDuration, string, or anyURI)
-            "type-1= type " For the first lexicon, use the type specified by type (int,
-            unsignedInt, long, unsignedLong, float, double, decimal, dateTime, time,
-            date, gYearMonth, gYear, gMonth, gDay, yearMonthDuration, dayTimeDuration,
-            string, or anyURI) "type-2= type " For the second lexicon, use the type
-            specified by type (int, unsignedInt, long, unsignedLong, float, double,
-            decimal, dateTime, time, date, gYearMonth, gYear, gMonth, gDay,
-            yearMonthDuration, dayTimeDuration, string, or anyURI) "collation= URI " For
-            both lexicons, use the collation specified by URI . "collation-1= URI " For
-            the first lexicon, use the collation specified by URI . "collation-2= URI "
-            For the second lexicon, use the collation specified by URI . "timezone= TZ "
-            Return timezone sensitive values (dateTime, time, date, gYearMonth, gYear,
-            gMonth, and gDay) adjusted to the timezone specified by TZ . Example
-            timezones: Z, -08:00, +01:00. "ordered" Include co-occurrences only when the
-            value from the first lexicon appears before the value from the second
-            lexicon. Requires that word positions be enabled for both lexicons.
-            "proximity= N " Include co-occurrences only when the values appear within N
-            words of each other. Requires that word positions be enabled for both
-            lexicons. "limit= N " Return no more than N co-occurrences. You should not
-            use this option with the "skip" option. Use "truncate" instead. "skip= N "
-            Skip over fragments selected by the cts:query to treat the Nth fragment as
-            the first fragment. Co-occurrences from skipped fragments are not included.
-            This option affects the number of fragments selected by the cts:query to
-            calculate frequencies. Only applies when a $query parameter is specified.
-            "sample= N " Return only co-occurrences from the first N fragments after
-            skip selected by the cts:query . This option does not affect the number of
-            fragments selected by the cts:query to calculate frequencies. Only applies
-            when a $query parameter is specified. "truncate= N " Include only
-            co-occurrences from the first N fragments after skip selected by the
-            cts:query . This option also affects the number of fragments selected by the
-            cts:query to calculate frequencies. Only applies when a $query parameter is
-            specified. "score-logtfidf" Compute scores using the logtfidf method. Only
-            applies when a $query parameter is specified. "score-logtf" Compute scores
-            using the logtf method. Only applies when a $query parameter is specified.
-            "score-simple" Compute scores using the simple method. Only applies when a
-            $query parameter is specified. "score-random" Compute scores using the
-            random method. Only applies when a $query parameter is specified.
-            "score-zero" Compute all scores as zero. Only applies when a $query
-            parameter is specified. "checked" Word positions should be checked when
-            resolving the query. "unchecked" Word positions should not be checked when
-            resolving the query. "too-many-positions-error" If too much memory is needed
-            to perform positions calculations to check whether a document matches a
-            query, return an XDMP-TOOMANYPOSITIONS error, instead of accepting the
-            document as a match. "eager" Perform most of the work concurrently before
-            returning the first item from the indexes, and only some of the work
-            sequentially while iterating through the rest of the items. This usually
-            takes the shortest time for a complete item-order result or for any
-            frequency-order result. "lazy" Perform only some the work concurrently
-            before returning the first item from the indexes, and most of the work
-            sequentially while iterating through the rest of the items. This usually
-            takes the shortest time for a small item-order partial result. "concurrent"
-            Perform the work concurrently in another thread. This is a hint to the query
-            optimizer to help parallelize the lexicon work, allowing the calling query
-            to continue performing other work while the lexicon processing occurs. This
-            is especially useful in cases where multiple lexicon calls occur in the same
-            query (for example, resolving many facets in a single query). "map" Return
-            results as a single map:map value instead of as an
-            element(cts:co-occurrence)* sequence . "coordinate-system= name " Use
-            lexicons configured with the specified coordinate system. Allowed values:
-            "wgs84", "wgs84/double", "raw", "raw/double". Only applicable if the lexicon
-            value type is point or long-lat-point . "precision= value " Use lexicons
-            configured with the specified precision. Allowed values: float and double .
-            Only applicable if the lexicon value type is point or long-lat-point . This
-            value takes precedence over the precision implicit in the coordinate system
-            name.
+            Native option strings; none by default. Options by purpose - result order:
+            "ascending", "descending", "frequency-order", "item-order"; co-occurrence:
+            "ordered", "proximity=N"; fragment kinds: "any", "document", "properties",
+            "locks"; frequency counting: "fragment-frequency", "item-frequency"; index
+            selection: "type=type", "type-1=type", "type-2=type", "collation=URI",
+            "collation-1=URI", "collation-2=URI", "timezone=TZ",
+            "coordinate-system=name", "precision=value"; result size: "limit=N",
+            "skip=N", "sample=N", "truncate=N"; scoring: "score-logtfidf",
+            "score-logtf", "score-simple", "score-random", "score-zero"; evaluation:
+            "checked", "unchecked", "too-many-positions-error", "eager", "lazy",
+            "concurrent"; result format: "map". The native reference describes each
+            option.
         query : str | XqyExpression | None
-            Only include co-occurrences in fragments selected by the cts:query , and
-            compute frequencies from this set of included co-occurrences. The
-            co-occurrences do not need to match the query, but they must occur in
-            fragments selected by the query. The fragments are not filtered to ensure
-            they match the query, but instead selected in the same manner as
-            "unfiltered" cts:search operations. If a string is entered, the string is
-            treated as a cts:word-query of the specified string.
+            Restricts co-occurrences to fragments the query selects, and frequencies are
+            counted over those fragments only. Selection is unfiltered, so a pair need
+            only occur in a selected fragment.
         quality_weight : float | XqyExpression | None
-            A document quality weight to use when computing scores. The default is 1.0.
+            Multiplier applied to document quality in relevance scores; the server uses
+            1.0 when omitted.
         forest_ids : int | list[int] | XqyExpression | list[XqyExpression] | None
-            A sequence of IDs of forests to which the search will be constrained. An
-            empty sequence means to search all forests in the database. The default is
-            ().
+            Forest IDs that limit where the operation looks; empty or None means every
+            forest of the database.
         kwargs : dict
             Execution keywords: database, txid, output_type, timeout and namespaces.
 
@@ -4706,125 +3237,46 @@ class CtsService(_CtsConstructors):
     ) -> list:
         """Execute ``cts:element-value-geospatial-co-occurrences`` via ``/v1/eval``.
 
-        Returns value co-occurrences from the specified element value lexicon
-        with the specified geospatial lexicon.
+        Pairs entries of an element value lexicon with points from a geospatial lexicon
+        that occur in the same fragment.
 
         Parameters
         ----------
         element_name_1 : str | XqyExpression
-            A QName identifying the first lexicon. If this is a geospatial lexicon, it
-            can only be an element geospatial lexicon. You should usually use
-            cts:geospatial-co-occurrences to find co-occurrences between two geospatial
-            lexicons.
+            QName of the first lexicon; if geospatial it must be a plain element
+            geospatial lexicon (prefer ``cts:geospatial-co-occurrences`` for two
+            geospatial lexicons).
         geo_element_name : str | XqyExpression
-            A QName identifying the second lexicon. This must reference a geospatial
-            lexicon. If it is an element child or JSON property child geospatial
-            lexicon, pass the child QName in the coord-child-name-1 parameter. For an
-            element, element attribute, or JSON property child pair geospatial lexicon,
-            pass the child QNames in coord-child-name-1 and coord-child-name-2 .
+            QName of the second lexicon, which must be geospatial. For child-based
+            lexicons give the child QName(s) in ``coord_child_name_*``.
         coord_child_name_1 : str | XqyExpression | None
-            An element, element attribute QName or JSON property name identifying the
-            child of geo-element-name that holds either the lat and longitude
-            coordinates (element child geospatial lexicon) or the latitude coordinate
-            (element/attribute/JSON property child pair geospatial lexicon). Use an
-            empty sequence if geo-element-name identifies an element or JSON property
-            geospatial lexicon.
+            Child element, attribute or JSON property of ``geo_element_name`` holding
+            the whole point (child lexicon) or the latitude (child pair lexicon); empty
+            for other lexicon kinds.
         coord_child_name_2 : str | XqyExpression | None
-            An element, element attribute QName or JSON property name identifying the
-            child of geo-element-name that holds the longitude coordinate when working
-            with an element/attribute/JSON property child pair geospatial lexicon. Use
-            empty sequence for an element or JSON property geospatial lexicon or element
-            or JSON property child geospatial lexicon.
+            Child holding the longitude for a child pair lexicon; empty otherwise.
         options : StringInput
-            Options. The default is (). The following options are available:
-            "geospatial-format= format " Use the kind of geospatial lexicon specified by
-            format (element, element-child, element-pair, or element-attribute-pair). If
-            neither of the child QNames is specified, the default is "element"; if only
-            the first of the child QNames is specified, the default is "element-child:;
-            if both child QNames are specified, the default is "element-pair". If the
-            selection is not compatible with the number of geospatial QNames specified,
-            an error is raised. "ascending" Co-occurrences should be returned in
-            ascending order. "descending" Co-occurrences should be returned in
-            descending order. "any" Co-occurrences from any fragment should be included.
-            "document" Co-occurrences from document fragments should be included.
-            "properties" Co-occurrences from properties fragments should be included.
-            "locks" Co-occurrences from locks fragments should be included.
-            "frequency-order" Co-occurrences should be returned ordered by frequency.
-            "item-order" Co-occurrences should be returned ordered by item.
-            "fragment-frequency" Frequency should be the number of fragments with an
-            included co-occurrences. This option is used with cts:frequency .
-            "item-frequency" Frequency should be the number of occurrences of an
-            included co-occurrence. This option is used with cts:frequency . "type= type
-            " For the non-geospatial lexicon, use the type specified by type (int,
-            unsignedInt, long, unsignedLong, float, double, decimal, dateTime, time,
-            date, gYearMonth, gYear, gMonth, gDay, yearMonthDuration, dayTimeDuration,
-            string, or anyURI) "type-2= type " For the geospatial lexicon, use the type
-            specified by type-2 (point or long-lat-point) "collation= URI " For the
-            non-geospatial lexicon, use the collation specified by URI .
-            "coordinate-system= name " Use the coordinate system specified by name .
-            Allowed values: "wgs84", "wgs84/double", "etrs89", "etrs89/double", "raw",
-            "raw/double". "precision= value " Use the coordinate system at the given
-            precision. Allowed values: float and double . "timezone= TZ " Return
-            timezone sensitive values (dateTime, time, date, gYearMonth, gYear, gMonth,
-            and gDay) adjusted to the timezone specified by TZ . Example timezones: Z,
-            -08:00, +01:00. "ordered" Include co-occurrences only when the value from
-            the first lexicon appears before the value from the second lexicon. Requires
-            that word positions be enabled for both lexicons. "reversed" Consider the
-            second lexicon as the first and vice versa. "proximity= N " Include
-            co-occurrences only when the values appear within N words of each other.
-            Requires that word positions be enabled for both lexicons. "limit= N "
-            Return no more than N co-occurrences. You should not use this option with
-            the "skip" option. Use "truncate" instead. "skip= N " Skip over fragments
-            selected by the query to treat the Nth matching fragment as the first
-            fragment. Co-occurrences from skipped fragments are not included. This
-            option affects the number of fragments selected by the query to calculate
-            frequencies. Only applies when a $query parameter is specified. "sample= N "
-            Return only co-occurrences from the first N fragments after skip selected by
-            the query . This option does not affect the number of fragments selected by
-            the query to calculate frequencies. Only applies when a $query parameter is
-            specified. "truncate= N " Include only co-occurrences from the first N
-            fragments after skip selected by the query . This option affects the number
-            of fragments selected by the query to calculate frequencies. Only applies
-            when a $query parameter is specified. "score-logtfidf" Compute scores using
-            the logtfidf method. Only applies when a $query parameter is specified.
-            "score-logtf" Compute scores using the logtf method. Only applies when a
-            $query parameter is specified. "score-simple" Compute scores using the
-            simple method. Only applies when a $query parameter is specified.
-            "score-random" Compute scores using the random method. Only applies when a
-            $query parameter is specified. "score-zero" Compute all scores as zero. Only
-            applies when a $query parameter is specified. "checked" Word positions
-            should be checked when resolving the query. "unchecked" Word positions
-            should not be checked when resolving the query. "too-many-positions-error"
-            If too much memory is needed to perform positions calculations to check
-            whether a document matches a query, return an XDMP-TOOMANYPOSITIONS error,
-            instead of accepting the document as a match. "eager" Perform most of the
-            work concurrently before returning the first item from the indexes, and only
-            some of the work sequentially while iterating through the rest of the items.
-            This usually takes the shortest time for a complete item-order result or for
-            any frequency-order result. "lazy" Perform only some the work concurrently
-            before returning the first item from the indexes, and most of the work
-            sequentially while iterating through the rest of the items. This usually
-            takes the shortest time for a small item-order partial result. "concurrent"
-            Perform the work concurrently in another thread. This is a hint to the query
-            optimizer to help parallelize the lexicon work, allowing the calling query
-            to continue performing other work while the lexicon processing occurs. This
-            is especially useful in cases where multiple lexicon calls occur in the same
-            query (for example, resolving many facets in a single query). "map" Return
-            results as a single map:map value instead of as a
-            element(cts:co-occurrence)* sequence .
+            Native option strings; none by default. Options by purpose - index
+            selection: "geospatial-format=format", "type=type", "type-2=type",
+            "collation=URI", "coordinate-system=name", "precision=value", "timezone=TZ";
+            result order: "ascending", "descending", "frequency-order", "item-order";
+            co-occurrence: "ordered", "reversed", "proximity=N"; fragment kinds: "any",
+            "document", "properties", "locks"; frequency counting: "fragment-frequency",
+            "item-frequency"; result size: "limit=N", "skip=N", "sample=N",
+            "truncate=N"; scoring: "score-logtfidf", "score-logtf", "score-simple",
+            "score-random", "score-zero"; evaluation: "checked", "unchecked",
+            "too-many-positions-error", "eager", "lazy", "concurrent"; result format:
+            "map". The native reference describes each option.
         query : str | XqyExpression | None
-            Only include co-occurrences in fragments selected by this query, and compute
-            frequencies from this set of included co-occurrences. The co-occurrences do
-            not need to match the query, but they must occur in fragments selected by
-            the query. The fragments are not filtered to ensure they match the query,
-            but instead selected in the same manner as "unfiltered" cts:search
-            operations.
+            Restricts co-occurrences to fragments the query selects, and frequencies are
+            counted over those fragments only. Selection is unfiltered, so a pair need
+            only occur in a selected fragment.
         quality_weight : float | XqyExpression | None
-            A document quality weight to use when computing scores. The default is 1.0.
+            Multiplier applied to document quality in relevance scores; the server uses
+            1.0 when omitted.
         forest_ids : int | list[int] | XqyExpression | list[XqyExpression] | None
-            A sequence of IDs of forests to which the search will be constrained. An
-            empty sequence means to search all forests in the database. The default is
-            ().
+            Forest IDs that limit where the operation looks; empty or None means every
+            forest of the database.
         kwargs : dict
             Execution keywords: database, txid, output_type, timeout and namespaces.
 
@@ -4846,7 +3298,7 @@ class CtsService(_CtsConstructors):
 
         Notes
         -----
-        Native reference:
+        Native reference: https://docs.marklogic.com/cts:element-value-geospatial-co-occurrences
         """
         expr: XqyExpression = Cts.element_value_geospatial_co_occurrences(
             element_name_1=element_name_1,
@@ -4877,97 +3329,37 @@ class CtsService(_CtsConstructors):
     ) -> list[ValueHit]:
         """Execute ``cts:element-value-match`` via ``/v1/eval``.
 
-        Returns values from the specified element value lexicon(s) that match
-        the specified wildcard pattern.
+        Lists entries of the element value lexicon that match a pattern.
 
         Parameters
         ----------
         element_names : StringInput
             One or more element QNames.
         pattern : str | int | float | bool | XqyExpression
-            A pattern to match. The parameter type must match the lexicon type. String
-            parameters may include wildcard characters.
+            Pattern to match, of the same type as the lexicon; strings may use
+            wildcards.
         options : StringInput
-            Options. The default is (). Options include: "case-sensitive" A
-            case-sensitive match. "case-insensitive" A case-insensitive match.
-            "diacritic-sensitive" A diacritic-sensitive match. "diacritic-insensitive" A
-            diacritic-insensitive match. "ascending" Values should be returned in
-            ascending order. "descending" Values should be returned in descending order.
-            "any" Values from any fragment should be included. "document" Values from
-            document fragments should be included. "properties" Values from properties
-            fragments should be included. "locks" Values from locks fragments should be
-            included. "frequency-order" Values should be returned ordered by frequency.
-            "item-order" Values should be returned ordered by item. "fragment-frequency"
-            Frequency should be the number of fragments with an included value. This
-            option is used with cts:frequency . "item-frequency" Frequency should be the
-            number of occurrences of an included value. This option is used with
-            cts:frequency . "type= type " Use the lexicon with the type specified by
-            type (int, unsignedInt, long, unsignedLong, float, double, decimal,
-            dateTime, time, date, gYearMonth, gYear, gMonth, gDay, yearMonthDuration,
-            dayTimeDuration, string, or anyURI) "collation= URI " Use the range index
-            with the collation specified by URI . "timezone= TZ " Return timezone
-            sensitive values (dateTime, time, date, gYearMonth, gYear, gMonth, and gDay)
-            adjusted to the timezone specified by TZ . Example timezones: Z, -08:00,
-            +01:00. "limit= N " Return no more than N values. You should not use this
-            option with the "skip" option. Use "truncate" instead. "skip= N " Skip over
-            fragments selected by the cts:query to treat the Nth fragment as the first
-            fragment. Values from skipped fragments are not included. This option
-            affects the number of fragments selected by the cts:query to calculate
-            frequencies. Only applies when a $query parameter is specified. "sample= N "
-            Return only values from the first N fragments after skip selected by the
-            cts:query . This option does not affect the number of fragments selected by
-            the cts:query to calculate frequencies. Only applies when a $query parameter
-            is specified. "truncate= N " Include only values from the first N fragments
-            after skip selected by the cts:query . This option also affects the number
-            of fragments selected by the cts:query to calculate frequencies. Only
-            applies when a $query parameter is specified. "score-logtfidf" Compute
-            scores using the logtfidf method. Only applies when a $query parameter is
-            specified. "score-logtf" Compute scores using the logtf method. Only applies
-            when a $query parameter is specified. "score-simple" Compute scores using
-            the simple method. Only applies when a $query parameter is specified.
-            "score-random" Compute scores using the random method. Only applies when a
-            $query parameter is specified. "score-zero" Compute all scores as zero. Only
-            applies when a $query parameter is specified. "checked" Word positions
-            should be checked when resolving the query. "unchecked" Word positions
-            should not be checked when resolving the query. "too-many-positions-error"
-            If too much memory is needed to perform positions calculations to check
-            whether a document matches a query, return an XDMP-TOOMANYPOSITIONS error,
-            instead of accepting the document as a match. "eager" Perform most of the
-            work concurrently before returning the first item from the indexes, and only
-            some of the work sequentially while iterating through the rest of the items.
-            This usually takes the shortest time for a complete item-order result or for
-            any frequency-order result. "lazy" Perform only some the work concurrently
-            before returning the first item from the indexes, and most of the work
-            sequentially while iterating through the rest of the items. This usually
-            takes the shortest time for a small item-order partial result. "concurrent"
-            Perform the work concurrently in another thread. This is a hint to the query
-            optimizer to help parallelize the lexicon work, allowing the calling query
-            to continue performing other work while the lexicon processing occurs. This
-            is especially useful in cases where multiple lexicon calls occur in the same
-            query (for example, resolving many facets in a single query). "map" Return
-            results as a single map:map value instead of as an xs:anyAtomicType*
-            sequence . "coordinate-system= name " Use the lexicon that is configured
-            with the specified coordinate system. Allowed values: "wgs84",
-            "wgs84/double", "raw", "raw/double". Only applicable if the lexicon value
-            type is point or long-lat-point . "precision= value " Use the lexicon that
-            is configured with the specified precision. Allowed values: float and double
-            . Only applicable if the lexicon value type is point or long-lat-point .
-            This value takes precedence over the precision implicit in the coordinate
-            system name.
+            Native option strings; none by default. Options by purpose - matching
+            sensitivity: "<kind>-sensitive" or "<kind>-insensitive" for case and
+            diacritic; result order: "ascending", "descending", "frequency-order",
+            "item-order"; fragment kinds: "any", "document", "properties", "locks";
+            frequency counting: "fragment-frequency", "item-frequency"; index selection:
+            "type=type", "collation=URI", "timezone=TZ", "coordinate-system=name",
+            "precision=value"; result size: "limit=N", "skip=N", "sample=N",
+            "truncate=N"; scoring: "score-logtfidf", "score-logtf", "score-simple",
+            "score-random", "score-zero"; evaluation: "checked", "unchecked",
+            "too-many-positions-error", "eager", "lazy", "concurrent"; result format:
+            "map". The native reference describes each option.
         query : str | XqyExpression | None
-            Only include values in fragments selected by the cts:query , and compute
-            frequencies from this set of included values. The values do not need to
-            match the query, but they must occur in fragments selected by the query. The
-            fragments are not filtered to ensure they match the query, but instead
-            selected in the same manner as "unfiltered" cts:search operations. If a
-            string is entered, the string is treated as a cts:word-query of the
-            specified string.
+            Restricts the lexicon to fragments the query selects, and frequencies are
+            counted over those fragments only. Fragments are selected as in an
+            unfiltered search, so a value need only occur in a selected fragment.
         quality_weight : float | XqyExpression | None
-            A document quality weight to use when computing scores. The default is 1.0.
+            Multiplier applied to document quality in relevance scores; the server uses
+            1.0 when omitted.
         forest_ids : int | list[int] | XqyExpression | list[XqyExpression] | None
-            A sequence of IDs of forests to which the search will be constrained. An
-            empty sequence means to search all forests in the database. The default is
-            ().
+            Forest IDs that limit where the operation looks; empty or None means every
+            forest of the database.
         pos : Position | PositionRange | None
             One-based position, or an inclusive two-item [start, end] range.
             Positions accept positive integers or fn.last().
@@ -5029,99 +3421,36 @@ class CtsService(_CtsConstructors):
     ) -> list:
         """Execute ``cts:element-value-ranges`` via ``/v1/eval``.
 
-        Returns value ranges from the specified element value lexicon(s).
+        Groups the entries of the element value lexicon into buckets.
 
         Parameters
         ----------
         element_names : StringInput
             One or more element QNames.
         bounds : AtomicInput
-            A sequence of range bounds. The types must match the lexicon type. The
-            values must be in strictly ascending order, otherwise an exception is
-            thrown.
+            Bucket boundaries of the lexicon's type, strictly increasing (otherwise an
+            error is raised).
         options : StringInput
-            Options. The default is (). Options include: "ascending" Ranges should be
-            returned in ascending order. "descending" Ranges should be returned in
-            descending order. "empties" Include fully-bounded ranges whose frequency is
-            0. These ranges will have no minimum or maximum value. Only empty ranges
-            that have both their upper and lower bounds specified in the $bounds options
-            are returned; any empty ranges that are less than the first bound or greater
-            than the last bound are not returned. For example, if you specify 4 bounds
-            and there are no results for any of the bounds, 3 elements are returned (not
-            5 elements). "any" Values from any fragment should be included. "document"
-            Values from document fragments should be included. "properties" Values from
-            properties fragments should be included. "locks" Values from locks fragments
-            should be included. "frequency-order" Ranges should be returned ordered by
-            frequency. "item-order" Ranges should be returned ordered by item.
-            "fragment-frequency" Frequency should be the number of fragments with an
-            included value. This option is used with cts:frequency . "item-frequency"
-            Frequency should be the number of occurrences of an included value. This
-            option is used with cts:frequency . "type= type " Use the lexicon with the
-            type specified by type (int, unsignedInt, long, unsignedLong, float, double,
-            decimal, dateTime, time, date, gYearMonth, gYear, gMonth, gDay,
-            yearMonthDuration, dayTimeDuration, string, or anyURI) "collation= URI " Use
-            the lexicon with the collation specified by URI . "timezone= TZ " Return
-            timezone sensitive values (dateTime, time, date, gYearMonth, gYear, gMonth,
-            and gDay) adjusted to the timezone specified by TZ . Example timezones: Z,
-            -08:00, +01:00. "limit= N " Return no more than N ranges. You should not use
-            this option with the "skip" option. Use "truncate" instead. "skip= N " Skip
-            over fragments selected by the cts:query to treat the Nth fragment as the
-            first fragment. Values from skipped fragments are not included. This option
-            affects the number of fragments selected by the cts:query to calculate
-            frequencies. Only applies when a $query parameter is specified. "sample= N "
-            Return only ranges for buckets with at least one value from the first N
-            fragments after skip selected by the cts:query . This option does not affect
-            the number of fragments selected by the cts:query to calculate frequencies.
-            Only applies when a $query parameter is specified. "truncate= N " Include
-            only values from the first N fragments after skip selected by the cts:query
-            . This option also affects the number of fragments selected by the cts:query
-            to calculate frequencies. Only applies when a $query parameter is specified.
-            "score-logtfidf" Compute scores using the logtfidf method. Only applies when
-            a $query parameter is specified. "score-logtf" Compute scores using the
-            logtf method. Only applies when a $query parameter is specified.
-            "score-simple" Compute scores using the simple method. Only applies when a
-            $query parameter is specified. "score-random" Compute scores using the
-            random method. Only applies when a $query parameter is specified.
-            "score-zero" Compute all scores as zero. Only applies when a $query
-            parameter is specified. "checked" Word positions should be checked when
-            resolving the query. "unchecked" Word positions should not be checked when
-            resolving the query. "too-many-positions-error" If too much memory is needed
-            to perform positions calculations to check whether a document matches a
-            query, return an XDMP-TOOMANYPOSITIONS error, instead of accepting the
-            document as a match. "eager" Perform most of the work concurrently before
-            returning the first item from the indexes, and only some of the work
-            sequentially while iterating through the rest of the items. This usually
-            takes the shortest time for a complete item-order result or for any
-            frequency-order result. "lazy" Perform only some the work concurrently
-            before returning the first item from the indexes, and most of the work
-            sequentially while iterating through the rest of the items. This usually
-            takes the shortest time for a small item-order partial result. "concurrent"
-            Perform the work concurrently in another thread. This is a hint to the query
-            optimizer to help parallelize the lexicon work, allowing the calling query
-            to continue performing other work while the lexicon processing occurs. This
-            is especially useful in cases where multiple lexicon calls occur in the same
-            query (for example, resolving many facets in a single query).
-            "coordinate-system= name " Use the lexicon that is configured with the
-            specified coordinate system. Allowed values: "wgs84", "wgs84/double", "raw",
-            "raw/double". Only applicable if the lexicon value type is point or
-            long-lat-point . "precision= value " Use the lexicon that is configured with
-            the specified precision. Allowed values: float and double . Only applicable
-            if the lexicon value type is point or long-lat-point . This value takes
-            precedence over the precision implicit in the coordinate system name.
+            Native option strings; none by default. Options by purpose - result order:
+            "ascending", "descending", "frequency-order", "item-order"; bucket output:
+            "empties"; result size: "limit=N", "skip=N", "sample=N", "truncate=N";
+            fragment kinds: "any", "document", "properties", "locks"; frequency
+            counting: "fragment-frequency", "item-frequency"; index selection:
+            "type=type", "collation=URI", "timezone=TZ", "coordinate-system=name",
+            "precision=value"; scoring: "score-logtfidf", "score-logtf", "score-simple",
+            "score-random", "score-zero"; evaluation: "checked", "unchecked",
+            "too-many-positions-error", "eager", "lazy", "concurrent". The native
+            reference describes each option.
         query : str | XqyExpression | None
-            Only include values in fragments selected by the cts:query , and compute
-            frequencies from this set of included values. The values do not need to
-            match the query, but they must occur in fragments selected by the query. The
-            fragments are not filtered to ensure they match the query, but instead
-            selected in the same manner as "unfiltered" cts:search operations. If a
-            string is entered, the string is treated as a cts:word-query of the
-            specified string.
+            Restricts the lexicon to fragments the query selects, and frequencies are
+            counted over those fragments only. Fragments are selected as in an
+            unfiltered search, so a value need only occur in a selected fragment.
         quality_weight : float | XqyExpression | None
-            A document quality weight to use when computing scores. The default is 1.0.
+            Multiplier applied to document quality in relevance scores; the server uses
+            1.0 when omitted.
         forest_ids : int | list[int] | XqyExpression | list[XqyExpression] | None
-            A sequence of IDs of forests to which the search will be constrained. An
-            empty sequence means to search all forests in the database. The default is
-            ().
+            Forest IDs that limit where the operation looks; empty or None means every
+            forest of the database.
         kwargs : dict
             Execution keywords: database, txid, output_type, timeout and namespaces.
 
@@ -5172,96 +3501,36 @@ class CtsService(_CtsConstructors):
     ) -> list[ValueHit]:
         """Execute ``cts:element-values`` via ``/v1/eval``.
 
-        Returns values from the specified element value lexicon(s).
+        Lists the entries of the element value lexicon.
 
         Parameters
         ----------
         element_names : StringInput
-            One or more element QNames. If you specify multiple lexicons, they must all
-            be over the same value type (string, int, etc.).
+            Element QNames; all their lexicons must share one value type.
         start : str | int | float | bool | XqyExpression | None
-            A starting value. The parameter type must match the lexicon type. If the
-            parameter value is not in the lexicon, then the values are returned
-            beginning with the next value.
+            First value to return, of the lexicon's type; when absent from the lexicon,
+            the result starts at the next value.
         options : StringInput
-            Options. The default is (). Options include: "ascending" Values should be
-            returned in ascending order. "descending" Values should be returned in
-            descending order. "any" Values from any fragment should be included.
-            "document" Values from document fragments should be included. "properties"
-            Values from properties fragments should be included. "locks" Values from
-            locks fragments should be included. "frequency-order" Values should be
-            returned ordered by frequency. "item-order" Values should be returned
-            ordered by item. "fragment-frequency" Frequency should be the number of
-            fragments with an included value. This option is used with cts:frequency .
-            "item-frequency" Frequency should be the number of occurrences of an
-            included value. This option is used with cts:frequency . "type= type " Use
-            the lexicon with the type specified by type (int, unsignedInt, long,
-            unsignedLong, float, double, decimal, dateTime, time, date, gYearMonth,
-            gYear, gMonth, gDay, yearMonthDuration, dayTimeDuration, string, or anyURI)
-            "collation= URI " Use the lexicon with the collation specified by URI .
-            "timezone= TZ " Return timezone sensitive values (dateTime, time, date,
-            gYearMonth, gYear, gMonth, and gDay) adjusted to the timezone specified by
-            TZ . Example timezones: Z, -08:00, +01:00. "limit= N " Return no more than N
-            words. You should not use this option with the "skip" option. Use "truncate"
-            instead. "skip= N " Skip over fragments selected by the cts:query to treat
-            the Nth fragment as the first fragment. Values from skipped fragments are
-            not included. This option affects the number of fragments selected by the
-            cts:query to calculate frequencies. Only applies when a $query parameter is
-            specified. "sample= N " Return only values from the first N fragments after
-            skip selected by the cts:query . This option does not affect the number of
-            fragments selected by the cts:query to calculate frequencies. Only applies
-            when a $query parameter is specified. "truncate= N " Include only values
-            from the first N fragments after skip selected by the cts:query . This
-            option also affects the number of fragments selected by the cts:query to
-            calculate frequencies. Only applies when a $query parameter is specified.
-            "score-logtfidf" Compute scores using the logtfidf method. Only applies when
-            a $query parameter is specified. "score-logtf" Compute scores using the
-            logtf method. Only applies when a $query parameter is specified.
-            "score-simple" Compute scores using the simple method. Only applies when a
-            $query parameter is specified. "score-random" Compute scores using the
-            random method. Only applies when a $query parameter is specified.
-            "score-zero" Compute all scores as zero. Only applies when a $query
-            parameter is specified. "checked" Word positions should be checked when
-            resolving the query. "unchecked" Word positions should not be checked when
-            resolving the query. "too-many-positions-error" If too much memory is needed
-            to perform positions calculations to check whether a document matches a
-            query, return an XDMP-TOOMANYPOSITIONS error, instead of accepting the
-            document as a match. "eager" Perform most of the work concurrently before
-            returning the first item from the indexes, and only some of the work
-            sequentially while iterating through the rest of the items. This usually
-            takes the shortest time for a complete item-order result or for any
-            frequency-order result. "lazy" Perform only some the work concurrently
-            before returning the first item from the indexes, and most of the work
-            sequentially while iterating through the rest of the items. This usually
-            takes the shortest time for a small item-order partial result. "concurrent"
-            Perform the work concurrently in another thread. This is a hint to the query
-            optimizer to help parallelize the lexicon work, allowing the calling query
-            to continue performing other work while the lexicon processing occurs. This
-            is especially useful in cases where multiple lexicon calls occur in the same
-            query (for example, resolving many facets in a single query). "map" Return
-            results as a single map:map value instead of as an xs:anyAtomicType*
-            sequence . "coordinate-system= name " Use the lexicon that is configured
-            with the specified coordinate system. Allowed values: "wgs84",
-            "wgs84/double", "raw", "raw/double". Only applicable if the lexicon value
-            type is point or long-lat-point . "precision= value " Use the lexicon that
-            is configured with the specified precision. Allowed values: float and double
-            . Only applicable if the lexicon value type is point or long-lat-point .
-            This value takes precedence over the precision implicit in the coordinate
-            system name.
+            Native option strings; none by default. Options by purpose - result order:
+            "ascending", "descending", "frequency-order", "item-order"; fragment kinds:
+            "any", "document", "properties", "locks"; frequency counting:
+            "fragment-frequency", "item-frequency"; index selection: "type=type",
+            "collation=URI", "timezone=TZ", "coordinate-system=name", "precision=value";
+            result size: "limit=N", "skip=N", "sample=N", "truncate=N"; scoring:
+            "score-logtfidf", "score-logtf", "score-simple", "score-random",
+            "score-zero"; evaluation: "checked", "unchecked",
+            "too-many-positions-error", "eager", "lazy", "concurrent"; result format:
+            "map". The native reference describes each option.
         query : str | XqyExpression | None
-            Only include values in fragments selected by the cts:query , and compute
-            frequencies from this set of included values. The values do not need to
-            match the query, but they must occur in fragments selected by the query. The
-            fragments are not filtered to ensure they match the query, but instead
-            selected in the same manner as "unfiltered" cts:search operations. If a
-            string is entered, the string is treated as a cts:word-query of the
-            specified string.
+            Restricts the lexicon to fragments the query selects, and frequencies are
+            counted over those fragments only. Fragments are selected as in an
+            unfiltered search, so a value need only occur in a selected fragment.
         quality_weight : float | XqyExpression | None
-            A document quality weight to use when computing scores. The default is 1.0.
+            Multiplier applied to document quality in relevance scores; the server uses
+            1.0 when omitted.
         forest_ids : int | list[int] | XqyExpression | list[XqyExpression] | None
-            A sequence of IDs of forests to which the search will be constrained. An
-            empty sequence means to search all forests in the database. The default is
-            ().
+            Forest IDs that limit where the operation looks; empty or None means every
+            forest of the database.
         pos : Position | PositionRange | None
             One-based position, or an inclusive two-item [start, end] range.
             Positions accept positive integers or fn.last().
@@ -5312,19 +3581,18 @@ class CtsService(_CtsConstructors):
     ) -> list:
         """Execute ``cts:element-walk`` via ``/v1/eval``.
 
-        Returns a copy of the node, replacing any elements found with the
-        specified expression.
+        Copies the node, substituting the result of an expression for each matching
+        element.
 
         Parameters
         ----------
         node : XqyExpression
-            A node to run the walk over. The node must be either a document node or an
-            element node; it cannot be a text node.
+            Document or element node to process (text nodes are not accepted).
         element : StringInput
             The name of elements to replace.
         expr : XqyExpression | list[XqyExpression] | None
-            An expression with which to replace each match. You can use the variables
-            $cts:node and $cts:action (described below) in the expression.
+            Replacement expression evaluated per match; it can refer to ``$cts:node``
+            and ``$cts:action``.
         kwargs : dict
             Execution keywords: database, txid, output_type, timeout and namespaces.
 
@@ -5368,8 +3636,7 @@ class CtsService(_CtsConstructors):
     ) -> list[ValueHit]:
         """Execute ``cts:element-word-match`` via ``/v1/eval``.
 
-        Returns words from the specified element word lexicon(s) that match a
-        wildcard pattern.
+        Lists words of the element word lexicon that match a wildcard pattern.
 
         Parameters
         ----------
@@ -5378,55 +3645,24 @@ class CtsService(_CtsConstructors):
         pattern : str | XqyExpression | None
             Wildcard pattern to match.
         options : StringInput
-            Options. The default is (). Options include: "case-sensitive" A
-            case-sensitive match. "case-insensitive" A case-insensitive match.
-            "diacritic-sensitive" A diacritic-sensitive match. "diacritic-insensitive" A
-            diacritic-insensitive match. "ascending" Words should be returned in
-            ascending order. "descending" Words should be returned in descending order.
-            "any" Words from any fragment should be included. "document" Words from
-            document fragments should be included. "properties" Words from properties
-            fragments should be included. "locks" Words from locks fragments should be
-            included. "collation= URI " Use the lexicon with the collation specified by
-            URI . "limit= N " Return no more than N words. You should not use this
-            option with the "skip" option. Use "truncate" instead. "skip= N " Skip over
-            fragments selected by the cts:query to treat the Nth fragment as the first
-            fragment. Words from skipped fragments are not included. Only applies when a
-            $query parameter is specified. "sample= N " Return only words from the first
-            N fragments after skip selected by the cts:query . Only applies when a
-            $query parameter is specified. "truncate= N " Include only words from the
-            first N fragments after skip selected by the cts:query . Only applies when a
-            $query parameter is specified. "score-logtfidf" Compute scores using the
-            logtfidf method. Only applies when a $query parameter is specified.
-            "score-logtf" Compute scores using the logtf method. Only applies when a
-            $query parameter is specified. "score-simple" Compute scores using the
-            simple method. Only applies when a $query parameter is specified.
-            "score-random" Compute scores using the random method. Only applies when a
-            $query parameter is specified. "score-zero" Compute all scores as zero. Only
-            applies when a $query parameter is specified. "checked" Word positions
-            should be checked when resolving the query. "unchecked" Word positions
-            should not be checked when resolving the query. "too-many-positions-error"
-            If too much memory is needed to perform positions calculations to check
-            whether a document matches a query, return an XDMP-TOOMANYPOSITIONS error,
-            instead of accepting the document as a match. "concurrent" Perform the work
-            concurrently in another thread. This is a hint to the query optimizer to
-            help parallelize the lexicon work, allowing the calling query to continue
-            performing other work while the lexicon processing occurs. This is
-            especially useful in cases where multiple lexicon calls occur in the same
-            query (for example, resolving many facets in a single query). "map" Return
-            results as a single map:map value instead of as an xs:string* sequence .
+            Native option strings; none by default. Options by purpose - matching
+            sensitivity: "<kind>-sensitive" or "<kind>-insensitive" for case and
+            diacritic; result order: "ascending", "descending"; fragment kinds: "any",
+            "document", "properties", "locks"; index selection: "collation=URI"; result
+            size: "limit=N", "skip=N", "sample=N", "truncate=N"; scoring:
+            "score-logtfidf", "score-logtf", "score-simple", "score-random",
+            "score-zero"; evaluation: "checked", "unchecked",
+            "too-many-positions-error", "concurrent"; result format: "map". The native
+            reference describes each option.
         query : str | XqyExpression | None
-            Only include words in fragments selected by the cts:query . The words do not
-            need to match the query, but the words must occur in fragments selected by
-            the query. The fragments are not filtered to ensure they match the query,
-            but instead selected in the same manner as "unfiltered" cts:search
-            operations. If a string is entered, the string is treated as a
-            cts:word-query of the specified string.
+            Restricts words to fragments the query selects. Selection is unfiltered, so
+            a word need only occur in a selected fragment.
         quality_weight : float | XqyExpression | None
-            A document quality weight to use when computing scores. The default is 1.0.
+            Multiplier applied to document quality in relevance scores; the server uses
+            1.0 when omitted.
         forest_ids : int | list[int] | XqyExpression | list[XqyExpression] | None
-            A sequence of IDs of forests to which the search will be constrained. An
-            empty sequence means to search all forests in the database. The default is
-            ().
+            Forest IDs that limit where the operation looks; empty or None means every
+            forest of the database.
         pos : Position | PositionRange | None
             One-based position, or an inclusive two-item [start, end] range.
             Positions accept positive integers or fn.last().
@@ -5482,64 +3718,32 @@ class CtsService(_CtsConstructors):
     ) -> list[ValueHit]:
         """Execute ``cts:element-words`` via ``/v1/eval``.
 
-        Returns words from the specified element word lexicon.
+        Lists the words of the element word lexicon.
 
         Parameters
         ----------
         element_names : StringInput
             One or more element QNames.
         start : str | XqyExpression | None
-            A starting word. Returns only this word and any following words from the
-            lexicon. If the parameter is not in the lexicon, then it returns the words
-            beginning with the next word.
+            First word to return; when absent from the lexicon, the result starts at the
+            next word in lexicon order.
         options : StringInput
-            Options. The default is (). Options include: "ascending" Words should be
-            returned in ascending order. "descending" Words should be returned in
-            descending order. "any" Words from any fragment should be included.
-            "document" Words from document fragments should be included. "properties"
-            Words from properties fragments should be included. "locks" Words from locks
-            fragments should be included. "collation= URI " Use the lexicon with the
-            collation specified by URI . "limit= N " Return no more than N words. You
-            should not use this option with the "skip" option. Use "truncate" instead.
-            "skip= N " Skip over fragments selected by the cts:query to treat the Nth
-            fragment as the first fragment. Words from skipped fragments are not
-            included. Only applies when a $query parameter is specified. "sample= N "
-            Return only words from the first N fragments after skip selected by the
-            cts:query . Only applies when a $query parameter is specified. "truncate= N
-            " Include only words from the first N fragments after skip selected by the
-            cts:query . Only applies when a $query parameter is specified.
-            "score-logtfidf" Compute scores using the logtfidf method. Only applies when
-            a $query parameter is specified. "score-logtf" Compute scores using the
-            logtf method. Only applies when a $query parameter is specified.
-            "score-simple" Compute scores using the simple method. Only applies when a
-            $query parameter is specified. "score-random" Compute scores using the
-            random method. Only applies when a $query parameter is specified.
-            "score-zero" Compute all scores as zero. Only applies when a $query
-            parameter is specified. "checked" Word positions should be checked when
-            resolving the query. "unchecked" Word positions should not be checked when
-            resolving the query. "too-many-positions-error" If too much memory is needed
-            to perform positions calculations to check whether a document matches a
-            query, return an XDMP-TOOMANYPOSITIONS error, instead of accepting the
-            document as a match. "concurrent" Perform the work concurrently in another
-            thread. This is a hint to the query optimizer to help parallelize the
-            lexicon work, allowing the calling query to continue performing other work
-            while the lexicon processing occurs. This is especially useful in cases
-            where multiple lexicon calls occur in the same query (for example, resolving
-            many facets in a single query). "map" Return results as a single map:map
-            value instead of as an xs:string* sequence .
+            Native option strings; none by default. Options by purpose - result order:
+            "ascending", "descending"; fragment kinds: "any", "document", "properties",
+            "locks"; index selection: "collation=URI"; result size: "limit=N", "skip=N",
+            "sample=N", "truncate=N"; scoring: "score-logtfidf", "score-logtf",
+            "score-simple", "score-random", "score-zero"; evaluation: "checked",
+            "unchecked", "too-many-positions-error", "concurrent"; result format: "map".
+            The native reference describes each option.
         query : str | XqyExpression | None
-            Only include words in fragments selected by the cts:query . The words do not
-            need to match the query, but the words must occur in fragments selected by
-            the query. The fragments are not filtered to ensure they match the query,
-            but instead selected in the same manner as "unfiltered" cts:search
-            operations. If a string is entered, the string is treated as a
-            cts:word-query of the specified string.
+            Restricts words to fragments the query selects. Selection is unfiltered, so
+            a word need only occur in a selected fragment.
         quality_weight : float | XqyExpression | None
-            A document quality weight to use when computing scores. The default is 1.0.
+            Multiplier applied to document quality in relevance scores; the server uses
+            1.0 when omitted.
         forest_ids : int | list[int] | XqyExpression | list[XqyExpression] | None
-            A sequence of IDs of forests to which the search will be constrained. An
-            empty sequence means to search all forests in the database. The default is
-            ().
+            Forest IDs that limit where the operation looks; empty or None means every
+            forest of the database.
         pos : Position | PositionRange | None
             One-based position, or an inclusive two-item [start, end] range.
             Positions accept positive integers or fn.last().
@@ -5633,22 +3837,19 @@ class CtsService(_CtsConstructors):
     ) -> list:
         """Execute ``cts:entity-highlight`` via ``/v1/eval``.
 
-        Returns a copy of the node, replacing any entities found with the
-        specified expression.
+        Copies the node, substituting the result of an expression for each recognized
+        entity.
 
         Parameters
         ----------
         node : XqyExpression
-            A node to run entity highlight on. The node must be either a document node
-            or an element node; it cannot be a text node.
+            Document or element node to process (text nodes are not accepted).
         expr : XqyExpression | list[XqyExpression] | None
-            An expression with which to replace each match. You can use the variables
-            $cts:text , $cts:node , $cts:entity-type and $cts:normalized-text ,
-            $cts:start , and $cts:action (described below) in the expression.
+            Replacement expression evaluated per entity; it can refer to the ``$cts:*``
+            match variables (text, node, entity type, normalized text, start, action).
         dict : XqyExpression | None
-            The entity dictionary to use for matching entities in the text of the input
-            node. If you omit this parameter, the default entity dictionary is used. (No
-            default dictionaries currently exist.) See the Usage Notes for details.
+            Entity dictionary used to recognize entities; there is currently no default,
+            so pass one.
         kwargs : dict
             Execution keywords: database, txid, output_type, timeout and namespaces.
 
@@ -5688,23 +3889,20 @@ class CtsService(_CtsConstructors):
     ) -> list:
         """Execute ``cts:entity-walk`` via ``/v1/eval``.
 
-        Walk an XML document or element node, evaluating an expression against
-        any matching entities.
+        Visits each recognized entity in a document or element and evaluates an
+        expression for it.
 
         Parameters
         ----------
         node : XqyExpression
-            A node to walk. The node must be either an XML document node or an XML
-            element node; it cannot be a text node.
+            Document or element node to process (text nodes are not accepted).
         expr : XqyExpression | list[XqyExpression] | None
-            An expression to evaluate for each match. You can use the variables
-            $cts:text , $cts:node , $cts:entity-type , $cts:normalized-text ,
-            $cts:entity-id , $cts:start , and $cts:action in the expression. See the
-            Usage Notes for details.
+            Expression evaluated per entity; it can refer to the ``$cts:*`` match
+            variables (text, node, entity type, normalized text, entity ID, start,
+            action).
         dict : XqyExpression | None
-            The entity dictionary to use for matching entities in the text of the input
-            node. If you omit this parameter, the default entity dictionary is used. (No
-            default dictionaries currently exist.) See the Usage Notes for details.
+            Entity dictionary used to recognize entities; there is currently no default,
+            so pass one.
         kwargs : dict
             Execution keywords: database, txid, output_type, timeout and namespaces.
 
@@ -5747,8 +3945,7 @@ class CtsService(_CtsConstructors):
     ) -> list:
         """Execute ``cts:field-value-co-occurrences`` via ``/v1/eval``.
 
-        Returns value co-occurrences (that is, pairs of values, both of which
-        appear in the same fragment) from the specified field value lexicon(s).
+        Lists pairs of field value lexicon entries found together in one fragment.
 
         Parameters
         ----------
@@ -5757,101 +3954,28 @@ class CtsService(_CtsConstructors):
         field_name_2 : str | XqyExpression
             A string.
         options : StringInput
-            Options. The default is (). Options include: "ascending" Co-occurrences
-            should be returned in ascending order. "descending" Co-occurrences should be
-            returned in descending order. "any" Co-occurrences from any fragment should
-            be included. "document" Co-occurrences from document fragments should be
-            included. "properties" Co-occurrences from properties fragments should be
-            included. "locks" Co-occurrences from locks fragments should be included.
-            "frequency-order" Co-occurrences should be returned ordered by frequency.
-            "item-order" Co-occurrences should be returned ordered by item.
-            "fragment-frequency" Frequency should be the number of fragments with an
-            included co-occurrences. This option is used with cts:frequency .
-            "item-frequency" Frequency should be the number of occurrences of an
-            included co-occurrence. This option is used with cts:frequency . "type= type
-            " For both lexicons, use the type specified by type (int, unsignedInt, long,
-            unsignedLong, float, double, decimal, dateTime, time, date, gYearMonth,
-            gYear, gMonth, gDay, yearMonthDuration, dayTimeDuration, string, or anyURI)
-            "type-1= type " For the first lexicon, use the type specified by type (int,
-            unsignedInt, long, unsignedLong, float, double, decimal, dateTime, time,
-            date, gYearMonth, gYear, gMonth, gDay, yearMonthDuration, dayTimeDuration,
-            string, or anyURI) "type-2= type " For the second lexicon, use the type
-            specified by type (int, unsignedInt, long, unsignedLong, float, double,
-            decimal, dateTime, time, date, gYearMonth, gYear, gMonth, gDay,
-            yearMonthDuration, dayTimeDuration, string, or anyURI) "collation= URI " For
-            both lexicons, use the collation specified by URI . "collation-1= URI " For
-            the first lexicon, use the collation specified by URI . "collation-2= URI "
-            For the second lexicon, use the collation specified by URI . "timezone= TZ "
-            Return timezone sensitive values (dateTime, time, date, gYearMonth, gYear,
-            gMonth, and gDay) adjusted to the timezone specified by TZ . Example
-            timezones: Z, -08:00, +01:00. "ordered" Include co-occurrences only when the
-            value from the first lexicon appears before the value from the second
-            lexicon. Requires that word positions be enabled for both lexicons.
-            "proximity= N " Include co-occurrences only when the values appear within N
-            words of each other. Requires that word positions be enabled for both
-            lexicons. "limit= N " Return no more than N co-occurrences. You should not
-            use this option with the "skip" option. Use "truncate" instead. "skip= N "
-            Skip over fragments selected by the cts:query to treat the Nth fragment as
-            the first fragment. Co-occurrences from skipped fragments are not included.
-            This option affects the number of fragments selected by the cts:query to
-            calculate frequencies. Only applies when a $query parameter is specified.
-            "sample= N " Return only co-occurrences from the first N fragments after
-            skip selected by the cts:query . This option does not affect the number of
-            fragments selected by the cts:query to calculate frequencies. Only applies
-            when a $query parameter is specified. Return only co-occurrences from the
-            first N fragments after skip selected by the cts:query , bit do not affect
-            frequencies. Only applies when a $query parameter is specified. "truncate= N
-            " Include only co-occurrences from the first N fragments after skip selected
-            by the cts:query . This option also affects the number of fragments selected
-            by the cts:query to calculate frequencies. Only applies when a $query
-            parameter is specified. "score-logtfidf" Compute scores using the logtfidf
-            method. Only applies when a $query parameter is specified. "score-logtf"
-            Compute scores using the logtf method. Only applies when a $query parameter
-            is specified. "score-simple" Compute scores using the simple method. Only
-            applies when a $query parameter is specified. "score-random" Compute scores
-            using the random method. Only applies when a $query parameter is specified.
-            "score-zero" Compute all scores as zero. Only applies when a $query
-            parameter is specified. "checked" Word positions should be checked when
-            resolving the query. "unchecked" Word positions should not be checked when
-            resolving the query. "too-many-positions-error" If too much memory is needed
-            to perform positions calculations to check whether a document matches a
-            query, return an XDMP-TOOMANYPOSITIONS error, instead of accepting the
-            document as a match. "eager" Perform most of the work concurrently before
-            returning the first item from the indexes, and only some of the work
-            sequentially while iterating through the rest of the items. This usually
-            takes the shortest time for a complete item-order result or for any
-            frequency-order result. "lazy" Perform only some the work concurrently
-            before returning the first item from the indexes, and most of the work
-            sequentially while iterating through the rest of the items. This usually
-            takes the shortest time for a small item-order partial result. "concurrent"
-            Perform the work concurrently in another thread. This is a hint to the query
-            optimizer to help parallelize the lexicon work, allowing the calling query
-            to continue performing other work while the lexicon processing occurs. This
-            is especially useful in cases where multiple lexicon calls occur in the same
-            query (for example, resolving many facets in a single query). "map" Return
-            results as a single map:map value instead of as an
-            element(cts:co-occurrence)* sequence . "coordinate-system= name " Use the
-            lexicon that is configured with the specified coordinate system. Allowed
-            values: "wgs84", "wgs84/double", "raw", "raw/double". Only applicable if the
-            lexicon value type is point or long-lat-point . "precision= value " Use the
-            lexicon that is configured with the specified precision. Allowed values:
-            float and double . Only applicable if the lexicon value type is point or
-            long-lat-point . This value takes precedence over the precision implicit in
-            the coordinate system name.
+            Native option strings; none by default. Options by purpose - result order:
+            "ascending", "descending", "frequency-order", "item-order"; co-occurrence:
+            "ordered", "proximity=N"; fragment kinds: "any", "document", "properties",
+            "locks"; frequency counting: "fragment-frequency", "item-frequency"; index
+            selection: "type=type", "type-1=type", "type-2=type", "collation=URI",
+            "collation-1=URI", "collation-2=URI", "timezone=TZ",
+            "coordinate-system=name", "precision=value"; result size: "limit=N",
+            "skip=N", "sample=N", "truncate=N"; scoring: "score-logtfidf",
+            "score-logtf", "score-simple", "score-random", "score-zero"; evaluation:
+            "checked", "unchecked", "too-many-positions-error", "eager", "lazy",
+            "concurrent"; result format: "map". The native reference describes each
+            option.
         query : str | XqyExpression | None
-            Only include co-occurrences in fragments selected by the cts:query , and
-            compute frequencies from this set of included co-occurrences. The
-            co-occurrences do not need to match the query, but they must occur in
-            fragments selected by the query. The fragments are not filtered to ensure
-            they match the query, but instead selected in the same manner as
-            "unfiltered" cts:search operations. If a string is entered, the string is
-            treated as a cts:word-query of the specified string.
+            Restricts co-occurrences to fragments the query selects, and frequencies are
+            counted over those fragments only. Selection is unfiltered, so a pair need
+            only occur in a selected fragment.
         quality_weight : float | XqyExpression | None
-            A document quality weight to use when computing scores. The default is 1.0.
+            Multiplier applied to document quality in relevance scores; the server uses
+            1.0 when omitted.
         forest_ids : int | list[int] | XqyExpression | list[XqyExpression] | None
-            A sequence of IDs of forests to which the search will be constrained. An
-            empty sequence means to search all forests in the database. The default is
-            ().
+            Forest IDs that limit where the operation looks; empty or None means every
+            forest of the database.
         kwargs : dict
             Execution keywords: database, txid, output_type, timeout and namespaces.
 
@@ -5902,97 +4026,37 @@ class CtsService(_CtsConstructors):
     ) -> list[ValueHit]:
         """Execute ``cts:field-value-match`` via ``/v1/eval``.
 
-        Returns values from the specified field value lexicon(s) that match the
-        specified wildcard pattern.
+        Lists entries of the field value lexicon that match a pattern.
 
         Parameters
         ----------
         field_names : StringInput
             One or more field names.
         pattern : str | int | float | bool | XqyExpression
-            A pattern to match. The parameter type must match the lexicon type. String
-            parameters may include wildcard characters.
+            Pattern to match, of the same type as the lexicon; strings may use
+            wildcards.
         options : StringInput
-            Options. The default is (). Options include: "case-sensitive" A
-            case-sensitive match. "case-insensitive" A case-insensitive match.
-            "diacritic-sensitive" A diacritic-sensitive match. "diacritic-insensitive" A
-            diacritic-insensitive match. "ascending" Values should be returned in
-            ascending order. "descending" Values should be returned in descending order.
-            "any" Values from any fragment should be included. "document" Values from
-            document fragments should be included. "properties" Values from properties
-            fragments should be included. "locks" Values from locks fragments should be
-            included. "frequency-order" Values should be returned ordered by frequency.
-            "item-order" Values should be returned ordered by item. "fragment-frequency"
-            Frequency should be the number of fragments with an included value. This
-            option is used with cts:frequency . "item-frequency" Frequency should be the
-            number of occurrences of an included value. This option is used with
-            cts:frequency . "type= type " Use the lexicon with the type specified by
-            type (int, unsignedInt, long, unsignedLong, float, double, decimal,
-            dateTime, time, date, gYearMonth, gYear, gMonth, gDay, yearMonthDuration,
-            dayTimeDuration, string, or anyURI) "collation= URI " Use the range index
-            with the collation specified by URI . "timezone= TZ " Return timezone
-            sensitive values (dateTime, time, date, gYearMonth, gYear, gMonth, and gDay)
-            adjusted to the timezone specified by TZ . Example timezones: Z, -08:00,
-            +01:00. "limit= N " Return no more than N values. You should not use this
-            option with the "skip" option. Use "truncate" instead. "skip= N " Skip over
-            fragments selected by the cts:query to treat the Nth fragment as the first
-            fragment. Values from skipped fragments are not included. This option
-            affects the number of fragments selected by the cts:query to calculate
-            frequencies. Only applies when a $query parameter is specified. "sample= N "
-            Return only values from the first N fragments after skip selected by the
-            cts:query . This option does not affect the number of fragments selected by
-            the cts:query to calculate frequencies. Only applies when a $query parameter
-            is specified. "truncate= N " Include only values from the first N fragments
-            after skip selected by the cts:query . This option also affects the number
-            of fragments selected by the cts:query to calculate frequencies. Only
-            applies when a $query parameter is specified. "score-logtfidf" Compute
-            scores using the logtfidf method. Only applies when a $query parameter is
-            specified. "score-logtf" Compute scores using the logtf method. Only applies
-            when a $query parameter is specified. "score-simple" Compute scores using
-            the simple method. Only applies when a $query parameter is specified.
-            "score-random" Compute scores using the random method. Only applies when a
-            $query parameter is specified. "score-zero" Compute all scores as zero. Only
-            applies when a $query parameter is specified. "checked" Word positions
-            should be checked when resolving the query. "unchecked" Word positions
-            should not be checked when resolving the query. "too-many-positions-error"
-            If too much memory is needed to perform positions calculations to check
-            whether a document matches a query, return an XDMP-TOOMANYPOSITIONS error,
-            instead of accepting the document as a match. "eager" Perform most of the
-            work concurrently before returning the first item from the indexes, and only
-            some of the work sequentially while iterating through the rest of the items.
-            This usually takes the shortest time for a complete item-order result or for
-            any frequency-order result. "lazy" Perform only some the work concurrently
-            before returning the first item from the indexes, and most of the work
-            sequentially while iterating through the rest of the items. This usually
-            takes the shortest time for a small item-order partial result. "concurrent"
-            Perform the work concurrently in another thread. This is a hint to the query
-            optimizer to help parallelize the lexicon work, allowing the calling query
-            to continue performing other work while the lexicon processing occurs. This
-            is especially useful in cases where multiple lexicon calls occur in the same
-            query (for example, resolving many facets in a single query). "map" Return
-            results as a single map:map value instead of as an xs:anyAtomicType*
-            sequence . "coordinate-system= name " Use the lexicon that is configured
-            with the specified coordinate system. Allowed values: "wgs84",
-            "wgs84/double", "raw", "raw/double". Only applicable if the lexicon value
-            type is point or long-lat-point . "precision= value " Use the lexicon that
-            is configured with the specified precision. Allowed values: float and double
-            . Only applicable if the lexicon value type is point or long-lat-point .
-            This value takes precedence over the precision implicit in the coordinate
-            system name.
+            Native option strings; none by default. Options by purpose - matching
+            sensitivity: "<kind>-sensitive" or "<kind>-insensitive" for case and
+            diacritic; result order: "ascending", "descending", "frequency-order",
+            "item-order"; fragment kinds: "any", "document", "properties", "locks";
+            frequency counting: "fragment-frequency", "item-frequency"; index selection:
+            "type=type", "collation=URI", "timezone=TZ", "coordinate-system=name",
+            "precision=value"; result size: "limit=N", "skip=N", "sample=N",
+            "truncate=N"; scoring: "score-logtfidf", "score-logtf", "score-simple",
+            "score-random", "score-zero"; evaluation: "checked", "unchecked",
+            "too-many-positions-error", "eager", "lazy", "concurrent"; result format:
+            "map". The native reference describes each option.
         query : str | XqyExpression | None
-            Only include values in fragments selected by the cts:query , and compute
-            frequencies from this set of included values. The values do not need to
-            match the query, but they must occur in fragments selected by the query. The
-            fragments are not filtered to ensure they match the query, but instead
-            selected in the same manner as "unfiltered" cts:search operations. If a
-            string is entered, the string is treated as a cts:word-query of the
-            specified string.
+            Restricts the lexicon to fragments the query selects, and frequencies are
+            counted over those fragments only. Fragments are selected as in an
+            unfiltered search, so a value need only occur in a selected fragment.
         quality_weight : float | XqyExpression | None
-            A document quality weight to use when computing scores. The default is 1.0.
+            Multiplier applied to document quality in relevance scores; the server uses
+            1.0 when omitted.
         forest_ids : int | list[int] | XqyExpression | list[XqyExpression] | None
-            A sequence of IDs of forests to which the search will be constrained. An
-            empty sequence means to search all forests in the database. The default is
-            ().
+            Forest IDs that limit where the operation looks; empty or None means every
+            forest of the database.
         pos : Position | PositionRange | None
             One-based position, or an inclusive two-item [start, end] range.
             Positions accept positive integers or fn.last().
@@ -6054,99 +4118,36 @@ class CtsService(_CtsConstructors):
     ) -> list:
         """Execute ``cts:field-value-ranges`` via ``/v1/eval``.
 
-        Returns value ranges from the specified field value lexicon(s).
+        Groups the entries of the field value lexicon into buckets.
 
         Parameters
         ----------
         field_names : StringInput
-            One or more element QNames.
+            One or more field names.
         bounds : AtomicInput
-            A sequence of range bounds. The types must match the lexicon type. The
-            values must be in strictly ascending order, otherwise an exception is
-            thrown.
+            Bucket boundaries of the lexicon's type, strictly increasing (otherwise an
+            error is raised).
         options : StringInput
-            Options. The default is (). Options include: "ascending" Ranges should be
-            returned in ascending order. "descending" Ranges should be returned in
-            descending order. "empties" Include fully-bounded ranges whose frequency is
-            0. These ranges will have no minimum or maximum value. Only empty ranges
-            that have both their upper and lower bounds specified in the $bounds options
-            are returned; any empty ranges that are less than the first bound or greater
-            than the last bound are not returned. For example, if you specify 4 bounds
-            and there are no results for any of the bounds, 3 elements are returned (not
-            5 elements). "any" Values from any fragment should be included. "document"
-            Values from document fragments should be included. "properties" Values from
-            properties fragments should be included. "locks" Values from locks fragments
-            should be included. "frequency-order" Ranges should be returned ordered by
-            frequency. "item-order" Ranges should be returned ordered by item.
-            "fragment-frequency" Frequency should be the number of fragments with an
-            included value. This option is used with cts:frequency . "item-frequency"
-            Frequency should be the number of occurrences of an included value. This
-            option is used with cts:frequency . "type= type " Use the lexicon with the
-            type specified by type (int, unsignedInt, long, unsignedLong, float, double,
-            decimal, dateTime, time, date, gYearMonth, gYear, gMonth, gDay,
-            yearMonthDuration, dayTimeDuration, string, or anyURI) "collation= URI " Use
-            the lexicon with the collation specified by URI . "timezone= TZ " Return
-            timezone sensitive values (dateTime, time, date, gYearMonth, gYear, gMonth,
-            and gDay) adjusted to the timezone specified by TZ . Example timezones: Z,
-            -08:00, +01:00. "limit= N " Return no more than N ranges. You should not use
-            this option with the "skip" option. Use "truncate" instead. "skip= N " Skip
-            over fragments selected by the cts:query to treat the Nth fragment as the
-            first fragment. Values from skipped fragments are not included. This option
-            affects the number of fragments selected by the cts:query to calculate
-            frequencies. Only applies when a $query parameter is specified. "sample= N "
-            Return only ranges for buckets with at least one value from the first N
-            fragments after skip selected by the cts:query . This option does not affect
-            the number of fragments selected by the cts:query to calculate frequencies.
-            Only applies when a $query parameter is specified. "truncate= N " Include
-            only values from the first N fragments after skip selected by the cts:query
-            . This option also affects the number of fragments selected by the cts:query
-            to calculate frequencies. Only applies when a $query parameter is specified.
-            "score-logtfidf" Compute scores using the logtfidf method. Only applies when
-            a $query parameter is specified. "score-logtf" Compute scores using the
-            logtf method. Only applies when a $query parameter is specified.
-            "score-simple" Compute scores using the simple method. Only applies when a
-            $query parameter is specified. "score-random" Compute scores using the
-            random method. Only applies when a $query parameter is specified.
-            "score-zero" Compute all scores as zero. Only applies when a $query
-            parameter is specified. "checked" Word positions should be checked when
-            resolving the query. "unchecked" Word positions should not be checked when
-            resolving the query. "too-many-positions-error" If too much memory is needed
-            to perform positions calculations to check whether a document matches a
-            query, return an XDMP-TOOMANYPOSITIONS error, instead of accepting the
-            document as a match. "eager" Perform most of the work concurrently before
-            returning the first item from the indexes, and only some of the work
-            sequentially while iterating through the rest of the items. This usually
-            takes the shortest time for a complete item-order result or for any
-            frequency-order result. "lazy" Perform only some the work concurrently
-            before returning the first item from the indexes, and most of the work
-            sequentially while iterating through the rest of the items. This usually
-            takes the shortest time for a small item-order partial result. "concurrent"
-            Perform the work concurrently in another thread. This is a hint to the query
-            optimizer to help parallelize the lexicon work, allowing the calling query
-            to continue performing other work while the lexicon processing occurs. This
-            is especially useful in cases where multiple lexicon calls occur in the same
-            query (for example, resolving many facets in a single query).
-            "coordinate-system= name " Use the lexicon that is configured with the
-            specified coordinate system. Allowed values: "wgs84", "wgs84/double", "raw",
-            "raw/double". Only applicable if the lexicon value type is point or
-            long-lat-point . "precision= value " Use the lexicon that is configured with
-            the specified precision. Allowed values: float and double . Only applicable
-            if the lexicon value type is point or long-lat-point . This value takes
-            precedence over the precision implicit in the coordinate system name.
+            Native option strings; none by default. Options by purpose - result order:
+            "ascending", "descending", "frequency-order", "item-order"; bucket output:
+            "empties"; result size: "limit=N", "skip=N", "sample=N", "truncate=N";
+            fragment kinds: "any", "document", "properties", "locks"; frequency
+            counting: "fragment-frequency", "item-frequency"; index selection:
+            "type=type", "collation=URI", "timezone=TZ", "coordinate-system=name",
+            "precision=value"; scoring: "score-logtfidf", "score-logtf", "score-simple",
+            "score-random", "score-zero"; evaluation: "checked", "unchecked",
+            "too-many-positions-error", "eager", "lazy", "concurrent". The native
+            reference describes each option.
         query : str | XqyExpression | None
-            Only include values in fragments selected by the cts:query , and compute
-            frequencies from this set of included values. The values do not need to
-            match the query, but they must occur in fragments selected by the query. The
-            fragments are not filtered to ensure they match the query, but instead
-            selected in the same manner as "unfiltered" cts:search operations. If a
-            string is entered, the string is treated as a cts:word-query of the
-            specified string.
+            Restricts the lexicon to fragments the query selects, and frequencies are
+            counted over those fragments only. Fragments are selected as in an
+            unfiltered search, so a value need only occur in a selected fragment.
         quality_weight : float | XqyExpression | None
-            A document quality weight to use when computing scores. The default is 1.0.
+            Multiplier applied to document quality in relevance scores; the server uses
+            1.0 when omitted.
         forest_ids : int | list[int] | XqyExpression | list[XqyExpression] | None
-            A sequence of IDs of forests to which the search will be constrained. An
-            empty sequence means to search all forests in the database. The default is
-            ().
+            Forest IDs that limit where the operation looks; empty or None means every
+            forest of the database.
         kwargs : dict
             Execution keywords: database, txid, output_type, timeout and namespaces.
 
@@ -6197,88 +4198,35 @@ class CtsService(_CtsConstructors):
     ) -> list[ValueHit]:
         """Execute ``cts:field-values`` via ``/v1/eval``.
 
-        Returns values from the specified field value lexicon(s).
+        Lists the entries of the field value lexicon.
 
         Parameters
         ----------
         field_names : StringInput
             One or more field names.
         start : str | int | float | bool | XqyExpression | None
-            A starting value. The parameter type must match the lexicon type. If the
-            parameter value is not in the lexicon, then the values are returned
-            beginning with the next value.
+            First value to return, of the lexicon's type; when absent from the lexicon,
+            the result starts at the next value.
         options : StringInput
-            Options. The default is (). Options include: "ascending" Values should be
-            returned in ascending order. "descending" Values should be returned in
-            descending order. "any" Values from any fragment should be included.
-            "document" Values from document fragments should be included. "properties"
-            Values from properties fragments should be included. "locks" Values from
-            locks fragments should be included. "frequency-order" Values should be
-            returned ordered by frequency. "item-order" Values should be returned
-            ordered by item. "fragment-frequency" Frequency should be the number of
-            fragments with an included value. This option is used with cts:frequency .
-            "item-frequency" Frequency should be the number of occurrences of an
-            included value. This option is used with cts:frequency . "type= type " Use
-            the lexicon with the type specified by type (int, unsignedInt, long,
-            unsignedLong, float, double, decimal, dateTime, time, date, gYearMonth,
-            gYear, gMonth, gDay, yearMonthDuration, dayTimeDuration, string, or anyURI)
-            "collation= URI " Use the lexicon with the collation specified by URI .
-            "timezone= TZ " Return timezone sensitive values (dateTime, time, date,
-            gYearMonth, gYear, gMonth, and gDay) adjusted to the timezone specified by
-            TZ . Example timezones: Z, -08:00, +01:00. "limit= N " Return no more than N
-            words. You should not use this option with the "skip" option. Use "truncate"
-            instead. "skip= N " Skip over fragments selected by the cts:query to treat
-            the Nth fragment as the first fragment. Values from skipped fragments are
-            not included. This option affects the number of fragments selected by the
-            cts:query to calculate frequencies. Only applies when a $query parameter is
-            specified. "sample= N " Return only values from the first N fragments after
-            skip selected by the cts:query . This option does not affect the number of
-            fragments selected by the cts:query to calculate frequencies. Only applies
-            when a $query parameter is specified. "truncate= N " Include only values
-            from the first N fragments after skip selected by the cts:query . This
-            option also affects the number of fragments selected by the cts:query to
-            calculate frequencies. Only applies when a $query parameter is specified.
-            "score-logtfidf" Compute scores using the logtfidf method. Only applies when
-            a $query parameter is specified. "score-logtf" Compute scores using the
-            logtf method. Only applies when a $query parameter is specified.
-            "score-simple" Compute scores using the simple method. Only applies when a
-            $query parameter is specified. "score-random" Compute scores using the
-            random method. Only applies when a $query parameter is specified.
-            "score-zero" Compute all scores as zero. Only applies when a $query
-            parameter is specified. "checked" Word positions should be checked when
-            resolving the query. "unchecked" Word positions should not be checked when
-            resolving the query. "too-many-positions-error" If too much memory is needed
-            to perform positions calculations to check whether a document matches a
-            query, return an XDMP-TOOMANYPOSITIONS error, instead of accepting the
-            document as a match. "eager" Perform most of the work concurrently before
-            returning the first item from the indexes, and only some of the work
-            sequentially while iterating through the rest of the items. This usually
-            takes the shortest time for a complete item-order result or for any
-            frequency-order result. "lazy" Perform only some the work concurrently
-            before returning the first item from the indexes, and most of the work
-            sequentially while iterating through the rest of the items. This usually
-            takes the shortest time for a small item-order partial result. "concurrent"
-            Perform the work concurrently in another thread. This is a hint to the query
-            optimizer to help parallelize the lexicon work, allowing the calling query
-            to continue performing other work while the lexicon processing occurs. This
-            is especially useful in cases where multiple lexicon calls occur in the same
-            query (for example, resolving many facets in a single query). "map" Return
-            results as a single map:map value instead of as an xs:anyAtomicType*
-            sequence .
+            Native option strings; none by default. Options by purpose - result order:
+            "ascending", "descending", "frequency-order", "item-order"; fragment kinds:
+            "any", "document", "properties", "locks"; frequency counting:
+            "fragment-frequency", "item-frequency"; index selection: "type=type",
+            "collation=URI", "timezone=TZ"; result size: "limit=N", "skip=N",
+            "sample=N", "truncate=N"; scoring: "score-logtfidf", "score-logtf",
+            "score-simple", "score-random", "score-zero"; evaluation: "checked",
+            "unchecked", "too-many-positions-error", "eager", "lazy", "concurrent";
+            result format: "map". The native reference describes each option.
         query : str | XqyExpression | None
-            Only include values in fragments selected by the cts:query , and compute
-            frequencies from this set of included values. The values do not need to
-            match the query, but they must occur in fragments selected by the query. The
-            fragments are not filtered to ensure they match the query, but instead
-            selected in the same manner as "unfiltered" cts:search operations. If a
-            string is entered, the string is treated as a cts:word-query of the
-            specified string.
+            Restricts the lexicon to fragments the query selects, and frequencies are
+            counted over those fragments only. Fragments are selected as in an
+            unfiltered search, so a value need only occur in a selected fragment.
         quality_weight : float | XqyExpression | None
-            A document quality weight to use when computing scores. The default is 1.0.
+            Multiplier applied to document quality in relevance scores; the server uses
+            1.0 when omitted.
         forest_ids : int | list[int] | XqyExpression | list[XqyExpression] | None
-            A sequence of IDs of forests to which the search will be constrained. An
-            empty sequence means to search all forests in the database. The default is
-            ().
+            Forest IDs that limit where the operation looks; empty or None means every
+            forest of the database.
         pos : Position | PositionRange | None
             One-based position, or an inclusive two-item [start, end] range.
             Positions accept positive integers or fn.last().
@@ -6334,8 +4282,7 @@ class CtsService(_CtsConstructors):
     ) -> list[ValueHit]:
         """Execute ``cts:field-word-match`` via ``/v1/eval``.
 
-        Returns words from the specified field word lexicon(s) that match a
-        wildcard pattern.
+        Lists words of the field word lexicon that match a wildcard pattern.
 
         Parameters
         ----------
@@ -6344,55 +4291,24 @@ class CtsService(_CtsConstructors):
         pattern : str | XqyExpression
             Wildcard pattern to match.
         options : StringInput
-            Options. The default is (). Options include: "case-sensitive" A
-            case-sensitive match. "case-insensitive" A case-insensitive match.
-            "diacritic-sensitive" A diacritic-sensitive match. "diacritic-insensitive" A
-            diacritic-insensitive match. "ascending" Words should be returned in
-            ascending order. "descending" Words should be returned in descending order.
-            "any" Words from any fragment should be included. "document" Words from
-            document fragments should be included. "properties" Words from properties
-            fragments should be included. "locks" Words from locks fragments should be
-            included. "collation= URI " Use the lexicon with the collation specified by
-            URI . "limit= N " Return no more than N words. You should not use this
-            option with the "skip" option. Use "truncate" instead. "skip= N " Skip over
-            fragments selected by the cts:query to treat the Nth matching fragment as
-            the first fragment. Words from skipped fragments are not included. Only
-            applies when a $query parameter is specified. "sample= N " Return only words
-            from the first N fragments after skip selected by the cts:query . Only
-            applies when a $query parameter is specified. "truncate= N " Include only
-            words from the first N fragments after skip selected by the cts:query . Only
-            applies when a $query parameter is specified. "score-logtfidf" Compute
-            scores using the logtfidf method. Only applies when a $query parameter is
-            specified. "score-logtf" Compute scores using the logtf method. Only applies
-            when a $query parameter is specified. "score-simple" Compute scores using
-            the simple method. Only applies when a $query parameter is specified.
-            "score-random" Compute scores using the random method. Only applies when a
-            $query parameter is specified. "score-zero" Compute all scores as zero. Only
-            applies when a $query parameter is specified. "checked" Word positions
-            should be checked when resolving the query. "unchecked" Word positions
-            should not be checked when resolving the query. "too-many-positions-error"
-            If too much memory is needed to perform positions calculations to check
-            whether a document matches a query, return an XDMP-TOOMANYPOSITIONS error,
-            instead of accepting the document as a match. "concurrent" Perform the work
-            concurrently in another thread. This is a hint to the query optimizer to
-            help parallelize the lexicon work, allowing the calling query to continue
-            performing other work while the lexicon processing occurs. This is
-            especially useful in cases where multiple lexicon calls occur in the same
-            query (for example, resolving many facets in a single query). "map" Return
-            results as a single map:map value instead of as an xs:string* sequence .
+            Native option strings; none by default. Options by purpose - matching
+            sensitivity: "<kind>-sensitive" or "<kind>-insensitive" for case and
+            diacritic; result order: "ascending", "descending"; fragment kinds: "any",
+            "document", "properties", "locks"; index selection: "collation=URI"; result
+            size: "limit=N", "skip=N", "sample=N", "truncate=N"; scoring:
+            "score-logtfidf", "score-logtf", "score-simple", "score-random",
+            "score-zero"; evaluation: "checked", "unchecked",
+            "too-many-positions-error", "concurrent"; result format: "map". The native
+            reference describes each option.
         query : str | XqyExpression | None
-            Only include words in fragments selected by the cts:query . The words do not
-            need to match the query, but the words must occur in fragments selected by
-            the query. The fragments are not filtered to ensure they match the query,
-            but instead selected in the same manner as "unfiltered" cts:search
-            operations. If a string is entered, the string is treated as a
-            cts:word-query of the specified string.
+            Restricts words to fragments the query selects. Selection is unfiltered, so
+            a word need only occur in a selected fragment.
         quality_weight : float | XqyExpression | None
-            A document quality weight to use when computing scores. The default is 1.0.
+            Multiplier applied to document quality in relevance scores; the server uses
+            1.0 when omitted.
         forest_ids : int | list[int] | XqyExpression | list[XqyExpression] | None
-            A sequence of IDs of forests to which the search will be constrained. An
-            empty sequence means to search all forests in the database. The default is
-            ().
+            Forest IDs that limit where the operation looks; empty or None means every
+            forest of the database.
         pos : Position | PositionRange | None
             One-based position, or an inclusive two-item [start, end] range.
             Positions accept positive integers or fn.last().
@@ -6448,64 +4364,32 @@ class CtsService(_CtsConstructors):
     ) -> list[ValueHit]:
         """Execute ``cts:field-words`` via ``/v1/eval``.
 
-        Returns words from the specified field word lexicon.
+        Lists the words of the field word lexicon.
 
         Parameters
         ----------
         field_names : StringInput
             One or more field names.
         start : str | XqyExpression | None
-            A starting word. Returns only this word and any following words from the
-            lexicon. If the parameter is not in the lexicon, then it returns the words
-            beginning with the next word.
+            First word to return; when absent from the lexicon, the result starts at the
+            next word in lexicon order.
         options : StringInput
-            Options. The default is (). Options include: "ascending" Words should be
-            returned in ascending order. "descending" Words should be returned in
-            descending order. "any" Words from any fragment should be included.
-            "document" Words from document fragments should be included. "properties"
-            Words from properties fragments should be included. "locks" Words from locks
-            fragments should be included. "collation= URI " Use the lexicon with the
-            collation specified by URI . "limit= N " Return no more than N words. You
-            should not use this option with the "skip" option. Use "truncate" instead.
-            "skip= N " Skip over fragments selected by the cts:query to treat the Nth
-            fragment as the first fragment. Words from skipped fragments are not
-            included. Only applies when a $query parameter is specified. "sample= N "
-            Return only words from the first N fragments after skip selected by the
-            cts:query . Only applies when a $query parameter is specified. "truncate= N
-            " Include only words from the first N fragments after skip selected by the
-            cts:query . Only applies when a $query parameter is specified.
-            "score-logtfidf" Compute scores using the logtfidf method. Only applies when
-            a $query parameter is specified. "score-logtf" Compute scores using the
-            logtf method. Only applies when a $query parameter is specified.
-            "score-simple" Compute scores using the simple method. Only applies when a
-            $query parameter is specified. "score-random" Compute scores using the
-            random method. Only applies when a $query parameter is specified.
-            "score-zero" Compute all scores as zero. Only applies when a $query
-            parameter is specified. "checked" Word positions should be checked when
-            resolving the query. "unchecked" Word positions should not be checked when
-            resolving the query. "too-many-positions-error" If too much memory is needed
-            to perform positions calculations to check whether a document matches a
-            query, return an XDMP-TOOMANYPOSITIONS error, instead of accepting the
-            document as a match. "concurrent" Perform the work concurrently in another
-            thread. This is a hint to the query optimizer to help parallelize the
-            lexicon work, allowing the calling query to continue performing other work
-            while the lexicon processing occurs. This is especially useful in cases
-            where multiple lexicon calls occur in the same query (for example, resolving
-            many facets in a single query). "map" Return results as a single map:map
-            value instead of as an xs:string* sequence .
+            Native option strings; none by default. Options by purpose - result order:
+            "ascending", "descending"; fragment kinds: "any", "document", "properties",
+            "locks"; index selection: "collation=URI"; result size: "limit=N", "skip=N",
+            "sample=N", "truncate=N"; scoring: "score-logtfidf", "score-logtf",
+            "score-simple", "score-random", "score-zero"; evaluation: "checked",
+            "unchecked", "too-many-positions-error", "concurrent"; result format: "map".
+            The native reference describes each option.
         query : str | XqyExpression | None
-            Only include words in fragments selected by the cts:query . The words do not
-            need to match the query, but the words must occur in fragments selected by
-            the query. The fragments are not filtered to ensure they match the query,
-            but instead selected in the same manner as "unfiltered" cts:search
-            operations. If a string is entered, the string is treated as a
-            cts:word-query of the specified string.
+            Restricts words to fragments the query selects. Selection is unfiltered, so
+            a word need only occur in a selected fragment.
         quality_weight : float | XqyExpression | None
-            A document quality weight to use when computing scores. The default is 1.0.
+            Multiplier applied to document quality in relevance scores; the server uses
+            1.0 when omitted.
         forest_ids : int | list[int] | XqyExpression | list[XqyExpression] | None
-            A sequence of IDs of forests to which the search will be constrained. An
-            empty sequence means to search all forests in the database. The default is
-            ().
+            Forest IDs that limit where the operation looks; empty or None means every
+            forest of the database.
         pos : Position | PositionRange | None
             One-based position, or an inclusive two-item [start, end] range.
             Positions accept positive integers or fn.last().
@@ -6555,14 +4439,12 @@ class CtsService(_CtsConstructors):
     ) -> list:
         """Execute ``cts:fitness`` via ``/v1/eval``.
 
-        Returns the fitness of a node, or of the context node if no node is
-        provided.
+        Gives the fitness of the given node, defaulting to the context node.
 
         Parameters
         ----------
         node : XqyExpression | None
-            A node. Typically this is an item in the result sequence of a cts:search
-            operation.
+            Node to evaluate, usually a ``cts:search`` result item.
         kwargs : dict
             Execution keywords: database, txid, output_type, timeout and namespaces.
 
@@ -6599,15 +4481,13 @@ class CtsService(_CtsConstructors):
     ) -> list:
         """Execute ``cts:frequency`` via ``/v1/eval``.
 
-        Returns an integer representing the number of times in which a
-        particular value occurs in a value lexicon lookup.
+        Gives how often a value returned by a lexicon lookup occurs.
 
         Parameters
         ----------
         value : XqyExpression
-            A value from a lexicon lookup function. For example, a value returned by a
-            function such as cts:values , cts:words , cts:field-values ,
-            cts:field-word-match , or cts:geospatial-boxes .
+            Value returned by a lexicon function such as ``cts:values`` or
+            ``cts:words``.
         kwargs : dict
             Execution keywords: database, txid, output_type, timeout and namespaces.
 
@@ -6667,88 +4547,32 @@ class CtsService(_CtsConstructors):
         geo_indexes : XqyExpression | list[XqyExpression] | None
             A sequence of references to geospatial indexes.
         latitude_bounds : FloatInput
-            A sequence of latitude bounds. The values must be in strictly ascending
-            order, otherwise an exception is thrown.
+            Latitude bucket boundaries, strictly increasing (otherwise an error is
+            raised).
         longitude_bounds : FloatInput
-            A sequence of longitude bounds. The values must be in strictly ascending
-            order, otherwise an exception is thrown.
+            Longitude bucket boundaries, strictly increasing (otherwise an error is
+            raised).
         options : StringInput
-            Options. The default is (). Options include: "ascending" Boxes should be
-            returned in ascending order. "descending" Boxes should be returned in
-            descending order. "gridded" For each side that a bucket is bounded, return
-            the corresponding bound as the edge of the box, instead of the extremum from
-            the points in the bucket. "empties" Include fully-bounded ranges whose
-            frequency is 0. Only empty ranges that have both their upper and lower
-            bounds specified in the $bounds options are returned; any empty ranges that
-            are less than the first bound or greater than the last bound are not
-            returned. For example, if you specify 4 bounds and there are no results for
-            any of the bounds, 3 elements are returned (not 5 elements). "any" Points
-            from any fragment should be included. "document" Points from document
-            fragments should be included. "properties" Points from properties fragments
-            should be included. "locks" Points from locks fragments should be included.
-            "frequency-order" Boxes should be returned ordered by frequency.
-            "item-order" Boxes should be returned ordered by item. "fragment-frequency"
-            Frequency should be the number of fragments with an included point. This
-            option is used with cts:frequency . "item-frequency" Frequency should be the
-            number of occurrences of an included point. This option is used with
-            cts:frequency . "coordinate-system= name " Use the lexicon with the
-            coordinate system specified by name . Allowed values: "wgs84",
-            "wgs84/double", "etrs89", "etrs89/double", "raw", "raw/double". "precision=
-            value " Use the coordinate system at the given precision. Allowed values:
-            float and double . "limit= N " Return no more than N boxes. You should not
-            use this option with the "skip" option. Use "truncate" instead. "skip= N "
-            Skip over fragments selected by the query to treat the Nth matching fragment
-            as the first fragment. Points from skipped fragments are not included. This
-            option affects the number of fragments selected by the query to calculate
-            frequencies. Only applies when a $query parameter is specified. "sample= N "
-            Return only boxes for buckets with at least one point from the first N
-            fragments after skip selected by the query . This option does not affect the
-            number of fragments selected by the query to calculate frequencies. Only
-            applies when a $query parameter is specified. "truncate= N " Include only
-            points from the first N fragments after skip selected by the query . This
-            option affects the number of fragments selected by the query to calculate
-            frequencies. Only applies when a $query parameter is specified.
-            "type=long-lat-point" Specifies the format for the point in the data as
-            longitude first, latitude second. "type=point" Specifies the format for the
-            point in the data as latitude first, longitude second. This is the default
-            format. "score-logtfidf" Compute scores using the logtfidf method. Only
-            applies when a $query parameter is specified. "score-logtf" Compute scores
-            using the logtf method. Only applies when a $query parameter is specified.
-            "score-simple" Compute scores using the simple method. Only applies when a
-            $query parameter is specified. "score-random" Compute scores using the
-            random method. Only applies when a $query parameter is specified.
-            "score-zero" Compute all scores as zero. Only applies when a $query
-            parameter is specified. "checked" Word positions should be checked when
-            resolving the query. "unchecked" Word positions should not be checked when
-            resolving the query. "too-many-positions-error" If too much memory is needed
-            to perform positions calculations to check whether a document matches a
-            query, return an XDMP-TOOMANYPOSITIONS error, instead of accepting the
-            document as a match. "eager" Perform most of the work concurrently before
-            returning the first item from the indexes, and only some of the work
-            sequentially while iterating through the rest of the items. This usually
-            takes the shortest time for a complete item-order result or for any
-            frequency-order result. "lazy" Perform only some the work concurrently
-            before returning the first item from the indexes, and most of the work
-            sequentially while iterating through the rest of the items. This usually
-            takes the shortest time for a small item-order partial result. "concurrent"
-            Perform the work concurrently in another thread. This is a hint to the query
-            optimizer to help parallelize the lexicon work, allowing the calling query
-            to continue performing other work while the lexicon processing occurs. This
-            is especially useful in cases where multiple lexicon calls occur in the same
-            query (for example, resolving many facets in a single query). "map" Return
-            results as a single map:map value instead of as a cts:box* sequence .
+            Native option strings; none by default. Options by purpose - result order:
+            "ascending", "descending", "frequency-order", "item-order"; bucket output:
+            "gridded", "empties"; result size: "limit=N", "skip=N", "sample=N",
+            "truncate=N"; fragment kinds: "any", "document", "properties", "locks";
+            frequency counting: "fragment-frequency", "item-frequency"; index selection:
+            "coordinate-system=name", "precision=value", "type=long-lat-point",
+            "type=point"; scoring: "score-logtfidf", "score-logtf", "score-simple",
+            "score-random", "score-zero"; evaluation: "checked", "unchecked",
+            "too-many-positions-error", "eager", "lazy", "concurrent", "map". The native
+            reference describes each option.
         query : str | XqyExpression | None
-            Only include points in fragments selected by this query, and compute
-            frequencies from this set of included points. The points do not need to
-            match the query, but they must occur in fragments selected by the query. The
-            fragments are not filtered to ensure they match the query, but instead
-            selected in the same manner as "unfiltered" cts:search operations.
+            Restricts points to fragments the query selects, and frequencies are counted
+            over those fragments only. Selection is unfiltered, so a point need only
+            occur in a selected fragment.
         quality_weight : float | XqyExpression | None
-            A document quality weight to use when computing scores. The default is 1.0.
+            Multiplier applied to document quality in relevance scores; the server uses
+            1.0 when omitted.
         forest_ids : int | list[int] | XqyExpression | list[XqyExpression] | None
-            A sequence of IDs of forests to which the search will be constrained. An
-            empty sequence means to search all forests in the database. The default is
-            ().
+            Forest IDs that limit where the operation looks; empty or None means every
+            forest of the database.
         pos : Position | PositionRange | None
             One-based position, or an inclusive two-item [start, end] range.
             Positions accept positive integers or fn.last().
@@ -6813,141 +4637,46 @@ class CtsService(_CtsConstructors):
         Parameters
         ----------
         geo_element_name_1 : str | XqyExpression
-            A QName identifying the first lexicon. This must reference a geospatial
-            lexicon. If it is an element child or JSON property child geospatial
-            lexicon, pass the child QName in the child-1-name-1 parameter. For an
-            element, element attribute, or JSON property child pair geospatial lexicon,
-            pass the child QNames in child-1-name-1 and child-1-name-2 .
+            QName of the first lexicon, which must be geospatial. For child-based
+            lexicons give the child QName(s) in ``child_1_name_*``.
         geo_element_name_2 : str | XqyExpression
-            A QName identifying the first lexicon. This must reference a geospatial
-            lexicon. If it is an element child or JSON property child geospatial
-            lexicon, pass the child QName in the child-2-name-1 parameter. For an
-            element, element attribute, or JSON property child pair geospatial lexicon,
-            pass the child QNames in child-2-name-1 and child-2-name-2 .
+            QName of the second lexicon, which must be geospatial. For child-based
+            lexicons give the child QName(s) in ``child_2_name_*``.
         child_1_name_1 : str | XqyExpression | None
-            An element, element attribute QName or JSON property name identifying the
-            child of geo-element-name-1 that holds either the lat and longitude
-            coordinates (element child geospatial lexicon) or the latitude coordinate
-            (element/attribute/JSON property child pair geospatial lexicon). Use an
-            empty sequence if geo-element-name-1 identifies an element or JSON property
-            geospatial lexicon.
+            Child of ``geo_element_name_1`` holding the whole point (child lexicon) or
+            the latitude (child pair lexicon); empty otherwise.
         child_1_name_2 : str | XqyExpression | None
-            An element, element attribute QName or JSON property name identifying the
-            child of geo-element-name-1 that holds the longitude coordinate when working
-            with an element/attribute/JSON property child pair geospatial lexicon. Use
-            empty sequence for an element or JSON property geospatial lexicon or element
-            or JSON property child geospatial lexicon.
+            Longitude child of ``geo_element_name_1`` for a child pair lexicon; empty
+            otherwise.
         child_2_name_1 : str | XqyExpression | None
-            An element, element attribute QName or JSON property name identifying the
-            child of geo-element-name-2 that holds either the lat and longitude
-            coordinates (element child geospatial lexicon) or the latitude coordinate
-            (element/attribute/JSON property child pair geospatial lexicon). Use an
-            empty sequence if geo-element-name-2 identifies an element or JSON property
-            geospatial lexicon.
+            Child of ``geo_element_name_2`` holding the whole point (child lexicon) or
+            the latitude (child pair lexicon); empty otherwise.
         child_2_name_2 : str | XqyExpression | None
-            An element, element attribute QName or JSON property name identifying the
-            child of geo-element-name-2 that holds the longitude coordinate when working
-            with an element/attribute/JSON property child pair geospatial lexicon. Use
-            empty sequence for an element or JSON property geospatial lexicon or element
-            or JSON property child geospatial lexicon.
+            Longitude child of ``geo_element_name_2`` for a child pair lexicon; empty
+            otherwise.
         options : StringInput
-            Options. The default is (). The following options are available:
-            "geospatial-format= format " For both geospatial lexicons, use the kind of
-            geospatial lexicon specified by format (element, element-child,
-            element-pair, or element-attribute-pair). If neither of the child QNames is
-            specified, the default is "element"; if only the first of the child QNames
-            is specified, the default is "element-child:; if both child QNames are
-            specified, the default is "element-pair". If the selection is not compatible
-            with the number of geospatial QNames specified, an error is raised.
-            "geospatial-format-1= format " For the first geospatial lexicon, use the
-            kind of geospatial lexicon specified by format (element, element-child,
-            element-pair, or element-attribute-pair). If neither of the child QNames is
-            specified, the default is "element"; if only the first of the child QNames
-            is specified, the default is "element-child:; if both child QNames are
-            specified, the default is "element-pair". If the selection is not compatible
-            with the number of geospatial QNames specified, an error is raised.
-            "geospatial-format-2= format " For the second geospatial lexicons, use the
-            kind of geospatial lexicon specified by format (element, element-child,
-            element-pair, or element-attribute-pair). If neither of the child QNames is
-            specified, the default is "element"; if only the first of the child QNames
-            is specified, the default is "element-child:; if both child QNames are
-            specified, the default is "element-pair". If the selection is not compatible
-            with the number of geospatial QNames specified, an error is raised.
-            "ascending" Co-occurrences should be returned in ascending order.
-            "descending" Co-occurrences should be returned in descending order. "any"
-            Co-occurrences from any fragment should be included. "document"
-            Co-occurrences from document fragments should be included. "properties"
-            Co-occurrences from properties fragments should be included. "locks"
-            Co-occurrences from locks fragments should be included. "frequency-order"
-            Co-occurrences should be returned ordered by frequency. "item-order"
-            Co-occurrences should be returned ordered by item. "fragment-frequency"
-            Frequency should be the number of fragments with an included co-occurrences.
-            This option is used with cts:frequency . "item-frequency" Frequency should
-            be the number of occurrences of an included co-occurrence. This option is
-            used with cts:frequency . "coordinate-system= name " For both geospatial
-            lexicons, use the coordinate system specified by name . Allowed values:
-            "wgs84", "wgs84/double", "etrs89", "etrs89/double", "raw", "raw/double".
-            "coordinate-system-1= string " For the first geospatial lexicon, use the
-            coordinate system specified by name . "coordinate-system-2= string " For the
-            second geospatial lexicons, use the coordinate system specified by name .
-            "ordered" Include co-occurrences only when the value from the first lexicon
-            appears before the value from the second lexicon. Requires that word
-            positions be enabled for both lexicons. "reversed" Consider the second
-            lexicon as the first and vice versa. "proximity= N " Include co-occurrences
-            only when the values appear within N words of each other. Requires that word
-            positions be enabled for both lexicons. "limit= N " Return no more than N
-            co-occurrences. You should not use this option with the "skip" option. Use
-            "truncate" instead. "skip= N " Skip over fragments selected by the query to
-            treat the Nth matching fragment as the first fragment. Co-occurrences from
-            skipped fragments are not included. This option affects the number of
-            fragments selected by the query to calculate frequencies. Only applies when
-            a $query parameter is specified. "sample= N " Return only co-occurrences
-            from the first N fragments after skip selected by the query . This option
-            does not affect the number of fragments selected by the query to calculate
-            frequencies. Only applies when a $query parameter is specified. "truncate= N
-            " Include only co-occurrences from the first N fragments after skip selected
-            by the query . This option affects the number of fragments selected by the
-            query to calculate frequencies. Only applies when a $query parameter is
-            specified. "score-logtfidf" Compute scores using the logtfidf method. Only
-            applies when a $query parameter is specified. "score-logtf" Compute scores
-            using the logtf method. Only applies when a $query parameter is specified.
-            "score-simple" Compute scores using the simple method. Only applies when a
-            $query parameter is specified. "score-random" Compute scores using the
-            random method. Only applies when a $query parameter is specified.
-            "score-zero" Compute all scores as zero. Only applies when a $query
-            parameter is specified. "checked" Word positions should be checked when
-            resolving the query. "unchecked" Word positions should not be checked when
-            resolving the query. "too-many-positions-error" If too much memory is needed
-            to perform positions calculations to check whether a document matches a
-            query, return an XDMP-TOOMANYPOSITIONS error, instead of accepting the
-            document as a match. "eager" Perform most of the work concurrently before
-            returning the first item from the indexes, and only some of the work
-            sequentially while iterating through the rest of the items. This usually
-            takes the shortest time for a complete item-order result or for any
-            frequency-order result. "lazy" Perform only some the work concurrently
-            before returning the first item from the indexes, and most of the work
-            sequentially while iterating through the rest of the items. This usually
-            takes the shortest time for a small item-order partial result. "concurrent"
-            Perform the work concurrently in another thread. This is a hint to the query
-            optimizer to help parallelize the lexicon work, allowing the calling query
-            to continue performing other work while the lexicon processing occurs. This
-            is especially useful in cases where multiple lexicon calls occur in the same
-            query (for example, resolving many facets in a single query). "map" Return
-            results as a single map:map value instead of as a
-            element(cts:co-occurrence)* sequence .
+            Native option strings; none by default. Options by purpose - index
+            selection: "geospatial-format=format", "geospatial-format-1=format",
+            "geospatial-format-2=format", "coordinate-system=name",
+            "coordinate-system-1=string", "coordinate-system-2=string"; result order:
+            "ascending", "descending", "frequency-order", "item-order"; co-occurrence:
+            "ordered", "reversed", "proximity=N"; fragment kinds: "any", "document",
+            "properties", "locks"; frequency counting: "fragment-frequency",
+            "item-frequency"; result size: "limit=N", "skip=N", "sample=N",
+            "truncate=N"; scoring: "score-logtfidf", "score-logtf", "score-simple",
+            "score-random", "score-zero"; evaluation: "checked", "unchecked",
+            "too-many-positions-error", "eager", "lazy", "concurrent", "map". The native
+            reference describes each option.
         query : str | XqyExpression | None
-            Only include co-occurrences in fragments selected by this query, and compute
-            frequencies from this set of included co-occurrences. The co-occurrences do
-            not need to match the query, but they must occur in fragments selected by
-            the query. The fragments are not filtered to ensure they match the query,
-            but instead selected in the same manner as "unfiltered" cts:search
-            operations.
+            Restricts co-occurrences to fragments the query selects, and frequencies are
+            counted over those fragments only. Selection is unfiltered, so a pair need
+            only occur in a selected fragment.
         quality_weight : float | XqyExpression | None
-            A document quality weight to use when computing scores. The default is 1.0.
+            Multiplier applied to document quality in relevance scores; the server uses
+            1.0 when omitted.
         forest_ids : int | list[int] | XqyExpression | list[XqyExpression] | None
-            A sequence of IDs of forests to which the search will be constrained. An
-            empty sequence means to search all forests in the database. The default is
-            ().
+            Forest IDs that limit where the operation looks; empty or None means every
+            forest of the database.
         kwargs : dict
             Execution keywords: database, txid, output_type, timeout and namespaces.
 
@@ -6997,21 +4726,18 @@ class CtsService(_CtsConstructors):
     ) -> list:
         """Execute ``cts:highlight`` via ``/v1/eval``.
 
-        Returns a copy of the node, replacing any text matching the query with
-        the specified expression.
+        Copies the node, substituting the result of an expression for each text match of
+        the query.
 
         Parameters
         ----------
         node : XqyExpression
-            A node to highlight. The node must be either a document node or an element
-            node; it cannot be a text node.
+            Document or element node to process (text nodes are not accepted).
         query : str | XqyExpression
-            A query specifying the text to highlight. If a string is entered, the string
-            is treated as a cts:word-query of the specified string.
+            Query whose text matches are processed; a plain string acts as a word query.
         expr : XqyExpression | list[XqyExpression] | None
-            An expression with which to replace each match. You can use the variables
-            $cts:text , $cts:node , $cts:queries , $cts:start , and $cts:action
-            (described below) in the expression.
+            Replacement expression evaluated per match; it can refer to the ``$cts:*``
+            match variables (text, node, queries, start, action).
         kwargs : dict
             Execution keywords: database, txid, output_type, timeout and namespaces.
 
@@ -7055,8 +4781,7 @@ class CtsService(_CtsConstructors):
     ) -> list[ValueHit]:
         """Execute ``cts:json-property-word-match`` via ``/v1/eval``.
 
-        Returns words from the specified JSON property word lexicon(s) that
-        match a wildcard pattern.
+        Lists words of the JSON property word lexicon that match a wildcard pattern.
 
         Parameters
         ----------
@@ -7065,55 +4790,24 @@ class CtsService(_CtsConstructors):
         pattern : str | XqyExpression | None
             Wildcard pattern to match.
         options : StringInput
-            Options. The default is (). Options include: "case-sensitive" A
-            case-sensitive match. "case-insensitive" A case-insensitive match.
-            "diacritic-sensitive" A diacritic-sensitive match. "diacritic-insensitive" A
-            diacritic-insensitive match. "ascending" Words should be returned in
-            ascending order. "descending" Words should be returned in descending order.
-            "any" Words from any fragment should be included. "document" Words from
-            document fragments should be included. "properties" Words from properties
-            fragments should be included. "locks" Words from locks fragments should be
-            included. "collation= URI " Use the lexicon with the collation specified by
-            URI . "limit= N " Return no more than N words. You should not use this
-            option with the "skip" option. Use "truncate" instead. "skip= N " Skip over
-            fragments selected by the cts:query to treat the Nth fragment as the first
-            fragment. Words from skipped fragments are not included. Only applies when a
-            $query parameter is specified. "sample= N " Return only words from the first
-            N fragments after skip selected by the cts:query . Only applies when a
-            $query parameter is specified. "truncate= N " Include only words from the
-            first N fragments after skip selected by the cts:query . Only applies when a
-            $query parameter is specified. "score-logtfidf" Compute scores using the
-            logtfidf method. Only applies when a $query parameter is specified.
-            "score-logtf" Compute scores using the logtf method. Only applies when a
-            $query parameter is specified. "score-simple" Compute scores using the
-            simple method. Only applies when a $query parameter is specified.
-            "score-random" Compute scores using the random method. Only applies when a
-            $query parameter is specified. "score-zero" Compute all scores as zero. Only
-            applies when a $query parameter is specified. "checked" Word positions
-            should be checked when resolving the query. "unchecked" Word positions
-            should not be checked when resolving the query. "too-many-positions-error"
-            If too much memory is needed to perform positions calculations to check
-            whether a document matches a query, return an XDMP-TOOMANYPOSITIONS error,
-            instead of accepting the document as a match. "concurrent" Perform the work
-            concurrently in another thread. This is a hint to the query optimizer to
-            help parallelize the lexicon work, allowing the calling query to continue
-            performing other work while the lexicon processing occurs. This is
-            especially useful in cases where multiple lexicon calls occur in the same
-            query (for example, resolving many facets in a single query). "map" Return
-            results as a single map:map value instead of as an xs:string* sequence .
+            Native option strings; none by default. Options by purpose - matching
+            sensitivity: "<kind>-sensitive" or "<kind>-insensitive" for case and
+            diacritic; result order: "ascending", "descending"; fragment kinds: "any",
+            "document", "properties", "locks"; index selection: "collation=URI"; result
+            size: "limit=N", "skip=N", "sample=N", "truncate=N"; scoring:
+            "score-logtfidf", "score-logtf", "score-simple", "score-random",
+            "score-zero"; evaluation: "checked", "unchecked",
+            "too-many-positions-error", "concurrent", "map". The native reference
+            describes each option.
         query : str | XqyExpression | None
-            Only include words in fragments selected by the cts:query . The words do not
-            need to match the query, but the words must occur in fragments selected by
-            the query. The fragments are not filtered to ensure they match the query,
-            but instead selected in the same manner as "unfiltered" cts:search
-            operations. If a string is entered, the string is treated as a
-            cts:word-query of the specified string.
+            Restricts words to fragments the query selects. Selection is unfiltered, so
+            a word need only occur in a selected fragment.
         quality_weight : float | XqyExpression | None
-            A document quality weight to use when computing scores. The default is 1.0.
+            Multiplier applied to document quality in relevance scores; the server uses
+            1.0 when omitted.
         forest_ids : int | list[int] | XqyExpression | list[XqyExpression] | None
-            A sequence of IDs of forests to which the search will be constrained. An
-            empty sequence means to search all forests in the database. The default is
-            ().
+            Forest IDs that limit where the operation looks; empty or None means every
+            forest of the database.
         pos : Position | PositionRange | None
             One-based position, or an inclusive two-item [start, end] range.
             Positions accept positive integers or fn.last().
@@ -7169,64 +4863,32 @@ class CtsService(_CtsConstructors):
     ) -> list[ValueHit]:
         """Execute ``cts:json-property-words`` via ``/v1/eval``.
 
-        Returns words from the specified JSON property word lexicon.
+        Lists the words of the JSON property word lexicon.
 
         Parameters
         ----------
         property_names : StringInput
             One or more property names.
         start : str | XqyExpression | None
-            A starting word. Returns only this word and any following words from the
-            lexicon. If the parameter is not in the lexicon, then it returns the words
-            beginning with the next word.
+            First word to return; when absent from the lexicon, the result starts at the
+            next word in lexicon order.
         options : StringInput
-            Options. The default is (). Options include: "ascending" Words should be
-            returned in ascending order. "descending" Words should be returned in
-            descending order. "any" Words from any fragment should be included.
-            "document" Words from document fragments should be included. "properties"
-            Words from properties fragments should be included. "locks" Words from locks
-            fragments should be included. "collation= URI " Use the lexicon with the
-            collation specified by URI . "limit= N " Return no more than N words. You
-            should not use this option with the "skip" option. Use "truncate" instead.
-            "skip= N " Skip over fragments selected by the cts:query to treat the Nth
-            fragment as the first fragment. Words from skipped fragments are not
-            included. Only applies when a $query parameter is specified. "sample= N "
-            Return only words from the first N fragments after skip selected by the
-            cts:query . Only applies when a $query parameter is specified. "truncate= N
-            " Include only words from the first N fragments after skip selected by the
-            cts:query . Only applies when a $query parameter is specified.
-            "score-logtfidf" Compute scores using the logtfidf method. Only applies when
-            a $query parameter is specified. "score-logtf" Compute scores using the
-            logtf method. Only applies when a $query parameter is specified.
-            "score-simple" Compute scores using the simple method. Only applies when a
-            $query parameter is specified. "score-random" Compute scores using the
-            random method. Only applies when a $query parameter is specified.
-            "score-zero" Compute all scores as zero. Only applies when a $query
-            parameter is specified. "checked" Word positions should be checked when
-            resolving the query. "unchecked" Word positions should not be checked when
-            resolving the query. "too-many-positions-error" If too much memory is needed
-            to perform positions calculations to check whether a document matches a
-            query, return an XDMP-TOOMANYPOSITIONS error, instead of accepting the
-            document as a match. "concurrent" Perform the work concurrently in another
-            thread. This is a hint to the query optimizer to help parallelize the
-            lexicon work, allowing the calling query to continue performing other work
-            while the lexicon processing occurs. This is especially useful in cases
-            where multiple lexicon calls occur in the same query (for example, resolving
-            many facets in a single query). "map" Return results as a single map:map
-            value instead of as an xs:string* sequence .
+            Native option strings; none by default. Options by purpose - result order:
+            "ascending", "descending"; fragment kinds: "any", "document", "properties",
+            "locks"; index selection: "collation=URI"; result size: "limit=N", "skip=N",
+            "sample=N", "truncate=N"; scoring: "score-logtfidf", "score-logtf",
+            "score-simple", "score-random", "score-zero"; evaluation: "checked",
+            "unchecked", "too-many-positions-error", "concurrent", "map". The native
+            reference describes each option.
         query : str | XqyExpression | None
-            Only include words in fragments selected by the cts:query . The words do not
-            need to match the query, but the words must occur in fragments selected by
-            the query. The fragments are not filtered to ensure they match the query,
-            but instead selected in the same manner as "unfiltered" cts:search
-            operations. If a string is entered, the string is treated as a
-            cts:word-query of the specified string.
+            Restricts words to fragments the query selects. Selection is unfiltered, so
+            a word need only occur in a selected fragment.
         quality_weight : float | XqyExpression | None
-            A document quality weight to use when computing scores. The default is 1.0.
+            Multiplier applied to document quality in relevance scores; the server uses
+            1.0 when omitted.
         forest_ids : int | list[int] | XqyExpression | list[XqyExpression] | None
-            A sequence of IDs of forests to which the search will be constrained. An
-            empty sequence means to search all forests in the database. The default is
-            ().
+            Forest IDs that limit where the operation looks; empty or None means every
+            forest of the database.
         pos : Position | PositionRange | None
             One-based position, or an inclusive two-item [start, end] range.
             Positions accept positive integers or fn.last().
@@ -7284,15 +4946,15 @@ class CtsService(_CtsConstructors):
         Parameters
         ----------
         values : XqyExpression | list[XqyExpression] | None
-            References to two range indexes. The types of the range indexes must be
-            numeric. If the size of this sequence is not 2, the function returns the
-            empty sequence.
+            Exactly two numeric range index references; any other count yields an empty
+            result.
         options : StringInput
-            Same as the "options" parameter in cts:aggregate .
+            Aggregate options, as for ``cts:aggregate``.
         query : str | XqyExpression | None
-            Same as the "query" parameter in cts:aggregate .
+            Restricts the input values to fragments the query selects, as for
+            ``cts:aggregate``.
         forest_ids : int | list[int] | XqyExpression | list[XqyExpression] | None
-            Same as the "forest-ids" parameter in cts:aggregate .
+            Forest IDs that limit where the operation looks, as for ``cts:aggregate``.
         kwargs : dict
             Execution keywords: database, txid, output_type, timeout and namespaces.
 
@@ -7340,59 +5002,30 @@ class CtsService(_CtsConstructors):
     ) -> list:
         """Execute ``cts:match-regions`` via ``/v1/eval``.
 
-        Find regions in documents that have a spatial relationship to one or
-        more caller-supplied regions.
+        Locates regions in documents that relate spatially to the given regions.
 
         Parameters
         ----------
         range_indexes : XqyExpression | list[XqyExpression] | None
-            References to range indexes that store the string serialization of regions
-            to match against.
+            Range indexes holding serialized regions to compare.
         operation : str | XqyExpression
-            The operation to test. Must be one of the following: contains , covered-by ,
-            covers , crosses , disjoint , equals , intersects , overlaps , touches ,
-            within . See the Usage Notes for details.
+            Spatial relationship to test: contains, covered-by, covers, crosses,
+            disjoint, equals, intersects, overlaps, touches or within.
         regions : XqyExpression | list[XqyExpression] | None
-            One or more cts:region values to test against. A region matches if it
-            matches against any of these regions.
+            Regions to compare with; a relationship with any one is enough.
         options : StringInput
-            String options you can use to control the operation. The following options
-            are supported: "coordinate-system= value " Use the given coordinate system.
-            Valid values are wgs84 , wgs84/double , etrs89 , etrs89/double , raw and
-            raw/double . Defaults to the governing coordinating system. "precision=
-            value " Use the coordinate system at the given precision. Allowed values:
-            float and double . Defaults to the precision of the governing coordinate
-            system. "units= value " Compute distances and radii of circles using the
-            given units. Allowed values: miles (default), km , feet , and meters .
-            "strings" Return results as strings instead of as cts:region values. "any"
-            Co-occurrences from any fragment should be included. "document"
-            Co-occurrences from document fragments should be included. "properties"
-            Co-occurrences from properties fragments should be included. "locks"
-            Co-occurrences from locks fragments should be included. "fragment-frequency"
-            Frequency should be the number of fragments with an included co-occurrence.
-            This option is used with cts:frequency . "item-frequency" Frequency should
-            be the number of occurrences of an included co-occurrence. This option is
-            used with cts:frequency . "checked" Word positions should be checked when
-            resolving the query. "unchecked" Word positions should not be checked when
-            resolving the query. "too-many-positions-error" If too much memory is needed
-            to perform positions calculations to check whether a document matches a
-            query, return an XDMP-TOOMANYPOSITIONS error, instead of accepting the
-            document as a match. "concurrent" Perform the work concurrently in another
-            thread. This is a hint to the query optimizer to help parallelize the
-            lexicon work, allowing the calling query to continue performing other work
-            while the lexicon processing occurs. This is especially useful in cases
-            where multiple lexicon calls occur in the same query (for example, resolving
-            many facets in a single query).
+            Native option strings. Options by purpose - index selection:
+            "coordinate-system=value", "precision=value"; distance units: "units=value";
+            result format: "strings"; fragment kinds: "any", "document", "properties",
+            "locks"; frequency counting: "fragment-frequency", "item-frequency";
+            evaluation: "checked", "unchecked", "too-many-positions-error",
+            "concurrent". The native reference describes each option.
         query : str | XqyExpression | None
-            Limit the region comparison to documents that match this query. Also,
-            compute frequencies from the set of included regions. The values do not need
-            to match the query, but they must occur in fragments selected by the query.
-            The fragments are not filtered to ensure they match the query. Instead, they
-            are selected in the same manner as "unfiltered" cts:search operations.
+            Restricts the comparison to fragments the query selects, which also scope
+            the frequencies. Selection is unfiltered.
         forest_ids : int | list[int] | XqyExpression | list[XqyExpression] | None
-            A sequence of IDs of forests to which the search should be constrained. An
-            empty sequence means search all forests in the database. The default is an
-            empty sequence.
+            Forest IDs that limit where the operation looks; empty or None means every
+            forest of the database.
         kwargs : dict
             Execution keywords: database, txid, output_type, timeout and namespaces.
 
@@ -7447,11 +5080,12 @@ class CtsService(_CtsConstructors):
         range_index : XqyExpression
             Reference to a range index.
         options : StringInput
-            Same as the "options" parameter in cts:aggregate .
+            Aggregate options, as for ``cts:aggregate``.
         query : str | XqyExpression | None
-            Same as the "query" parameter in cts:aggregate .
+            Restricts the input values to fragments the query selects, as for
+            ``cts:aggregate``.
         forest_ids : int | list[int] | XqyExpression | list[XqyExpression] | None
-            Same as the "forest-ids" parameter in cts:aggregate .
+            Forest IDs that limit where the operation looks, as for ``cts:aggregate``.
         kwargs : dict
             Execution keywords: database, txid, output_type, timeout and namespaces.
 
@@ -7498,7 +5132,7 @@ class CtsService(_CtsConstructors):
         Parameters
         ----------
         arg : FloatInput
-            The sequence of values. The values should be the result of a lexicon lookup.
+            Values to evaluate, normally obtained from a lexicon lookup.
         kwargs : dict
             Execution keywords: database, txid, output_type, timeout and namespaces.
 
@@ -7546,11 +5180,12 @@ class CtsService(_CtsConstructors):
         range_index : XqyExpression
             Reference to a range index.
         options : StringInput
-            Same as the "options" parameter in cts:aggregate .
+            Aggregate options, as for ``cts:aggregate``.
         query : str | XqyExpression | None
-            Same as the "query" parameter in cts:aggregate .
+            Restricts the input values to fragments the query selects, as for
+            ``cts:aggregate``.
         forest_ids : int | list[int] | XqyExpression | list[XqyExpression] | None
-            Same as the "forest-ids" parameter in cts:aggregate .
+            Forest IDs that limit where the operation looks, as for ``cts:aggregate``.
         kwargs : dict
             Execution keywords: database, txid, output_type, timeout and namespaces.
 
@@ -7644,8 +5279,7 @@ class CtsService(_CtsConstructors):
     ) -> list:
         """Execute ``cts:percent-rank`` via ``/v1/eval``.
 
-        Returns the rank of a value in a data set as a percentage of the data
-        set.
+        Gives a value's rank within a data set as a percentage.
 
         Parameters
         ----------
@@ -7654,13 +5288,9 @@ class CtsService(_CtsConstructors):
         value : str | int | float | bool | XqyExpression
             The value to be "ranked".
         options : StringInput
-            Options. The default is (). Options include: "ascending"(default) Rank the
-            value as if the sequence was sorted in ascending order. "descending" Rank
-            the value as if the sequence was sorted in descending order. "collation= URI
-            " Applies only when $arg is of the xs:string type. If no specified, the
-            default collation is used. "coordinate-system= name " Applies only when $arg
-            is of the cts:point type. If no specified, the default coordinate system is
-            used.
+            Native option strings; none by default. Options by purpose - result order:
+            "ascending" (default), "descending"; index selection: "collation=URI",
+            "coordinate-system=name". The native reference describes each option.
         kwargs : dict
             Execution keywords: database, txid, output_type, timeout and namespaces.
 
@@ -7698,12 +5328,12 @@ class CtsService(_CtsConstructors):
     ) -> list:
         """Execute ``cts:percentile`` via ``/v1/eval``.
 
-        Returns a sequence of percentile(s) given a sequence of percentage(s).
+        Computes the value at each requested percentage of the data set.
 
         Parameters
         ----------
         arg : FloatInput
-            The sequence of values. The values should be the result of a lexicon lookup.
+            Values to evaluate, normally obtained from a lexicon lookup.
         p : FloatInput
             The sequence of percentage(s).
         kwargs : dict
@@ -7795,14 +5425,12 @@ class CtsService(_CtsConstructors):
     ) -> list:
         """Execute ``cts:quality`` via ``/v1/eval``.
 
-        Returns the quality of a node, or of the context node if no node is
-        provided.
+        Gives the quality of the given node, defaulting to the context node.
 
         Parameters
         ----------
         node : XqyExpression | None
-            A node. Typically this is an item in the result sequence of a cts:search
-            operation.
+            Node to evaluate, usually a ``cts:search`` result item.
         kwargs : dict
             Execution keywords: database, txid, output_type, timeout and namespaces.
 
@@ -7849,7 +5477,7 @@ class CtsService(_CtsConstructors):
     ) -> list:
         """Execute ``cts:rank`` via ``/v1/eval``.
 
-        Returns the rank of a value in a data set.
+        Gives a value's position within a data set.
 
         Parameters
         ----------
@@ -7858,13 +5486,9 @@ class CtsService(_CtsConstructors):
         value : str | int | float | bool | XqyExpression
             The value to be "ranked".
         options : StringInput
-            Options. The default is (). Options include: "ascending"(default) Rank the
-            value as if the sequence was sorted in ascending order. "descending" Rank
-            the value as if the sequence was sorted in descending order. "collation= URI
-            " Applies only when $arg is of the xs:string type. If no specified, the
-            default collation is used. "coordinate-system= name " Applies only when $arg
-            is of the cts:point type. If no specified, the default coordinate system is
-            used.
+            Native option strings; none by default. Options by purpose - result order:
+            "ascending" (default), "descending"; index selection: "collation=URI",
+            "coordinate-system=name". The native reference describes each option.
         kwargs : dict
             Execution keywords: database, txid, output_type, timeout and namespaces.
 
@@ -7950,12 +5574,10 @@ class CtsService(_CtsConstructors):
         Parameters
         ----------
         node : XqyExpression | None
-            A node. Typically this is an item in the result sequence of a cts:search
-            operation. If this parameter is omitted, the context node is used.
+            Node to evaluate, usually a ``cts:search`` result item; defaults to the
+            context node.
         output_kind : str | XqyExpression | None
-            The output kind. It can be either "element" or "object". With "element", the
-            built-in returns an XML element. With "object", the built-in returns a
-            map:map. The default is "element".
+            Result shape: "element" (default, XML) or "object" (map).
         kwargs : dict
             Execution keywords: database, txid, output_type, timeout and namespaces.
 
@@ -7993,16 +5615,14 @@ class CtsService(_CtsConstructors):
     ) -> list:
         """Execute ``cts:remainder`` via ``/v1/eval``.
 
-        Returns an estimated search result size for a node, or of the context
-        node if no node is provided.
+        Estimates how many results remain from the given node (default: context node)
+        onward.
 
         Parameters
         ----------
         node : XqyExpression | None
-            A node. Typically this is an item in the result sequence of a cts:search
-            operation. If you specify the first item from a cts:search expression, then
-            cts:remainder will return an estimate of the number of fragments that match
-            that expression.
+            Node to evaluate, usually a ``cts:search`` result; for the first result the
+            estimate covers the whole search.
         kwargs : dict
             Execution keywords: database, txid, output_type, timeout and namespaces.
 
@@ -8040,14 +5660,12 @@ class CtsService(_CtsConstructors):
     ) -> list:
         """Execute ``cts:score`` via ``/v1/eval``.
 
-        Returns the score of a node, or of the context node if no node is
-        provided.
+        Gives the score of the given node, defaulting to the context node.
 
         Parameters
         ----------
         node : XqyExpression | None
-            A node. Typically this is an item in the result sequence of a cts:search
-            operation.
+            Node to evaluate, usually a ``cts:search`` result item.
         kwargs : dict
             Execution keywords: database, txid, output_type, timeout and namespaces.
 
@@ -8088,19 +5706,19 @@ class CtsService(_CtsConstructors):
     ) -> list:
         """Execute ``cts:stddev`` via ``/v1/eval``.
 
-        Returns a frequency-weighted sample standard deviation given a value
-        lexicon.
+        Computes the frequency-weighted sample standard deviation of a value lexicon.
 
         Parameters
         ----------
         range_index : XqyExpression
-            Reference to a range index. The type of the range index must be numeric.
+            Reference to a numeric range index.
         options : StringInput
-            Same as the "options" parameter in cts:aggregate .
+            Aggregate options, as for ``cts:aggregate``.
         query : str | XqyExpression | None
-            Same as the "query" parameter in cts:aggregate .
+            Restricts the input values to fragments the query selects, as for
+            ``cts:aggregate``.
         forest_ids : int | list[int] | XqyExpression | list[XqyExpression] | None
-            Same as the "forest-ids" parameter in cts:aggregate .
+            Forest IDs that limit where the operation looks, as for ``cts:aggregate``.
         kwargs : dict
             Execution keywords: database, txid, output_type, timeout and namespaces.
 
@@ -8146,19 +5764,20 @@ class CtsService(_CtsConstructors):
     ) -> list:
         """Execute ``cts:stddev-p`` via ``/v1/eval``.
 
-        Returns a frequency-weighted standard deviation of the population given
-        a value lexicon.
+        Computes the frequency-weighted standard deviation of the population of a value
+        lexicon.
 
         Parameters
         ----------
         range_index : XqyExpression
-            Reference to a range index. The type of the range index must be numeric.
+            Reference to a numeric range index.
         options : StringInput
-            Same as the "options" parameter in cts:aggregate .
+            Aggregate options, as for ``cts:aggregate``.
         query : str | XqyExpression | None
-            Same as the "query" parameter in cts:aggregate .
+            Restricts the input values to fragments the query selects, as for
+            ``cts:aggregate``.
         forest_ids : int | list[int] | XqyExpression | list[XqyExpression] | None
-            Same as the "forest-ids" parameter in cts:aggregate .
+            Forest IDs that limit where the operation looks, as for ``cts:aggregate``.
         kwargs : dict
             Execution keywords: database, txid, output_type, timeout and namespaces.
 
@@ -8210,11 +5829,10 @@ class CtsService(_CtsConstructors):
         text : str | XqyExpression
             A word or phrase to stem.
         language : str | XqyExpression | None
-            A language to use for stemming. If not supplied, it uses the database
-            default language.
+            Stemming language; the database default when omitted.
         part_of_speech : str | XqyExpression | None
-            A part of speech to use for stemming. The default is the unspecified part of
-            speech. This parameter is for testing custom stemmers.
+            Part of speech for stemming, unspecified by default; meant for testing
+            custom stemmers.
         kwargs : dict
             Execution keywords: database, txid, output_type, timeout and namespaces.
 
@@ -8266,11 +5884,12 @@ class CtsService(_CtsConstructors):
         range_index : XqyExpression
             Reference to a range index.
         options : StringInput
-            Same as the "options" parameter in cts:aggregate .
+            Aggregate options, as for ``cts:aggregate``.
         query : str | XqyExpression | None
-            Same as the "query" parameter in cts:aggregate .
+            Restricts the input values to fragments the query selects, as for
+            ``cts:aggregate``.
         forest_ids : int | list[int] | XqyExpression | list[XqyExpression] | None
-            Same as the "forest-ids" parameter in cts:aggregate .
+            Forest IDs that limit where the operation looks, as for ``cts:aggregate``.
         kwargs : dict
             Execution keywords: database, txid, output_type, timeout and namespaces.
 
@@ -8315,23 +5934,18 @@ class CtsService(_CtsConstructors):
     ) -> list:
         """Execute ``cts:thresholds`` via ``/v1/eval``.
 
-        Compute precision, recall, the F measure, and thresholds for the classes
-        computed by the classifier, by comparing with the labels for the same
-        set.
+        Evaluates classifier output against known labels, giving precision, recall, F
+        measure and suggested thresholds per class.
 
         Parameters
         ----------
         computed_labels : XqyExpression | list[XqyExpression] | None
-            A sequence of element nodes containing the labels from classification (the
-            output from cts:classify ) for a set of documents.
+            Label elements produced by ``cts:classify`` for the evaluation documents.
         known_labels : XqyExpression | list[XqyExpression] | None
-            A sequence of element nodes containing the known labels for the same set of
-            documents.
+            Correct label elements for the same documents.
         recall_weight : float | XqyExpression | None
-            The factor to use in the calculation of the F measure. The number should be
-            non-negative. A value of 0 means F is just precision and a value of +INF
-            means F is just recall. The default is 1, which gives the harmonic mean
-            between precision and recall.
+            Non-negative weight of recall in the F measure: 0 gives precision only, +INF
+            recall only, 1 (default) the harmonic mean.
         kwargs : dict
             Execution keywords: database, txid, output_type, timeout and namespaces.
 
@@ -8382,12 +5996,9 @@ class CtsService(_CtsConstructors):
         text : str | XqyExpression
             A word or phrase to tokenize.
         language : str | XqyExpression | None
-            A language to use for tokenization. If not supplied, it uses the database
-            default language.
+            Tokenization language; the database default when omitted.
         field : str | XqyExpression | None
-            A field to use for tokenization. If the field has custom tokenization rules,
-            they will be used. If no field is supplied or the field has no custom
-            tokenization rules, the default tokenization rules are used.
+            Field whose custom tokenizer overrides apply; default rules otherwise.
         kwargs : dict
             Execution keywords: database, txid, output_type, timeout and namespaces.
 
@@ -8427,94 +6038,23 @@ class CtsService(_CtsConstructors):
     ) -> list:
         """Execute ``cts:train`` via ``/v1/eval``.
 
-        Produces a set of classifiers from a list of labeled training documents.
+        Trains classifiers from labeled example nodes.
 
         Parameters
         ----------
         training_nodes : XqyExpression | list[XqyExpression] | None
-            The sequence of training nodes. These are nodes that represent members of
-            the classes.
+            Example nodes representing class members.
         labels : XqyExpression | list[XqyExpression] | None
-            A sequence of labels for the training nodes, in the order corresponding to
-            the training nodes.
+            Labels for the training nodes, in the same order.
         options : XqyExpression | None
-            Options with which to customize this operation. You can specify options as
-            either an XML element in the "cts:train" namespace, or as a map:map . The
-            options names below are XML element localnames. When using a map, replace
-            the hyphens with camel casing. For example, "an-option" becomes "anOption"
-            when used as a map:map key. The following is a sample options node :
-            <options xmlns="cts:train"> <classifier-type>supports</classifier-type>
-            <kernel>geodesic</kernel> </options> This function supports the following
-            options: < classifier-type > A string defining the kind of classifier to
-            produce, either weights or supports . The default is weights . < kernel > A
-            string defining which function to use for comparing documents. The default
-            is sqrt . Normalization (the values that end in -normalized ) brings
-            document vectors into the unit sphere, which may improve the mathematical
-            properties of the calculations. Possible values are: simple Model documents
-            as 1 or 0 for presence or absence of each term. simple-normalized Like
-            simple , but normalized by the square root of the document length. sqrt
-            Model documents using the square root of the term frequencies.
-            sqrt-normalized Like sqrt , but normalized by the sum of the term
-            frequencies. linear-normalized Model documents as the term frequencies
-            normalized by the square root of the sum of the squares of the term
-            frequencies. gaussian Compare documents using the Gaussian of the term
-            frequencies. Requires a classifier-type of supports . geodesic Compare
-            documents using the Riemann geodesic distance over term frequencies.
-            Requires a classifier-type of supports . < max-terms > An integer defining
-            the maximum number of terms to use to represent each document. If a positive
-            number M is given, then the M most discriminating terms are used; other
-            terms are dropped. The default is 0 (unlimited), but for larger documents a
-            value in 500 to 1000 range will produce much better results. < max-support >
-            A double specifying the maximum influence a single training node can have.
-            This parameter has a strong influence on performance. The default value of
-            1.0 should work well in most cases. Larger values means greater sensitivity
-            and may improve accuracy on small datasets, but give longer running times.
-            Smaller values mean less sensitivity and better resistance to mis-classified
-            documents, and shorter running times. < min-weight > A double specifying the
-            minimum weight a term can have and still be considered for inclusion in the
-            term vector. This parameter only applies to the term weight form of the
-            classifier. Smaller values mean longer term vectors and as a consequence
-            longer running times and greater memory consumption during classification,
-            but may also improve accuracy. The initial value may be adjusted downwards
-            during training if a class would otherwise have no terms in its output
-            vector. The default is is 0.01. < tolerance > How close the final solutions
-            to the constraint equations must be. Smaller values lead to a greater number
-            of iterations and longer running times. Larger values lead to less precise
-            classification. The default is 0.01. < epsilon > How close a value must be
-            to 0 to be counted as equal to 0. Since double arithmetic is not precise,
-            setting this value to exactly 0 will likely lead to non-convergence of the
-            algorithm. Smaller values lead to a greater number of iterations and longer
-            running times. Larger values lead to less precise classification. The
-            initial value may be adjusted downwards during execution if it is too large
-            to be useful. In general the higher the dimensionality (larger documents,
-            larger limits on the number of terms), the smaller this should be. The
-            default is 0.01. < max-iterations > The maximum number of iterations of the
-            constraint satisfaction algorithm to run. The algorithm usually converges
-            very quickly, so this parameter usually has no effect unless it is set very
-            low. The default is 500. <thresholds> A definition of the thresholds to use
-            in classification. This is a complex element with one or more <threshold>
-            children. You can specify both a default value and per-class values (as
-            computed from cts:thresholds ). The default value will apply to any classes
-            for which a per-class value is not specified. For example: <options
-            xmlns="cts:train"> <thresholds> <threshold>-1.0</threshold> <threshold
-            class="Example 1">-2.42</threshold> </thresholds> </options> For the initial
-            tuning phase of training your data, leave the value of this parameter at its
-            default value which is a very large negative number (-1.0e30). This will
-            allow you to accurately compute the threshold values when you run
-            cts:thresholds on the initial training data. Then you can use the calculated
-            threshold values when you run the secondary pass through the second part of
-            your training data. < use-db-config > A boolean value indicating whether to
-            use the current DB configuration for determining which terms to use. The
-            default is false , which means that only the indexing options in the options
-            node will be used for calculating the classifier. The options element also
-            includes indexing options in the http://marklogic.com/xdmp/database
-            namespace. These control which terms to use. Note that the use of certain
-            options, such as fast-case-sensitive-searches , will not impact final
-            results unless the term vector size is limited with the max-terms option.
-            Other options, such as phrase-throughs , will only generate terms if some
-            other option is also enabled (in this case fast-phrase-searches ). The
-            database options are the same as the database options shown for
-            cts:distinctive-terms .
+            Training settings, as a ``cts:train`` namespace element or a map (camelCase
+            keys). They cover the classifier form (``weights`` or ``supports``), the
+            kernel used to compare documents, per-document term limit, maximum support
+            per training node, minimum term weight, solver tolerance, epsilon and
+            iteration limit, class thresholds (see ``cts:thresholds``), and whether the
+            database index configuration chooses the terms. Indexing options in the
+            ``http://marklogic.com/xdmp/database`` namespace select the terms, as for
+            ``cts:distinctive-terms``.
         kwargs : dict
             Execution keywords: database, txid, output_type, timeout and namespaces.
 
@@ -8571,9 +6111,8 @@ class CtsService(_CtsConstructors):
         values : AtomicInput
             The values to look up.
         forest_ids : int | list[int] | XqyExpression | list[XqyExpression] | None
-            A sequence of IDs of forests to which the search will be constrained. An
-            empty sequence means to search all forests in the database. The default is
-            ().
+            Forest IDs that limit where the operation looks; empty or None means every
+            forest of the database.
         kwargs : dict
             Execution keywords: database, txid, output_type, timeout and namespaces.
 
@@ -8646,71 +6185,33 @@ class CtsService(_CtsConstructors):
         Parameters
         ----------
         subject : AtomicInput
-            The subjects to look up. When multiple values are specified, the query
-            matches if any value matches. When the empty sequence is specified, then
-            triples with any subject are matched.
+            Subjects to match; any one is enough, and an empty sequence matches every
+            value.
         predicate : AtomicInput
-            The predicates to look up. When multiple values are specified, the query
-            matches if any value matches. When the empty sequence is specified, then
-            triples with any subject are matched.
+            Predicates to match; any one is enough, and an empty sequence matches every
+            value.
         object : AtomicInput
-            The objects to look up. When multiple values are specified, the query
-            matches if any value matches. When the empty sequence is specified, then
-            triples with any subject are matched.
+            Objects to match; any one is enough, and an empty sequence matches every
+            value.
         operator : StringInput
-            If a single string is provided it is treated as the operator for the $object
-            values. If a sequence of three strings are provided, they give the operators
-            for $subject, $predicate and $object in turn. The default operator is "=".
-            Operators include: "sameTerm" Match triple index values which are the same
-            RDF term as $value. This compares aspects of values that are ignored in XML
-            Schema comparison semantics, like timezone and derived type of $value. "<"
-            Match range index values less than $value. "<=" Match range index values
-            less than or equal to $value. ">" Match range index values greater than
-            $value. ">=" Match range index values greater than or equal to $value. "="
-            Match range index values equal to $value. "!=" Match range index values not
-            equal to $value.
+            One operator applied to the objects, or three operators for subjects,
+            predicates and objects in turn; "=" when omitted. Accepted operators:
+            "sameTerm", "<", "<=", ">", ">=", "=", "!=". The native reference defines
+            each comparison.
         options : StringInput
-            Options. The default is (). Options include: "order-pso" Return results
-            ordered by predicate, then subject, then object. "order-sop" Return results
-            ordered by subject, then object, then predicate. "order-ops" Return results
-            ordered by object, then predicate, then subject. "quads" Return quads that
-            include values for the named graph that the triples are in. Requires the
-            collection lexicon enabled. "any" Values from any fragment should be
-            included. "document" Values from document fragments should be included.
-            "properties" Values from properties fragments should be included. "locks"
-            Values from locks fragments should be included. "fragment-frequency"
-            Frequency should be the number of fragments with an included value. This
-            option is used with cts:frequency . "item-frequency" Frequency should be the
-            number of occurrences of an included value. This option is used with
-            cts:frequency . "checked" Word positions should be checked when resolving
-            the query. "unchecked" Word positions should not be checked when resolving
-            the query. "too-many-positions-error" If too much memory is needed to
-            perform positions calculations to check whether a document matches a query,
-            return an XDMP-TOOMANYPOSITIONS error, instead of accepting the document as
-            a match. "eager" Perform work concurrently whilst returning triples from the
-            index - buffering some results into memory. This usually takes the shortest
-            time when returning a complete result. "lazy" Perform only some the work
-            concurrently before returning the first triple from the index, and most of
-            the work sequentially while iterating through the rest of the triples. This
-            usually takes the shortest time when returning a partial result.
-            "concurrent" Perform the work concurrently in another thread. This is a hint
-            to the query optimizer to help parallelize the lexicon work, allowing the
-            calling query to continue performing other work while the lexicon processing
-            occurs. This is especially useful in cases where multiple lexicon calls
-            occur in the same query (for example, resolving many facets in a single
-            query).
+            Native option strings; none by default. Options by purpose - result order:
+            "order-pso", "order-sop", "order-ops"; result format: "quads"; fragment
+            kinds: "any", "document", "properties", "locks"; frequency counting:
+            "fragment-frequency", "item-frequency"; evaluation: "checked", "unchecked",
+            "too-many-positions-error", "eager", "lazy", "concurrent". The native
+            reference describes each option.
         query : str | XqyExpression | None
-            Only include values in fragments selected by the cts:query , and compute
-            frequencies from this set of included values. The values do not need to
-            match the query, but they must occur in fragments selected by the query. The
-            fragments are not filtered to ensure they match the query, but instead
-            selected in the same manner as "unfiltered" cts:search operations. If a
-            string is entered, the string is treated as a cts:word-query of the
-            specified string.
+            Restricts the lexicon to fragments the query selects, and frequencies are
+            counted over those fragments only. Selection is unfiltered, as in an
+            unfiltered search, so a value need only occur in a selected fragment.
         forest_ids : int | list[int] | XqyExpression | list[XqyExpression] | None
-            A sequence of IDs of forests to which the search will be constrained. An
-            empty sequence means to search all forests in the database. The default is
-            ().
+            Forest IDs that limit where the operation looks; empty or None means every
+            forest of the database.
         kwargs : dict
             Execution keywords: database, txid, output_type, timeout and namespaces.
 
@@ -8790,74 +6291,31 @@ class CtsService(_CtsConstructors):
     ) -> list[str] | list[bytes]:
         """Execute ``cts:uri-match`` via ``/v1/eval``.
 
-        Returns values from the URI lexicon that match the specified wildcard
-        pattern.
+        Lists entries of the URI lexicon that match a pattern.
 
         Parameters
         ----------
         pattern : str | XqyExpression
             Wildcard pattern to match.
         options : StringInput
-            Options. The default is (). Options include: "case-sensitive" A
-            case-sensitive match. "case-insensitive" A case-insensitive match.
-            "diacritic-sensitive" A diacritic-sensitive match. "diacritic-insensitive" A
-            diacritic-insensitive match. "ascending" URIs should be returned in
-            ascending order. "descending" URIs should be returned in descending order.
-            "any" URIs from any fragment should be included. "document" URIs from
-            document fragments should be included. "properties" URIs from properties
-            fragments should be included. "locks" URIs from locks fragments should be
-            included. "frequency-order" URIs should be returned ordered by frequency.
-            "item-order" URIs should be returned ordered by item. "limit= N " Return no
-            more than N URIs. You should not use this option with the "skip" option. Use
-            "truncate" instead. "skip= N " Skip over fragments selected by the cts:query
-            to treat the Nth fragment as the first fragment. URIs from skipped fragments
-            are not included. This option affects the number of fragments selected by
-            the cts:query to calculate frequencies. Only applies when a $query parameter
-            is specified. "sample= N " Return only URIs from the first N fragments after
-            skip selected by the cts:query . This option does not affect the number of
-            fragments selected by the cts:query to calculate frequencies. Only applies
-            when a $query parameter is specified. "truncate= N " Include only URIs from
-            the first N fragments after skip selected by the cts:query . This option
-            also affects the number of fragments selected by the cts:query to calculate
-            frequencies. Only applies when a $query parameter is specified.
-            "score-logtfidf" Compute scores using the logtfidf method. Only applies when
-            a $query parameter is specified. "score-logtf" Compute scores using the
-            logtf method. Only applies when a $query parameter is specified.
-            "score-simple" Compute scores using the simple method. Only applies when a
-            $query parameter is specified. "score-random" Compute scores using the
-            random method. Only applies when a $query parameter is specified.
-            "score-zero" Compute all scores as zero. Only applies when a $query
-            parameter is specified. "checked" Word positions should be checked when
-            resolving the query. "unchecked" Word positions should not be checked when
-            resolving the query. "too-many-positions-error" If too much memory is needed
-            to perform positions calculations to check whether a document matches a
-            query, return an XDMP-TOOMANYPOSITIONS error, instead of accepting the
-            document as a match. "eager" Perform most of the work concurrently before
-            returning the first item from the indexes, and only some of the work
-            sequentially while iterating through the rest of the items. This usually
-            takes the shortest time for a complete item-order result or for any
-            frequency-order result. "lazy" Perform only some the work concurrently
-            before returning the first item from the indexes, and most of the work
-            sequentially while iterating through the rest of the items. This usually
-            takes the shortest time for a small item-order partial result. "concurrent"
-            Perform the work concurrently in another thread. This is a hint to the query
-            optimizer to help parallelize the lexicon work, allowing the calling query
-            to continue performing other work while the lexicon processing occurs. This
-            is especially useful in cases where multiple lexicon calls occur in the same
-            query (for example, resolving many facets in a single query). "map" Return
-            results as a single map:map value instead of as an xs:string* sequence .
+            Native option strings; none by default. Options by purpose - matching
+            sensitivity: "<kind>-sensitive" or "<kind>-insensitive" for case and
+            diacritic; result order: "ascending", "descending", "frequency-order",
+            "item-order"; fragment kinds: "any", "document", "properties", "locks";
+            result size: "limit=N", "skip=N", "sample=N", "truncate=N"; scoring:
+            "score-logtfidf", "score-logtf", "score-simple", "score-random",
+            "score-zero"; evaluation: "checked", "unchecked",
+            "too-many-positions-error", "eager", "lazy", "concurrent", "map". The native
+            reference describes each option.
         query : str | XqyExpression | None
-            Only include URIs from fragments selected by the cts:query , and compute
-            frequencies from this set of included URIs. The fragments are not filtered
-            to ensure they match the query, but instead selected in the same manner as
-            "unfiltered" cts:search operations. If a string is entered, the string is
-            treated as a cts:word-query of the specified string.
+            Restricts the result to fragments the query selects, and frequencies are
+            counted over those fragments only. Selection is unfiltered.
         quality_weight : float | XqyExpression | None
-            A document quality weight to use when computing scores. The default is 1.0.
+            Multiplier applied to document quality in relevance scores; the server uses
+            1.0 when omitted.
         forest_ids : int | list[int] | XqyExpression | list[XqyExpression] | None
-            A sequence of IDs of forests to which the search will be constrained. An
-            empty sequence means to search all forests in the database. The default is
-            ().
+            Forest IDs that limit where the operation looks; empty or None means every
+            forest of the database.
         pos : Position | PositionRange | None
             One-based position, or an inclusive two-item [start, end] range.
             Positions accept positive integers or fn.last().
@@ -8914,17 +6372,16 @@ class CtsService(_CtsConstructors):
     ) -> list:
         """Execute ``cts:valid-document-patch-path`` via ``/v1/eval``.
 
-        Parses path expressions and resolves namespaces using the $map
-        parameter.
+        Checks whether a path is usable in a document patch, resolving prefixes from the
+        optional namespace map.
 
         Parameters
         ----------
         string : str | XqyExpression
             The path to be tested as a string.
         map : XqyExpression | None
-            A map of namespace bindings. The keys should be namespace prefixes and the
-            values should be namespace URIs. These namespace bindings will be added to
-            the in-scope namespace bindings in the evaluation of the path.
+            Map from namespace prefix to namespace URI, added to the in-scope bindings
+            used for the path.
         kwargs : dict
             Execution keywords: database, txid, output_type, timeout and namespaces.
 
@@ -8963,17 +6420,16 @@ class CtsService(_CtsConstructors):
     ) -> list:
         """Execute ``cts:valid-extract-path`` via ``/v1/eval``.
 
-        Parses path expressions and resolves namespaces using the $map
-        parameter.
+        Checks whether a path is usable for extracting document data, resolving prefixes
+        from the optional namespace map.
 
         Parameters
         ----------
         string : str | XqyExpression
             The path to be tested as a string.
         map : XqyExpression | None
-            A map of namespace bindings. The keys should be namespace prefixes and the
-            values should be namespace URIs. These namespace bindings will be added to
-            the in-scope namespace bindings in the evaluation of the path.
+            Map from namespace prefix to namespace URI, added to the in-scope bindings
+            used for the path.
         kwargs : dict
             Execution keywords: database, txid, output_type, timeout and namespaces.
 
@@ -9011,8 +6467,8 @@ class CtsService(_CtsConstructors):
     ) -> list:
         """Execute ``cts:valid-index-path`` via ``/v1/eval``.
 
-        Parses path expressions and resolves namespaces based on the server run-
-        time environment.
+        Checks whether a path is valid for a path index, resolving prefixes from the
+        server environment.
 
         Parameters
         ----------
@@ -9058,17 +6514,16 @@ class CtsService(_CtsConstructors):
     ) -> list:
         """Execute ``cts:valid-optic-path`` via ``/v1/eval``.
 
-        Parses path expressions and resolves namespaces using the $map
-        parameter.
+        Checks whether a path is usable in an Optic expression, resolving prefixes from
+        the optional namespace map.
 
         Parameters
         ----------
         string : str | XqyExpression
             The path to be tested as a string.
         map : XqyExpression | None
-            A map of namespace bindings. The keys should be namespace prefixes and the
-            values should be namespace URIs. These namespace bindings will be added to
-            the in-scope namespace bindings in the evaluation of the path.
+            Map from namespace prefix to namespace URI, added to the in-scope bindings
+            used for the path.
         kwargs : dict
             Execution keywords: database, txid, output_type, timeout and namespaces.
 
@@ -9107,17 +6562,16 @@ class CtsService(_CtsConstructors):
     ) -> list:
         """Execute ``cts:valid-tde-context`` via ``/v1/eval``.
 
-        Parses path expressions and resolves namespaces using the $map
-        parameter.
+        Checks whether a path is usable as a TDE template context, resolving prefixes
+        from the optional namespace map.
 
         Parameters
         ----------
         string : str | XqyExpression
             The path to be tested as a string.
         map : XqyExpression | None
-            A map of namespace bindings. The keys should be namespace prefixes and the
-            values should be namespace URIs. These namespace bindings will be added to
-            the in-scope namespace bindings in the evaluation of the path.
+            Map from namespace prefix to namespace URI, added to the in-scope bindings
+            used for the path.
         kwargs : dict
             Execution keywords: database, txid, output_type, timeout and namespaces.
 
@@ -9160,8 +6614,7 @@ class CtsService(_CtsConstructors):
     ) -> list:
         """Execute ``cts:value-co-occurrences`` via ``/v1/eval``.
 
-        Returns value co-occurrences (that is, pairs of values, both of which
-        appear in the same fragment) from the specified value lexicon(s).
+        Lists pairs of value lexicon entries found together in one fragment.
 
         Parameters
         ----------
@@ -9170,81 +6623,25 @@ class CtsService(_CtsConstructors):
         range_index_2 : XqyExpression
             A reference to a range index.
         options : StringInput
-            Options. The default is (). Options include: "ascending" Co-occurrences
-            should be returned in ascending order. "descending" Co-occurrences should be
-            returned in descending order. "any" Co-occurrences from any fragment should
-            be included. "document" Co-occurrences from document fragments should be
-            included. "properties" Co-occurrences from properties fragments should be
-            included. "locks" Co-occurrences from locks fragments should be included.
-            "frequency-order" Co-occurrences should be returned ordered by frequency.
-            "item-order" Co-occurrences should be returned ordered by item.
-            "fragment-frequency" Frequency should be the number of fragments with an
-            included co-occurrences. This option is used with cts:frequency .
-            "item-frequency" Frequency should be the number of occurrences of an
-            included co-occurrence. This option is used with cts:frequency . "timezone=
-            TZ " Return timezone sensitive values (dateTime, time, date, gYearMonth,
-            gYear, gMonth, and gDay) adjusted to the timezone specified by TZ . Example
-            timezones: Z, -08:00, +01:00. "ordered" Include co-occurrences only when the
-            value from the first lexicon appears before the value from the second
-            lexicon. Requires that word positions be enabled for both lexicons.
-            "proximity= N " Include co-occurrences only when the values appear within N
-            words of each other. Requires that word positions be enabled for both
-            lexicons. "limit= N " Return no more than N co-occurrences. You should not
-            use this option with the "skip" option. Use "truncate" instead. "skip= N "
-            Skip over fragments selected by the cts:query to treat the Nth fragment as
-            the first fragment. Co-occurrences from skipped fragments are not included.
-            This option affects the number of fragments selected by the cts:query to
-            calculate frequencies. Only applies when a $query parameter is specified.
-            "sample= N " Return only co-occurrences from the first N fragments after
-            skip selected by the cts:query . This option does not affect the number of
-            fragments selected by the cts:query to calculate frequencies. Only applies
-            when a $query parameter is specified. Return only co-occurrences from the
-            first N fragments after skip selected by the cts:query , bit do not affect
-            frequencies. Only applies when a $query parameter is specified. "truncate= N
-            " Include only co-occurrences from the first N fragments after skip selected
-            by the cts:query . This option also affects the number of fragments selected
-            by the cts:query to calculate frequencies. Only applies when a $query
-            parameter is specified. "score-logtfidf" Compute scores using the logtfidf
-            method. Only applies when a $query parameter is specified. "score-logtf"
-            Compute scores using the logtf method. Only applies when a $query parameter
-            is specified. "score-simple" Compute scores using the simple method. Only
-            applies when a $query parameter is specified. "score-random" Compute scores
-            using the random method. Only applies when a $query parameter is specified.
-            "score-zero" Compute all scores as zero. Only applies when a $query
-            parameter is specified. "checked" Word positions should be checked when
-            resolving the query. "unchecked" Word positions should not be checked when
-            resolving the query. "too-many-positions-error" If too much memory is needed
-            to perform positions calculations to check whether a document matches a
-            query, return an XDMP-TOOMANYPOSITIONS error, instead of accepting the
-            document as a match. "eager" Perform most of the work concurrently before
-            returning the first item from the indexes, and only some of the work
-            sequentially while iterating through the rest of the items. This usually
-            takes the shortest time for a complete item-order result or for any
-            frequency-order result. "lazy" Perform only some the work concurrently
-            before returning the first item from the indexes, and most of the work
-            sequentially while iterating through the rest of the items. This usually
-            takes the shortest time for a small item-order partial result. "concurrent"
-            Perform the work concurrently in another thread. This is a hint to the query
-            optimizer to help parallelize the lexicon work, allowing the calling query
-            to continue performing other work while the lexicon processing occurs. This
-            is especially useful in cases where multiple lexicon calls occur in the same
-            query (for example, resolving many facets in a single query). "map" Return
-            results as a single map:map value instead of as an
-            element(cts:co-occurrence)* sequence .
+            Native option strings; none by default. Options by purpose - result order:
+            "ascending", "descending", "frequency-order", "item-order"; co-occurrence:
+            "ordered", "proximity=N"; fragment kinds: "any", "document", "properties",
+            "locks"; frequency counting: "fragment-frequency", "item-frequency"; index
+            selection: "timezone=TZ"; result size: "limit=N", "skip=N", "sample=N",
+            "truncate=N"; scoring: "score-logtfidf", "score-logtf", "score-simple",
+            "score-random", "score-zero"; evaluation: "checked", "unchecked",
+            "too-many-positions-error", "eager", "lazy", "concurrent", "map". The native
+            reference describes each option.
         query : str | XqyExpression | None
-            Only include co-occurrences in fragments selected by the cts:query , and
-            compute frequencies from this set of included co-occurrences. The
-            co-occurrences do not need to match the query, but they must occur in
-            fragments selected by the query. The fragments are not filtered to ensure
-            they match the query, but instead selected in the same manner as
-            "unfiltered" cts:search operations. If a string is entered, the string is
-            treated as a cts:word-query of the specified string.
+            Restricts co-occurrences to fragments the query selects, and frequencies are
+            counted over those fragments only. Selection is unfiltered, so a pair need
+            only occur in a selected fragment.
         quality_weight : float | XqyExpression | None
-            A document quality weight to use when computing scores. The default is 1.0.
+            Multiplier applied to document quality in relevance scores; the server uses
+            1.0 when omitted.
         forest_ids : int | list[int] | XqyExpression | list[XqyExpression] | None
-            A sequence of IDs of forests to which the search will be constrained. An
-            empty sequence means to search all forests in the database. The default is
-            ().
+            Forest IDs that limit where the operation looks; empty or None means every
+            forest of the database.
         kwargs : dict
             Execution keywords: database, txid, output_type, timeout and namespaces.
 
@@ -9295,86 +6692,36 @@ class CtsService(_CtsConstructors):
     ) -> list[ValueHit]:
         """Execute ``cts:value-match`` via ``/v1/eval``.
 
-        Returns values from the specified value lexicon(s) that match the
-        specified wildcard pattern.
+        Lists entries of the value lexicon that match a pattern.
 
         Parameters
         ----------
         range_indexes : XqyExpression | list[XqyExpression] | None
             A sequence of references to range indexes.
         pattern : str | int | float | bool | XqyExpression
-            A pattern to match. The parameter type must match the lexicon type. String
-            parameters may include wildcard characters.
+            Pattern to match, of the same type as the lexicon; strings may use
+            wildcards.
         options : StringInput
-            Options. The default is (). Options include: "case-sensitive" A
-            case-sensitive match. "case-insensitive" A case-insensitive match.
-            "diacritic-sensitive" A diacritic-sensitive match. "diacritic-insensitive" A
-            diacritic-insensitive match. "ascending" Values should be returned in
-            ascending order. "descending" Values should be returned in descending order.
-            "any" Values from any fragment should be included. "document" Values from
-            document fragments should be included. "properties" Values from properties
-            fragments should be included. "locks" Values from locks fragments should be
-            included. "frequency-order" Values should be returned ordered by frequency.
-            "item-order" Values should be returned ordered by item. "fragment-frequency"
-            Frequency should be the number of fragments with an included value. This
-            option is used with cts:frequency . "item-frequency" Frequency should be the
-            number of occurrences of an included value. This option is used with
-            cts:frequency . "timezone= TZ " Return timezone sensitive values (dateTime,
-            time, date, gYearMonth, gYear, gMonth, and gDay) adjusted to the timezone
-            specified by TZ . Example timezones: Z, -08:00, +01:00. "limit= N " Return
-            no more than N values. You should not use this option with the "skip"
-            option. Use "truncate" instead. "skip= N " Skip over fragments selected by
-            the cts:query to treat the Nth fragment as the first fragment. Values from
-            skipped fragments are not included. This option affects the number of
-            fragments selected by the cts:query to calculate frequencies. Only applies
-            when a $query parameter is specified. "sample= N " Return only values from
-            the first N fragments after skip selected by the cts:query . This option
-            does not affect the number of fragments selected by the cts:query to
-            calculate frequencies. Only applies when a $query parameter is specified.
-            "truncate= N " Include only values from the first N fragments after skip
-            selected by the cts:query . This option also affects the number of fragments
-            selected by the cts:query to calculate frequencies. Only applies when a
-            $query parameter is specified. "score-logtfidf" Compute scores using the
-            logtfidf method. Only applies when a $query parameter is specified.
-            "score-logtf" Compute scores using the logtf method. Only applies when a
-            $query parameter is specified. "score-simple" Compute scores using the
-            simple method. Only applies when a $query parameter is specified.
-            "score-random" Compute scores using the random method. Only applies when a
-            $query parameter is specified. "score-zero" Compute all scores as zero. Only
-            applies when a $query parameter is specified. "checked" Word positions
-            should be checked when resolving the query. "unchecked" Word positions
-            should not be checked when resolving the query. "too-many-positions-error"
-            If too much memory is needed to perform positions calculations to check
-            whether a document matches a query, return an XDMP-TOOMANYPOSITIONS error,
-            instead of accepting the document as a match. "eager" Perform most of the
-            work concurrently before returning the first item from the indexes, and only
-            some of the work sequentially while iterating through the rest of the items.
-            This usually takes the shortest time for a complete item-order result or for
-            any frequency-order result. "lazy" Perform only some the work concurrently
-            before returning the first item from the indexes, and most of the work
-            sequentially while iterating through the rest of the items. This usually
-            takes the shortest time for a small item-order partial result. "concurrent"
-            Perform the work concurrently in another thread. This is a hint to the query
-            optimizer to help parallelize the lexicon work, allowing the calling query
-            to continue performing other work while the lexicon processing occurs. This
-            is especially useful in cases where multiple lexicon calls occur in the same
-            query (for example, resolving many facets in a single query). "map" Return
-            results as a single map:map value instead of as an xs:anyAtomicType*
-            sequence .
+            Native option strings; none by default. Options by purpose - matching
+            sensitivity: "<kind>-sensitive" or "<kind>-insensitive" for case and
+            diacritic; result order: "ascending", "descending", "frequency-order",
+            "item-order"; fragment kinds: "any", "document", "properties", "locks";
+            frequency counting: "fragment-frequency", "item-frequency"; index selection:
+            "timezone=TZ"; result size: "limit=N", "skip=N", "sample=N", "truncate=N";
+            scoring: "score-logtfidf", "score-logtf", "score-simple", "score-random",
+            "score-zero"; evaluation: "checked", "unchecked",
+            "too-many-positions-error", "eager", "lazy", "concurrent", "map". The native
+            reference describes each option.
         query : str | XqyExpression | None
-            Only include values in fragments selected by the cts:query , and compute
-            frequencies from this set of included values. The values do not need to
-            match the query, but they must occur in fragments selected by the query. The
-            fragments are not filtered to ensure they match the query, but instead
-            selected in the same manner as "unfiltered" cts:search operations. If a
-            string is entered, the string is treated as a cts:word-query of the
-            specified string.
+            Restricts the lexicon to fragments the query selects, and frequencies are
+            counted over those fragments only. Selection is unfiltered, as in an
+            unfiltered search, so a value need only occur in a selected fragment.
         quality_weight : float | XqyExpression | None
-            A document quality weight to use when computing scores. The default is 1.0.
+            Multiplier applied to document quality in relevance scores; the server uses
+            1.0 when omitted.
         forest_ids : int | list[int] | XqyExpression | list[XqyExpression] | None
-            A sequence of IDs of forests to which the search will be constrained. An
-            empty sequence means to search all forests in the database. The default is
-            ().
+            Forest IDs that limit where the operation looks; empty or None means every
+            forest of the database.
         pos : Position | PositionRange | None
             One-based position, or an inclusive two-item [start, end] range.
             Positions accept positive integers or fn.last().
@@ -9436,88 +6783,35 @@ class CtsService(_CtsConstructors):
     ) -> list:
         """Execute ``cts:value-ranges`` via ``/v1/eval``.
 
-        Returns value ranges from the specified value lexicon(s).
+        Groups the entries of the value lexicon into buckets.
 
         Parameters
         ----------
         range_indexes : XqyExpression | list[XqyExpression] | None
             A sequence of references to range indexes.
         bounds : AtomicInput
-            A sequence of range bounds. The types must match the lexicon type. The
-            values must be in strictly ascending order, otherwise an exception is
-            thrown.
+            Bucket boundaries of the lexicon's type, strictly increasing (otherwise an
+            error is raised).
         options : StringInput
-            Options. The default is (). Options include: "ascending" Ranges should be
-            returned in ascending order. "descending" Ranges should be returned in
-            descending order. "empties" Include fully-bounded ranges whose frequency is
-            0. These ranges will have no minimum or maximum value. Only empty ranges
-            that have both their upper and lower bounds specified in the $bounds options
-            are returned; any empty ranges that are less than the first bound or greater
-            than the last bound are not returned. For example, if you specify 4 bounds
-            and there are no results for any of the bounds, 3 elements are returned (not
-            5 elements). "any" Values from any fragment should be included. "document"
-            Values from document fragments should be included. "properties" Values from
-            properties fragments should be included. "locks" Values from locks fragments
-            should be included. "frequency-order" Ranges should be returned ordered by
-            frequency. "item-order" Ranges should be returned ordered by item.
-            "fragment-frequency" Frequency should be the number of fragments with an
-            included value. This option is used with cts:frequency . "item-frequency"
-            Frequency should be the number of occurrences of an included value. This
-            option is used with cts:frequency . "timezone= TZ " Return timezone
-            sensitive values (dateTime, time, date, gYearMonth, gYear, gMonth, and gDay)
-            adjusted to the timezone specified by TZ . Example timezones: Z, -08:00,
-            +01:00. "limit= N " Return no more than N ranges. You should not use this
-            option with the "skip" option. Use "truncate" instead. "skip= N " Skip over
-            fragments selected by the cts:query to treat the Nth fragment as the first
-            fragment. Values from skipped fragments are not included. This option
-            affects the number of fragments selected by the cts:query to calculate
-            frequencies. Only applies when a $query parameter is specified. "sample= N "
-            Return only ranges for buckets with at least one value from the first N
-            fragments after skip selected by the cts:query . This option does not affect
-            the number of fragments selected by the cts:query to calculate frequencies.
-            Only applies when a $query parameter is specified. "truncate= N " Include
-            only values from the first N fragments after skip selected by the cts:query
-            . This option also affects the number of fragments selected by the cts:query
-            to calculate frequencies. Only applies when a $query parameter is specified.
-            "score-logtfidf" Compute scores using the logtfidf method. Only applies when
-            a $query parameter is specified. "score-logtf" Compute scores using the
-            logtf method. Only applies when a $query parameter is specified.
-            "score-simple" Compute scores using the simple method. Only applies when a
-            $query parameter is specified. "score-random" Compute scores using the
-            random method. Only applies when a $query parameter is specified.
-            "score-zero" Compute all scores as zero. Only applies when a $query
-            parameter is specified. "checked" Word positions should be checked when
-            resolving the query. "unchecked" Word positions should not be checked when
-            resolving the query. "too-many-positions-error" If too much memory is needed
-            to perform positions calculations to check whether a document matches a
-            query, return an XDMP-TOOMANYPOSITIONS error, instead of accepting the
-            document as a match. "eager" Perform most of the work concurrently before
-            returning the first item from the indexes, and only some of the work
-            sequentially while iterating through the rest of the items. This usually
-            takes the shortest time for a complete item-order result or for any
-            frequency-order result. "lazy" Perform only some the work concurrently
-            before returning the first item from the indexes, and most of the work
-            sequentially while iterating through the rest of the items. This usually
-            takes the shortest time for a small item-order partial result. "concurrent"
-            Perform the work concurrently in another thread. This is a hint to the query
-            optimizer to help parallelize the lexicon work, allowing the calling query
-            to continue performing other work while the lexicon processing occurs. This
-            is especially useful in cases where multiple lexicon calls occur in the same
-            query (for example, resolving many facets in a single query).
+            Native option strings; none by default. Options by purpose - result order:
+            "ascending", "descending", "frequency-order", "item-order"; bucket output:
+            "empties"; result size: "limit=N", "skip=N", "sample=N", "truncate=N";
+            fragment kinds: "any", "document", "properties", "locks"; frequency
+            counting: "fragment-frequency", "item-frequency"; index selection:
+            "timezone=TZ"; scoring: "score-logtfidf", "score-logtf", "score-simple",
+            "score-random", "score-zero"; evaluation: "checked", "unchecked",
+            "too-many-positions-error", "eager", "lazy", "concurrent". The native
+            reference describes each option.
         query : str | XqyExpression | None
-            Only include values in fragments selected by the cts:query , and compute
-            frequencies from this set of included values. The values do not need to
-            match the query, but they must occur in fragments selected by the query. The
-            fragments are not filtered to ensure they match the query, but instead
-            selected in the same manner as "unfiltered" cts:search operations. If a
-            string is entered, the string is treated as a cts:word-query of the
-            specified string.
+            Restricts the lexicon to fragments the query selects, and frequencies are
+            counted over those fragments only. Selection is unfiltered, as in an
+            unfiltered search, so a value need only occur in a selected fragment.
         quality_weight : float | XqyExpression | None
-            A document quality weight to use when computing scores. The default is 1.0.
+            Multiplier applied to document quality in relevance scores; the server uses
+            1.0 when omitted.
         forest_ids : int | list[int] | XqyExpression | list[XqyExpression] | None
-            A sequence of IDs of forests to which the search will be constrained. An
-            empty sequence means to search all forests in the database. The default is
-            ().
+            Forest IDs that limit where the operation looks; empty or None means every
+            forest of the database.
         kwargs : dict
             Execution keywords: database, txid, output_type, timeout and namespaces.
 
@@ -9566,85 +6860,32 @@ class CtsService(_CtsConstructors):
     ) -> list:
         """Execute ``cts:value-tuples`` via ``/v1/eval``.
 
-        Returns value co-occurrence tuples (that is, tuples of values, each of
-        which appear in the same fragment) from the specified value lexicons.
+        Lists tuples of entries, one per lexicon, that occur together in one fragment.
 
         Parameters
         ----------
         range_indexes : XqyExpression | list[XqyExpression] | None
             A sequence of references to range indexes.
         options : StringInput
-            Options. The default is (). Options include: "ascending" Co-occurrences
-            should be returned in ascending order. "descending" Co-occurrences should be
-            returned in descending order. "any" Co-occurrences from any fragment should
-            be included. "document" Co-occurrences from document fragments should be
-            included. "properties" Co-occurrences from properties fragments should be
-            included. "locks" Co-occurrences from locks fragments should be included.
-            "frequency-order" Co-occurrences should be returned ordered by frequency.
-            "item-order" Co-occurrences should be returned ordered by item.
-            "fragment-frequency" Frequency should be the number of fragments with an
-            included co-occurrences. This option is used with cts:frequency .
-            "item-frequency" Frequency should be the number of occurrences of an
-            included co-occurrence. This option is used with cts:frequency . "timezone=
-            TZ " Return timezone sensitive values (dateTime, time, date, gYearMonth,
-            gYear, gMonth, and gDay) adjusted to the timezone specified by TZ . Example
-            timezones: Z, -08:00, +01:00. "ordered" Include co-occurrences only when the
-            value from the first lexicon appears before the value from the second
-            lexicon. Requires that word positions be enabled for both lexicons.
-            "proximity= N " Include co-occurrences only when the values appear within N
-            words of each other. Requires that word positions be enabled for both
-            lexicons. "limit= N " Return no more than N tuples. You should not use this
-            option with the "skip" option. Use "truncate" instead. "skip= N " Skip over
-            fragments selected by the cts:query to treat the Nth fragment as the first
-            fragment. Co-occurrences from skipped fragments are not included. This
-            option affects the number of fragments selected by the cts:query to
-            calculate frequencies. Only applies when a $query parameter is specified.
-            "sample= N " Return only co-occurrences from the first N fragments after
-            skip selected by the cts:query . This option does not affect the number of
-            fragments selected by the cts:query to calculate frequencies. Only applies
-            when a $query parameter is specified. "truncate= N " Include only
-            co-occurrences from the first N fragments after skip selected by the
-            cts:query . This option also affects the number of fragments selected by the
-            cts:query to calculate frequencies. Only applies when a $query parameter is
-            specified. "score-logtfidf" Compute scores using the logtfidf method. Only
-            applies when a $query parameter is specified. "score-logtf" Compute scores
-            using the logtf method. Only applies when a $query parameter is specified.
-            "score-simple" Compute scores using the simple method. Only applies when a
-            $query parameter is specified. "score-random" Compute scores using the
-            random method. Only applies when a $query parameter is specified.
-            "score-zero" Compute all scores as zero. Only applies when a $query
-            parameter is specified. "checked" Word positions should be checked when
-            resolving the query. "unchecked" Word positions should not be checked when
-            resolving the query. "too-many-positions-error" If too much memory is needed
-            to perform positions calculations to check whether a document matches a
-            query, return an XDMP-TOOMANYPOSITIONS error, instead of accepting the
-            document as a match. "eager" Perform most of the work concurrently before
-            returning the first item from the indexes, and only some of the work
-            sequentially while iterating through the rest of the items. This usually
-            takes the shortest time for a complete item-order result or for any
-            frequency-order result. "lazy" Perform only some the work concurrently
-            before returning the first item from the indexes, and most of the work
-            sequentially while iterating through the rest of the items. This usually
-            takes the shortest time for a small item-order partial result. "concurrent"
-            Perform the work concurrently in another thread. This is a hint to the query
-            optimizer to help parallelize the lexicon work, allowing the calling query
-            to continue performing other work while the lexicon processing occurs. This
-            is especially useful in cases where multiple lexicon calls occur in the same
-            query (for example, resolving many facets in a single query).
+            Native option strings; none by default. Options by purpose - result order:
+            "ascending", "descending", "frequency-order", "item-order"; co-occurrence:
+            "ordered", "proximity=N"; fragment kinds: "any", "document", "properties",
+            "locks"; frequency counting: "fragment-frequency", "item-frequency"; index
+            selection: "timezone=TZ"; result size: "limit=N", "skip=N", "sample=N",
+            "truncate=N"; scoring: "score-logtfidf", "score-logtf", "score-simple",
+            "score-random", "score-zero"; evaluation: "checked", "unchecked",
+            "too-many-positions-error", "eager", "lazy", "concurrent". The native
+            reference describes each option.
         query : str | XqyExpression | None
-            Only include co-occurrences in fragments selected by the cts:query , and
-            compute frequencies from this set of included co-occurrences. The
-            co-occurrences do not need to match the query, but they must occur in
-            fragments selected by the query. The fragments are not filtered to ensure
-            they match the query, but instead selected in the same manner as
-            "unfiltered" cts:search operations. If a string is entered, the string is
-            treated as a cts:word-query of the specified string.
+            Restricts tuples to fragments the query selects, and frequencies are counted
+            over those fragments only. Selection is unfiltered, so a tuple need only
+            occur in a selected fragment.
         quality_weight : float | XqyExpression | None
-            A document quality weight to use when computing scores. The default is 1.0.
+            Multiplier applied to document quality in relevance scores; the server uses
+            1.0 when omitted.
         forest_ids : int | list[int] | XqyExpression | list[XqyExpression] | None
-            A sequence of IDs of forests to which the search will be constrained. An
-            empty sequence means to search all forests in the database. The default is
-            ().
+            Forest IDs that limit where the operation looks; empty or None means every
+            forest of the database.
         kwargs : dict
             Execution keywords: database, txid, output_type, timeout and namespaces.
 
@@ -9691,18 +6932,19 @@ class CtsService(_CtsConstructors):
     ) -> list:
         """Execute ``cts:variance`` via ``/v1/eval``.
 
-        Returns a frequency-weighted sample variance given a value lexicon.
+        Computes the frequency-weighted sample variance of a value lexicon.
 
         Parameters
         ----------
         range_index : XqyExpression
-            Reference to a range index. The type of the range index must be numeric.
+            Reference to a numeric range index.
         options : StringInput
-            Same as the "options" parameter in cts:aggregate .
+            Aggregate options, as for ``cts:aggregate``.
         query : str | XqyExpression | None
-            Same as the "query" parameter in cts:aggregate .
+            Restricts the input values to fragments the query selects, as for
+            ``cts:aggregate``.
         forest_ids : int | list[int] | XqyExpression | list[XqyExpression] | None
-            Same as the "forest-ids" parameter in cts:aggregate .
+            Forest IDs that limit where the operation looks, as for ``cts:aggregate``.
         kwargs : dict
             Execution keywords: database, txid, output_type, timeout and namespaces.
 
@@ -9748,19 +6990,19 @@ class CtsService(_CtsConstructors):
     ) -> list:
         """Execute ``cts:variance-p`` via ``/v1/eval``.
 
-        Returns a frequency-weighted variance of the population given a value
-        lexicon.
+        Computes the frequency-weighted variance of the population of a value lexicon.
 
         Parameters
         ----------
         range_index : XqyExpression
-            Reference to a range index. The type of the range index must be numeric.
+            Reference to a numeric range index.
         options : StringInput
-            Same as the "options" parameter in cts:aggregate .
+            Aggregate options, as for ``cts:aggregate``.
         query : str | XqyExpression | None
-            Same as the "query" parameter in cts:aggregate .
+            Restricts the input values to fragments the query selects, as for
+            ``cts:aggregate``.
         forest_ids : int | list[int] | XqyExpression | list[XqyExpression] | None
-            Same as the "forest-ids" parameter in cts:aggregate .
+            Forest IDs that limit where the operation looks, as for ``cts:aggregate``.
         kwargs : dict
             Execution keywords: database, txid, output_type, timeout and namespaces.
 
@@ -9804,21 +7046,17 @@ class CtsService(_CtsConstructors):
     ) -> list:
         """Execute ``cts:walk`` via ``/v1/eval``.
 
-        Walks a node, evaluating an expression with any text matching a query.
+        Visits each text match of a query in a node and evaluates an expression for it.
 
         Parameters
         ----------
         node : XqyExpression
-            A node to walk. The node must be either a document node or an element node;
-            it cannot be a text node.
+            Document or element node to process (text nodes are not accepted).
         query : str | XqyExpression
-            A query specifying the text on which to evaluate the expression. If a string
-            is entered, the string is treated as a cts:word-query of the specified
-            string.
+            Query whose text matches are processed; a plain string acts as a word query.
         expr : XqyExpression | list[XqyExpression] | None
-            An expression to evaluate with matching text. You can use the variables
-            $cts:text , $cts:node , $cts:queries , $cts:start , and $cts:action
-            (described below) in the expression.
+            Expression evaluated per text match; it can refer to the ``$cts:*`` match
+            variables (text, node, queries, start, action).
         kwargs : dict
             Execution keywords: database, txid, output_type, timeout and namespaces.
 
@@ -9868,55 +7106,24 @@ class CtsService(_CtsConstructors):
         pattern : str | XqyExpression
             A wildcard pattern to match.
         options : StringInput
-            Options. The default is (). Options include: "case-sensitive" A
-            case-sensitive match. "case-insensitive" A case-insensitive match.
-            "diacritic-sensitive" A diacritic-sensitive match. "diacritic-insensitive" A
-            diacritic-insensitive match. "ascending" Words should be returned in
-            ascending order. "descending" Words should be returned in descending order.
-            "any" Words from any fragment should be included. "document" Words from
-            document fragments should be included. "properties" Words from properties
-            fragments should be included. "locks" Words from locks fragments should be
-            included. "collation= URI " Use the lexicon with the collation specified by
-            URI . "limit= N " Return no more than N words. You should not use this
-            option with the "skip" option. Use "truncate" instead. "skip= N " Skip over
-            fragments selected by the cts:query to treat the Nth fragment as the first
-            fragment. Words from skipped fragments are not included. Only applies when a
-            $query parameter is specified. "sample= N " Return only words from the first
-            N fragments after skip selected by the cts:query . Only applies when a
-            $query parameter is specified. "truncate= N " Include only words from the
-            first N fragments after skip selected by the cts:query . Only applies when a
-            $query parameter is specified. "score-logtfidf" Compute scores using the
-            logtfidf method. Only applies when a $query parameter is specified.
-            "score-logtf" Compute scores using the logtf method. Only applies when a
-            $query parameter is specified. "score-simple" Compute scores using the
-            simple method. Only applies when a $query parameter is specified.
-            "score-random" Compute scores using the random method. Only applies when a
-            $query parameter is specified. "score-zero" Compute all scores as zero. Only
-            applies when a $query parameter is specified. "checked" Word positions
-            should be checked when resolving the query. "unchecked" Word positions
-            should not be checked when resolving the query. "too-many-positions-error"
-            If too much memory is needed to perform positions calculations to check
-            whether a document matches a query, return an XDMP-TOOMANYPOSITIONS error,
-            instead of accepting the document as a match. "concurrent" Perform the work
-            concurrently in another thread. This is a hint to the query optimizer to
-            help parallelize the lexicon work, allowing the calling query to continue
-            performing other work while the lexicon processing occurs. This is
-            especially useful in cases where multiple lexicon calls occur in the same
-            query (for example, resolving many facets in a single query). "map" Return
-            results as a single map:map value instead of as an xs:string* sequence .
+            Native option strings; none by default. Options by purpose - matching
+            sensitivity: "<kind>-sensitive" or "<kind>-insensitive" for case and
+            diacritic; result order: "ascending", "descending"; fragment kinds: "any",
+            "document", "properties", "locks"; index selection: "collation=URI"; result
+            size: "limit=N", "skip=N", "sample=N", "truncate=N"; scoring:
+            "score-logtfidf", "score-logtf", "score-simple", "score-random",
+            "score-zero"; evaluation: "checked", "unchecked",
+            "too-many-positions-error", "concurrent", "map". The native reference
+            describes each option.
         query : str | XqyExpression | None
-            Only include words in fragments selected by the cts:query . The words do not
-            need to match the query, but the words must occur in fragments selected by
-            the query. The fragments are not filtered to ensure they match the query,
-            but instead selected in the same manner as "unfiltered" cts:search
-            operations. If a string is entered, the string is treated as a
-            cts:word-query of the specified string.
+            Restricts words to fragments the query selects. Selection is unfiltered, so
+            a word need only occur in a selected fragment.
         quality_weight : float | XqyExpression | None
-            A document quality weight to use when computing scores. The default is 1.0.
+            Multiplier applied to document quality in relevance scores; the server uses
+            1.0 when omitted.
         forest_ids : int | list[int] | XqyExpression | list[XqyExpression] | None
-            A sequence of IDs of forests to which the search will be constrained. An
-            empty sequence means to search all forests in the database. The default is
-            ().
+            Forest IDs that limit where the operation looks; empty or None means every
+            forest of the database.
         pos : Position | PositionRange | None
             One-based position, or an inclusive two-item [start, end] range.
             Positions accept positive integers or fn.last().
@@ -9975,57 +7182,25 @@ class CtsService(_CtsConstructors):
         Parameters
         ----------
         start : str | XqyExpression | None
-            A starting word. Returns only this word and any following words from the
-            lexicon. If the parameter is not in the lexicon, then it returns the words
-            beginning with the next word.
+            First word to return; when absent from the lexicon, the result starts at the
+            next word in lexicon order.
         options : StringInput
-            Options. The default is (). Options include: "ascending" Words should be
-            returned in ascending order. "descending" Words should be returned in
-            descending order. "any" Words from any fragment should be included.
-            "document" Words from document fragments should be included. "properties"
-            Words from properties fragments should be included. "locks" Words from locks
-            fragments should be included. "collation= URI " Use the lexicon with the
-            collation specified by URI . "limit= N " Return no more than N words. You
-            should not use this option with the "skip" option. Use "truncate" instead.
-            "skip= N " Skip over fragments selected by the cts:query to treat the Nth
-            fragment as the first fragment. Words from skipped fragments are not
-            included. Only applies when a $query parameter is specified. "sample= N "
-            Return only words from the first N fragments after skip selected by the
-            cts:query . Only applies when a $query parameter is specified. "truncate= N
-            " Include only words from the first N fragments after skip selected by the
-            cts:query . Only applies when a $query parameter is specified.
-            "score-logtfidf" Compute scores using the logtfidf method. Only applies when
-            a $query parameter is specified. "score-logtf" Compute scores using the
-            logtf method. Only applies when a $query parameter is specified.
-            "score-simple" Compute scores using the simple method. Only applies when a
-            $query parameter is specified. "score-random" Compute scores using the
-            random method. Only applies when a $query parameter is specified.
-            "score-zero" Compute all scores as zero. Only applies when a $query
-            parameter is specified. "checked" Word positions should be checked when
-            resolving the query. "unchecked" Word positions should not be checked when
-            resolving the query. "too-many-positions-error" If too much memory is needed
-            to perform positions calculations to check whether a document matches a
-            query, return an XDMP-TOOMANYPOSITIONS error, instead of accepting the
-            document as a match. "concurrent" Perform the work concurrently in another
-            thread. This is a hint to the query optimizer to help parallelize the
-            lexicon work, allowing the calling query to continue performing other work
-            while the lexicon processing occurs. This is especially useful in cases
-            where multiple lexicon calls occur in the same query (for example, resolving
-            many facets in a single query). "map" Return results as a single map:map
-            value instead of as an xs:string* sequence .
+            Native option strings; none by default. Options by purpose - result order:
+            "ascending", "descending"; fragment kinds: "any", "document", "properties",
+            "locks"; index selection: "collation=URI"; result size: "limit=N", "skip=N",
+            "sample=N", "truncate=N"; scoring: "score-logtfidf", "score-logtf",
+            "score-simple", "score-random", "score-zero"; evaluation: "checked",
+            "unchecked", "too-many-positions-error", "concurrent", "map". The native
+            reference describes each option.
         query : str | XqyExpression | None
-            Only include words in fragments selected by the cts:query . The words do not
-            need to match the query, but the words must occur in fragments selected by
-            the query. The fragments are not filtered to ensure they match the query,
-            but instead selected in the same manner as "unfiltered" cts:search
-            operations. If a string is entered, the string is treated as a
-            cts:word-query of the specified string.
+            Restricts words to fragments the query selects. Selection is unfiltered, so
+            a word need only occur in a selected fragment.
         quality_weight : float | XqyExpression | None
-            A document quality weight to use when computing scores. The default is 1.0.
+            Multiplier applied to document quality in relevance scores; the server uses
+            1.0 when omitted.
         forest_ids : int | list[int] | XqyExpression | list[XqyExpression] | None
-            A sequence of IDs of forests to which the search will be constrained. An
-            empty sequence means to search all forests in the database. The default is
-            ().
+            Forest IDs that limit where the operation looks; empty or None means every
+            forest of the database.
         pos : Position | PositionRange | None
             One-based position, or an inclusive two-item [start, end] range.
             Positions accept positive integers or fn.last().
@@ -10215,101 +7390,30 @@ class AsyncCtsService(_CtsConstructors):
     ) -> list[SearchHit]:
         """Execute ``cts:search`` via ``/v1/eval``.
 
-        Returns a relevance-ordered sequence of nodes specified by a given
-        query.
+        Runs a search and returns matching nodes, by default in relevance order.
 
         Parameters
         ----------
         expression : XqyExpression | list[XqyExpression] | None
-            An expression to be searched. This must be an inline fully searchable path
-            expression. Python strings are wrapped internally and validated
-            with the other literal paths in the expression before execution.
+            Fully searchable path expression to search over; None searches the whole
+            database. Python strings are wrapped internally and validated with the other
+            literal paths in the expression before execution.
         query : str | XqyExpression | None
-            A cts:query specifying the search to perform. If a string is entered, the
-            string is treated as a cts:word-query of the specified string.
+            The query to run; a plain string acts as a word query.
         options : StringInput
-            Options to this search. The default is (). Options include: "filtered" A
-            filtered search (the default). Filtered searches eliminate any
-            false-positive matches and properly resolve cases where there are multiple
-            candidate matches within the same fragment. Filtered search results fully
-            satisfy the specified cts:query . "unfiltered" An unfiltered search. An
-            unfiltered search selects fragments from the indexes that are candidates to
-            satisfy the specified cts:query , and then it returns a single node from
-            within each fragment that satisfies the specified searchable path
-            expression. Unfiltered searches are useful because of the performance they
-            afford when jumping deep into the result set (for example, when paginating a
-            long result set and jumping to the 1,000,000th result). However, depending
-            on the searchable path expression, the cts:query specified, the structure of
-            the documents in the database, and the configuration of the database,
-            unfiltered searches may yield false-positive results being included in the
-            search results. Unfiltered searches may also result in missed matches or in
-            incorrect matches, especially when there are multiple candidate matches
-            within a single fragment. To avoid these problems, you should only use
-            unfiltered searches on top-level XPath expressions (for example, document
-            nodes, collections, directories) or on fragment roots. Using unfiltered
-            searches on complex XPath expressions or on XPath expressions that traverse
-            below a fragment root can result in unexpected results. "score-logtfidf"
-            Compute scores using the logtfidf method (the default scoring method). This
-            uses the formula: log(term frequency) * (inverse document frequency)
-            "score-logtf" Compute scores using the logtf method. This does not take into
-            account how many documents have the term and uses the formula: log(term
-            frequency) "score-simple" Compute scores using the simple method. The
-            score-simple method gives a score of 8*weight for each matching term in the
-            cts:query expression, and then scales the score up by multiplying by 256. It
-            does not matter how many times a given term matches (that is, the term
-            frequency does not matter); each match contributes 8*weight to the score.
-            For example, the following query (assume the default weight of 1) would give
-            a score of 8*256=2048 for any fragment with one or more matches for "hello",
-            a score of 16*256=4096 for any fragment that also has one or more matches
-            for "goodbye", or a score of zero for fragments that have no matches for
-            either term: cts:or-query(("hello", "goodbye")) "score-random" Compute
-            scores using the random method. The score-random method gives a random value
-            to the score. You can use this to randomly choose fragments matching a
-            query. "score-zero" Compute all scores as zero. When combined with a quality
-            weight of zero, this is the fastest consistent scoring method. "score-bm25"
-            Compute scores using the bm25 method. This uses the formula: (log(term
-            frequency) / (1-'bm25-length-weight'+'bm25-length-weight'*(doc length /
-            average doc length))) * (inverse document frequency) "checked" Word
-            positions are checked (the default) when resolving the query. Checked
-            searches eliminate false-positive matches for phrases during the index
-            resolution phase of search processing. "unchecked" Word positions are not
-            checked when resolving the query. Unchecked searches do not take into
-            account word positions and can lead to false-positive matches during the
-            index resolution phase of search processing. This setting is useful for
-            debugging, but not recommended for normal use. "too-many-positions-error" If
-            too much memory is needed to perform positions calculations to check whether
-            a document matches a query, return an XDMP-TOOMANYPOSITIONS error, instead
-            of accepting the document as a match. "faceted" Do a little more work to
-            save faceting information about fragments matching this search so that
-            calculating facets will be faster. "unfaceted" Do not save faceting
-            information about fragments matching this search. "relevance-trace" Collect
-            relevance score computation details with which you can generate a trace
-            report using cts:relevance-info . Collecting this information is costly and
-            will significantly slow down your search, so you should only use it when
-            using cts:relevance-info to tune a query. "format- FORMAT " Limit the search
-            to documents in document format specified by FORMAT (binary, json, text, or
-            xml) cts:order Specification A sequence of cts:order specifications. The
-            order is evaluated in the order each appears in the sequence. Default:
-            (cts:score-order("descending"),cts:document-order("ascending")) . The
-            sequence typically consists of one or more of: cts:index-order ,
-            cts:score-order , cts:confidence-order , cts:fitness-order ,
-            cts:quality-order , cts:document-order , cts:unordered . When using
-            cts:index-order , there must be a range index defined on the index(es)
-            specified by the cts:reference specification (for example,
-            cts:element-reference .) "bm25-length-weight= NUMBER " The weight of the
-            document length to average document length ratio while using the
-            "score-BM25" option. Valid values are greater than 0.0 and less than or
-            equal to 1.0. The default is 0.333.
+            Native option strings; none by default. Options by purpose - evaluation:
+            "filtered", "unfiltered", "checked", "unchecked",
+            "too-many-positions-error", "faceted", "unfaceted", "relevance-trace",
+            "format-FORMAT"; scoring: "score-logtfidf", "score-logtf", "score-simple",
+            "score-random", "score-zero", "score-bm25", "bm25-length-weight=NUMBER";
+            ordering: ``cts:order`` values such as ``cts:index-order`` or
+            ``cts:score-order``. The native reference describes each option.
         quality_weight : float | XqyExpression | None
-            A document quality weight to use when computing scores. The default is 1.0.
+            Multiplier applied to document quality in relevance scores; the server uses
+            1.0 when omitted.
         forest_ids : int | list[int] | XqyExpression | list[XqyExpression] | None
-            A sequence of IDs of forests to which the search will be constrained. An
-            empty sequence means to search all forests in the database. The default is
-            (). In the XQuery version, you can use cts:search with this parameter and an
-            empty cts:and-query to specify a forest-specific XPath statement (see the
-            third example below). If you use this to constrain an XPath to one or more
-            forests, you should set the quality-weight to zero to keep the XPath
-            document order.
+            Forest IDs that limit where the operation looks; empty or None means every
+            forest of the database.
         pos : Position | PositionRange | None
             One-based position, or an inclusive two-item [start, end] range.
             Positions accept positive integers or fn.last().
@@ -10398,72 +7502,30 @@ class AsyncCtsService(_CtsConstructors):
     ) -> list[str] | list[bytes]:
         """Execute ``cts:uris`` via ``/v1/eval``.
 
-        Returns values from the URI lexicon.
+        Lists the entries of the URI lexicon.
 
         Parameters
         ----------
         start : str | XqyExpression | None
-            A starting value. Return only this value and following values. If the empty
-            string, return all values. If the parameter is not in the lexicon, then it
-            returns the values beginning with the next value.
+            First value to return, or the empty string for all values; when absent from
+            the lexicon, the result starts at the next value.
         options : StringInput
-            Options. The default is (). Options include: "ascending" URIs should be
-            returned in ascending order. "descending" URIs should be returned in
-            descending order. "any" URIs from any fragment should be included.
-            "document" URIs from document fragments should be included. "properties"
-            URIs from properties fragments should be included. "locks" URIs from locks
-            fragments should be included. "frequency-order" URIs should be returned
-            ordered by frequency. "item-order" URIs should be returned ordered by item.
-            "limit= N " Return no more than N URIs. You should not use this option with
-            the "skip" option. Use "truncate" instead. "skip= N " Skip over fragments
-            selected by the cts:query to treat the Nth fragment as the first fragment.
-            URIs from skipped fragments are not included. This option affects the number
-            of fragments selected by the cts:query to calculate frequencies. Only
-            applies when a $query parameter is specified. "sample= N " Return only URIs
-            from the first N fragments after skip selected by the cts:query . This
-            option does not affect the number of fragments selected by the cts:query to
-            calculate frequencies. Only applies when a $query parameter is specified.
-            "truncate= N " Include only URIs from the first N fragments after skip
-            selected by the cts:query . This option also affects the number of fragments
-            selected by the cts:query to calculate frequencies. Only applies when a
-            $query parameter is specified. "score-logtfidf" Compute scores using the
-            logtfidf method. Only applies when a $query parameter is specified.
-            "score-logtf" Compute scores using the logtf method. Only applies when a
-            $query parameter is specified. "score-simple" Compute scores using the
-            simple method. Only applies when a $query parameter is specified.
-            "score-random" Compute scores using the random method. Only applies when a
-            $query parameter is specified. "score-zero" Compute all scores as zero. Only
-            applies when a $query parameter is specified. "checked" Word positions
-            should be checked when resolving the query. "unchecked" Word positions
-            should not be checked when resolving the query. "too-many-positions-error"
-            If too much memory is needed to perform positions calculations to check
-            whether a document matches a query, return an XDMP-TOOMANYPOSITIONS error,
-            instead of accepting the document as a match. "eager" Perform most of the
-            work concurrently before returning the first item from the indexes, and only
-            some of the work sequentially while iterating through the rest of the items.
-            This usually takes the shortest time for a complete item-order result or for
-            any frequency-order result. "lazy" Perform only some the work concurrently
-            before returning the first item from the indexes, and most of the work
-            sequentially while iterating through the rest of the items. This usually
-            takes the shortest time for a small item-order partial result. "concurrent"
-            Perform the work concurrently in another thread. This is a hint to the query
-            optimizer to help parallelize the lexicon work, allowing the calling query
-            to continue performing other work while the lexicon processing occurs. This
-            is especially useful in cases where multiple lexicon calls occur in the same
-            query (for example, resolving many facets in a single query). "map" Return
-            results as a single map:map value instead of as an xs:string* sequence .
+            Native option strings; none by default. Options by purpose - result order:
+            "ascending", "descending", "frequency-order", "item-order"; fragment kinds:
+            "any", "document", "properties", "locks"; result size: "limit=N", "skip=N",
+            "sample=N", "truncate=N"; scoring: "score-logtfidf", "score-logtf",
+            "score-simple", "score-random", "score-zero"; evaluation: "checked",
+            "unchecked", "too-many-positions-error", "eager", "lazy", "concurrent",
+            "map". The native reference describes each option.
         query : str | XqyExpression | None
-            Only include URIs from fragments selected by the cts:query , and compute
-            frequencies from this set of included URIs. The fragments are not filtered
-            to ensure they match the query, but instead selected in the same manner as
-            "unfiltered" cts:search operations. If a string is entered, the string is
-            treated as a cts:word-query of the specified string.
+            Restricts the result to fragments the query selects, and frequencies are
+            counted over those fragments only. Selection is unfiltered.
         quality_weight : float | XqyExpression | None
-            A document quality weight to use when computing scores. The default is 1.0.
+            Multiplier applied to document quality in relevance scores; the server uses
+            1.0 when omitted.
         forest_ids : int | list[int] | XqyExpression | list[XqyExpression] | None
-            A sequence of IDs of forests to which the search will be constrained. An
-            empty sequence means to search all forests in the database. The default is
-            ().
+            Forest IDs that limit where the operation looks; empty or None means every
+            forest of the database.
         pos : Position | PositionRange | None
             One-based position, or an inclusive two-item [start, end] range.
             Positions accept positive integers or fn.last().
@@ -10526,84 +7588,35 @@ class AsyncCtsService(_CtsConstructors):
     ) -> list[ValueHit]:
         """Execute ``cts:values`` via ``/v1/eval``.
 
-        Returns values from the specified value lexicon(s).
+        Lists the entries of the value lexicon.
 
         Parameters
         ----------
         range_indexes : XqyExpression | list[XqyExpression] | None
             A sequence of references to range indexes.
         start : str | int | float | bool | XqyExpression | None
-            A starting value. The parameter type must match the lexicon type. If the
-            parameter value is not in the lexicon, then the values are returned
-            beginning with the next value.
+            First value to return, of the lexicon's type; when absent from the lexicon,
+            the result starts at the next value.
         options : StringInput
-            Options. The default is (). Options include: "ascending" Values should be
-            returned in ascending order. "descending" Values should be returned in
-            descending order. "any" Values from any fragment should be included.
-            "document" Values from document fragments should be included. "properties"
-            Values from properties fragments should be included. "locks" Values from
-            locks fragments should be included. "frequency-order" Values should be
-            returned ordered by frequency. "item-order" Values should be returned
-            ordered by item. "fragment-frequency" Frequency should be the number of
-            fragments with an included value. This option is used with cts:frequency .
-            "item-frequency" Frequency should be the number of occurrences of an
-            included value. This option is used with cts:frequency . "timezone= TZ "
-            Return timezone sensitive values (dateTime, time, date, gYearMonth, gYear,
-            gMonth, and gDay) adjusted to the timezone specified by TZ . Example
-            timezones: Z, -08:00, +01:00. "limit= N " Return no more than N values. You
-            should not use this option with the "skip" option. Use "truncate" instead.
-            "skip= N " Skip over fragments selected by the cts:query to treat the Nth
-            fragment as the first fragment. Values from skipped fragments are not
-            included. This option affects the number of fragments selected by the
-            cts:query to calculate frequencies. Only applies when a $query parameter is
-            specified. "sample= N " Return only values from the first N fragments after
-            skip selected by the cts:query . This option does not affect the number of
-            fragments selected by the cts:query to calculate frequencies. Only applies
-            when a $query parameter is specified. "truncate= N " Include only values
-            from the first N fragments after skip selected by the cts:query . This
-            option also affects the number of fragments selected by the cts:query to
-            calculate frequencies. Only applies when a $query parameter is specified.
-            "score-logtfidf" Compute scores using the logtfidf method. Only applies when
-            a $query parameter is specified. "score-logtf" Compute scores using the
-            logtf method. Only applies when a $query parameter is specified.
-            "score-simple" Compute scores using the simple method. Only applies when a
-            $query parameter is specified. "score-random" Compute scores using the
-            random method. Only applies when a $query parameter is specified.
-            "score-zero" Compute all scores as zero. Only applies when a $query
-            parameter is specified. "checked" Word positions should be checked when
-            resolving the query. "unchecked" Word positions should not be checked when
-            resolving the query. "too-many-positions-error" If too much memory is needed
-            to perform positions calculations to check whether a document matches a
-            query, return an XDMP-TOOMANYPOSITIONS error, instead of accepting the
-            document as a match. "eager" Perform most of the work concurrently before
-            returning the first item from the indexes, and only some of the work
-            sequentially while iterating through the rest of the items. This usually
-            takes the shortest time for a complete item-order result or for any
-            frequency-order result. "lazy" Perform only some the work concurrently
-            before returning the first item from the indexes, and most of the work
-            sequentially while iterating through the rest of the items. This usually
-            takes the shortest time for a small item-order partial result. "concurrent"
-            Perform the work concurrently in another thread. This is a hint to the query
-            optimizer to help parallelize the lexicon work, allowing the calling query
-            to continue performing other work while the lexicon processing occurs. This
-            is especially useful in cases where multiple lexicon calls occur in the same
-            query (for example, resolving many facets in a single query). "map" Return
-            results as a single map:map value instead of as an xs:anyAtomicType*
-            sequence .
+            Native option strings; none by default. Options by purpose - result order:
+            "ascending", "descending", "frequency-order", "item-order"; fragment kinds:
+            "any", "document", "properties", "locks"; frequency counting:
+            "fragment-frequency", "item-frequency"; index selection: "timezone=TZ";
+            result size: "limit=N", "skip=N", "sample=N", "truncate=N"; scoring:
+            "score-logtfidf", "score-logtf", "score-simple", "score-random",
+            "score-zero"; evaluation: "checked", "unchecked",
+            "too-many-positions-error", "eager", "lazy", "concurrent", "map". The native
+            reference describes each option.
         query : str | XqyExpression | None
-            Only include values in fragments selected by the cts:query , and compute
-            frequencies from this set of included values. The values do not need to
-            match the query, but they must occur in fragments selected by the query. The
-            fragments are not filtered to ensure they match the query, but instead
-            selected in the same manner as "unfiltered" cts:search operations. If a
-            string is entered, the string is treated as a cts:word-query of the
-            specified string.
+            Restricts the lexicon to fragments the query selects, and frequencies are
+            counted over those fragments only. Selection is unfiltered, as in an
+            unfiltered search, so a value need only occur in a selected fragment.
         quality_weight : float | XqyExpression | None
-            A document quality weight to use when computing scores. The default is 1.0.
+            Multiplier applied to document quality in relevance scores; the server uses
+            1.0 when omitted.
         forest_ids : int | list[int] | XqyExpression | list[XqyExpression] | None
-            A sequence of IDs of forests to which the search will be constrained. An
-            empty sequence means to search all forests in the database. The default is
-            ().
+            Forest IDs that limit where the operation looks; empty or None means every
+            forest of the database.
         pos : Position | PositionRange | None
             One-based position, or an inclusive two-item [start, end] range.
             Positions accept positive integers or fn.last().
@@ -10665,21 +7678,15 @@ class AsyncCtsService(_CtsConstructors):
         query : str | XqyExpression | None
             Query to estimate. None supplies the required empty query slot.
         options : StringInput
-            Options to this search. The default is (). See cts.search for details on
-            available options.
+            Search options as for ``cts:search``; none by default.
         quality_weight : float | XqyExpression | None
-            A document quality weight to use when computing scores. The default is 1.0.
+            Multiplier applied to document quality in relevance scores; the server uses
+            1.0 when omitted.
         forest_ids : int | list[int] | XqyExpression | list[XqyExpression] | None
-            A sequence of IDs of forests to which the search will be constrained. An
-            empty sequence means to search all forests in the database. The default is
-            (). In the XQuery version, you can use cts:search with this parameter and an
-            empty cts:and-query to specify a forest-specific XPath statement (see the
-            third example below). If you use this to constrain an XPath to one or more
-            forests, you should set the quality-weight to zero to keep the XPath
-            document order.
+            Forest IDs that limit where the operation looks; empty or None means every
+            forest of the database.
         maximum : float | XqyExpression | None
-            The maximum value to return. Stop selecting fragments if this number is
-            reached.
+            Upper bound for the estimate; counting stops once it is reached.
         kwargs : dict
             Execution options: database, txid, output_type, timeout and namespaces.
             Unknown names fail.
@@ -10725,59 +7732,34 @@ class AsyncCtsService(_CtsConstructors):
     ) -> list:
         """Execute ``cts:aggregate`` via ``/v1/eval``.
 
-        Executes a user-defined extension aggregate function against a value
-        lexicon or n-way co-occurrence of multiple value lexicons.
+        Runs a custom aggregate from a native plugin over one value lexicon or a
+        co-occurrence of several.
 
         Parameters
         ----------
         native_plugin : str | XqyExpression
-            The path to the native plugin library containing the implementation of the
-            user-defined extension aggregate.
+            Location of the native plugin library that implements the aggregate.
         aggregate_name : str | XqyExpression
-            The name of an aggregate function in $native-plugin .
+            Name of the aggregate function inside the plugin.
         range_indexes : XqyExpression | list[XqyExpression] | None
-            A sequence of references to range indexes. The first range index specified
-            in this or any other aggregate function cannot be of type "nullable".
+            Range index references to aggregate over; the first one may not be nullable.
         argument : XqyExpression | list[XqyExpression] | None
-            A sequence containing the arguments for the aggregate function. A map can be
-            used to pass in multiple sequences of arguments.
+            Arguments passed to the aggregate; a map can carry several argument
+            sequences.
         options : StringInput
-            options. The default is (). Options include: "any" Co-occurrences from any
-            fragment should be included. "document" Co-occurrences from document
-            fragments should be included. "properties" Co-occurrences from properties
-            fragments should be included. "locks" Co-occurrences from locks fragments
-            should be included. "fragment-frequency" Frequency should be the number of
-            fragments with an included co-occurrences. This option is used with
-            cts:frequency . "item-frequency" Frequency should be the number of
-            occurrences of an included co-occurrence. This option is used with
-            cts:frequency . "ordered" Include co-occurrences only when the value from
-            the first lexicon appears before the value from the second lexicon. Requires
-            that word positions be enabled for both lexicons. "proximity= N " Include
-            co-occurrences only when the values appear within N words of each other.
-            Requires that word positions be enabled for both lexicons. "checked" Word
-            positions should be checked when resolving the query. "unchecked" Word
-            positions should not be checked when resolving the query.
-            "too-many-positions-error" If too much memory is needed to perform positions
-            calculations to check whether a document matches a query, return an
-            XDMP-TOOMANYPOSITIONS error, instead of accepting the document as a match.
-            "concurrent" Perform the work concurrently in another thread. This is a hint
-            to the query optimizer to help parallelize the lexicon work, allowing the
-            calling query to continue performing other work while the lexicon processing
-            occurs. This is especially useful in cases where multiple lexicon calls
-            occur in the same query (for example, resolving many facets in a single
-            query).
+            Native option strings; none by default. Options by purpose - fragment kinds:
+            "any", "document", "properties", "locks"; frequency counting:
+            "fragment-frequency", "item-frequency"; co-occurrence: "ordered",
+            "proximity=N"; evaluation: "checked", "unchecked",
+            "too-many-positions-error", "concurrent". The native reference describes
+            each option.
         query : str | XqyExpression | None
-            Only include co-occurrences in fragments selected by the cts:query , and
-            compute frequencies from this set of included co-occurrences. The
-            co-occurrences do not need to match the query, but they must occur in
-            fragments selected by the query. The fragments are not filtered to ensure
-            they match the query, but instead selected in the same manner as
-            "unfiltered" cts:search operations. If a string is entered, the string is
-            treated as a cts:word-query of the specified string.
+            Restricts co-occurrences to fragments the query selects, and frequencies are
+            counted over those fragments only. Selection is unfiltered, so a pair need
+            only occur in a selected fragment.
         forest_ids : int | list[int] | XqyExpression | list[XqyExpression] | None
-            A sequence of IDs of forests to which the search will be constrained. An
-            empty sequence means to search all forests in the database. The default is
-            ().
+            Forest IDs that limit where the operation looks; empty or None means every
+            forest of the database.
         kwargs : dict
             Execution keywords: database, txid, output_type, timeout and namespaces.
 
@@ -10833,11 +7815,12 @@ class AsyncCtsService(_CtsConstructors):
         range_index : XqyExpression
             Reference to a range index.
         options : StringInput
-            Same as the "options" parameter in cts:aggregate .
+            Aggregate options, as for ``cts:aggregate``.
         query : str | XqyExpression | None
-            Same as the "query" parameter in cts:aggregate .
+            Restricts the input values to fragments the query selects, as for
+            ``cts:aggregate``.
         forest_ids : int | list[int] | XqyExpression | list[XqyExpression] | None
-            Same as the "forest-ids" parameter in cts:aggregate .
+            Forest IDs that limit where the operation looks, as for ``cts:aggregate``.
         kwargs : dict
             Execution keywords: database, txid, output_type, timeout and namespaces.
 
@@ -10890,26 +7873,15 @@ class AsyncCtsService(_CtsConstructors):
         data_nodes : XqyExpression | list[XqyExpression] | None
             The sequence of nodes to be classified.
         classifier : XqyExpression
-            An element node containing the classifier specification. This is typically
-            the output of cts:train , either run directly or saved in an XML document in
+            Classifier element, usually produced by ``cts:train`` and possibly stored in
             the database.
         options : XqyExpression | None
-            An options element . The options for classification are passed automatically
-            from cts:train to the cts:classifier specification as part of the classifier
-            element so that they are consistent with the parameters used in training.
-            The following option may be separately passed to cts:classify and is in the
-            cts:classify namespace . These options override the options present in the
-            classifier item-by-item. <thresholds> A definition of the thresholds to use
-            in classification. This is a complex element with one or more <threshold>
-            children. You can specify both a global value and per-class values (as
-            computed from cts:thresholds ). The global value will apply to any classes
-            for which a per-class value is not specified. For example: <options
-            xmlns="cts:classify"> <thresholds> <threshold>-1.0</threshold> <threshold
-            class="Example 1">-2.42</threshold> </thresholds> </options>
+            Element in the ``cts:classify`` namespace overriding the options embedded in
+            the classifier. Its ``thresholds`` child sets a global threshold and/or
+            per-class thresholds (for example from ``cts:thresholds``).
         training_nodes : XqyExpression | list[XqyExpression] | None
-            The sequence of training nodes used to train the classifier. Required if the
-            supports form of the classifier is used; ignored if the weights form of the
-            classifier is used.
+            Nodes the classifier was trained on; needed for a supports-form classifier,
+            ignored for a weights-form one.
         kwargs : dict
             Execution keywords: database, txid, output_type, timeout and namespaces.
 
@@ -10960,58 +7932,13 @@ class AsyncCtsService(_CtsConstructors):
         nodes : XqyExpression | list[XqyExpression] | None
             The sequence of nodes to cluster.
         options : XqyExpression | None
-            An XML representation of the options for defining the clustering parameters.
-            The options node must be in the cts:cluster namespace. The following is a
-            sample options node: <options xmlns="cts:cluster">
-            <label-max-terms>4</label-max-terms> <max-clusters>6</max-clusters>
-            <use-db-config>true</use-db-config> </options> The cts:cluster options
-            include: < hierarchical-levels > An integer specifying how many hierarchical
-            cluster levels the clusterer should return. The default is 1 , which means
-            no hierarchical clusters are returned. < label-max-terms > An integer
-            specifying the maximum number of terms to use in constructing a cluster
-            label. The default is 3 . < label-ignore-words > A space-separated list of
-            words that are to be excluded from cluster label. The default is to not
-            exclude any words. < label-ignore-attributes > A boolean that indicates
-            whether attribute terms should be excluded from the cluster label. The
-            default is to include terms from attributes. < details > A boolean that
-            indicates whether additional details on the terms used in label generation
-            are to be included in the output. See the documentation on
-            cts:distinctive-terms for details on the format of the terms returned. The
-            default false , meaning no such details are given. < min-clusters > An
-            integer specifying a minimum number of desired clusters returned (at any
-            hierarchical level). However, if no satisfactory clustering can be produced
-            at a given level, only one cluster will be returned, regardless of this
-            setting. The default is 3 . < max-clusters > An integer specifying a maximum
-            number of clusters that can be returned (at any hierarchical level). The
-            default is 15 . < overlapping > A boolean indicating whether it is
-            acceptable for nodes to be assigned to more than one cluster. The default is
-            false . < max-terms > An integer value specifying the maximum number of
-            distinct terms to use in calculating the cluster. The default is 200 .
-            Increasing the value will increase the cost (in terms of both time and
-            memory) of calculating the clusters, but may improve the quality of the
-            clusters. < algorithm > A value indicating which clustering algorithm to
-            use, either k-means or lsi . The default is k-means . The LSI algorithm is
-            significantly more expensive to compute, both in terms of time and space. <
-            num-tries > Specifies the number of times to run the clusterer against the
-            specified data. The default is 1. Because of the way the algorithms work,
-            running the cluster multiple times will increase the number of terms, and
-            tends to improve the accuratacy of the clusters. It does so at the cost of
-            performance, as each time it runs, it has to do more work. < use-db-config >
-            A boolean value indicating whether to use the current DB configuration for
-            determining which terms to use. The default is false , which means that the
-            default set of options, as well as any indexing options you specify in the
-            options node, will be used for calculating the clusters and their labels.
-            When set to true , any indexing options set in the context database
-            configuration (including any field settings) are used, as well as any
-            default settings that you have not explicitly turned off in the options
-            node. The options element also includes indexing options in the
-            http://marklogic.com/xdmp/database namespace. These control which terms to
-            use. Note that the use of certain options, such as
-            fast-case-sensitive-searches , will not impact final results unless the term
-            vector size is limited with the max-terms option. Other options, such as
-            phrase-throughs , will only generate terms if some other option is also
-            enabled (in this case fast-phrase-searches ). The database options are the
-            same as the database options shown for cts:distinctive-terms .
+            Element in the ``cts:cluster`` namespace tuning clustering. Settings cover
+            hierarchy depth, label size and excluded label words, minimum and maximum
+            cluster counts, overlap, term limit, algorithm (``k-means`` or ``lsi``),
+            number of runs and whether to use the database index configuration. Indexing
+            options from the ``http://marklogic.com/xdmp/database`` namespace choose the
+            terms, as for ``cts:distinctive-terms``. Omitted settings use server
+            defaults.
         kwargs : dict
             Execution keywords: database, txid, output_type, timeout and namespaces.
 
@@ -11054,74 +7981,31 @@ class AsyncCtsService(_CtsConstructors):
     ) -> list[ValueHit]:
         """Execute ``cts:collection-match`` via ``/v1/eval``.
 
-        Returns values from the collection lexicon that match the specified
-        wildcard pattern.
+        Lists entries of the collection lexicon that match a pattern.
 
         Parameters
         ----------
         pattern : str | XqyExpression
             Wildcard pattern to match.
         options : StringInput
-            Options. The default is (). Options include: "case-sensitive" A
-            case-sensitive match. "case-insensitive" A case-insensitive match.
-            "diacritic-sensitive" A diacritic-sensitive match. "diacritic-insensitive" A
-            diacritic-insensitive match. "ascending" URIs should be returned in
-            ascending order. "descending" URIs should be returned in descending order.
-            "any" URIs from any fragment should be included. "document" URIs from
-            document fragments should be included. "properties" URIs from properties
-            fragments should be included. "locks" URIs from locks fragments should be
-            included. "frequency-order" URIs should be returned ordered by frequency.
-            "item-order" URIs should be returned ordered by item. "limit= N " Return no
-            more than N collections. You should not use this option with the "skip"
-            option. Use "truncate" instead. "skip= N " Skip over fragments selected by
-            the cts:query to treat the Nth fragment as the first fragment. URIs from
-            skipped fragments are not included. This option affects the number of
-            fragments selected by the cts:query to calculate frequencies. Only applies
-            when a $query parameter is specified. "sample= N " Return only URIs from the
-            first N fragments after skip selected by the cts:query . This option does
-            not affect the number of fragments selected by the cts:query to calculate
-            frequencies. Only applies when a $query parameter is specified. "truncate= N
-            " Include only URIs from the first N fragments after skip selected by the
-            cts:query . This option also affects the number of fragments selected by the
-            cts:query to calculate frequencies. Only applies when a $query parameter is
-            specified. "score-logtfidf" Compute scores using the logtfidf method. Only
-            applies when a $query parameter is specified. "score-logtf" Compute scores
-            using the logtf method. Only applies when a $query parameter is specified.
-            "score-simple" Compute scores using the simple method. Only applies when a
-            $query parameter is specified. "score-random" Compute scores using the
-            random method. Only applies when a $query parameter is specified.
-            "score-zero" Compute all scores as zero. Only applies when a $query
-            parameter is specified. "checked" Word positions should be checked when
-            resolving the query. "unchecked" Word positions should not be checked when
-            resolving the query. "too-many-positions-error" If too much memory is needed
-            to perform positions calculations to check whether a document matches a
-            query, return an XDMP-TOOMANYPOSITIONS error, instead of accepting the
-            document as a match. "eager" Perform most of the work concurrently before
-            returning the first item from the indexes, and only some of the work
-            sequentially while iterating through the rest of the items. This usually
-            takes the shortest time for a complete item-order result or for any
-            frequency-order result. "lazy" Perform only some the work concurrently
-            before returning the first item from the indexes, and most of the work
-            sequentially while iterating through the rest of the items. This usually
-            takes the shortest time for a small item-order partial result. "concurrent"
-            Perform the work concurrently in another thread. This is a hint to the query
-            optimizer to help parallelize the lexicon work, allowing the calling query
-            to continue performing other work while the lexicon processing occurs. This
-            is especially useful in cases where multiple lexicon calls occur in the same
-            query (for example, resolving many facets in a single query). "map" Return
-            results as a single map:map value instead of as an xs:string* sequence .
+            Native option strings; none by default. Options by purpose - matching
+            sensitivity: "<kind>-sensitive" or "<kind>-insensitive" for case and
+            diacritic; result order: "ascending", "descending", "frequency-order",
+            "item-order"; fragment kinds: "any", "document", "properties", "locks";
+            result size: "limit=N", "skip=N", "sample=N", "truncate=N"; scoring:
+            "score-logtfidf", "score-logtf", "score-simple", "score-random",
+            "score-zero"; evaluation: "checked", "unchecked",
+            "too-many-positions-error", "eager", "lazy", "concurrent"; result format:
+            "map". The native reference describes each option.
         query : str | XqyExpression | None
-            Only include URIs from fragments selected by the cts:query , and compute
-            frequencies from this set of included URIs. The fragments are not filtered
-            to ensure they match the query, but instead selected in the same manner as
-            "unfiltered" cts:search operations. If a string is entered, the string is
-            treated as a cts:word-query of the specified string.
+            Restricts the result to fragments the query selects, and frequencies are
+            counted over those fragments only. Selection is unfiltered.
         quality_weight : float | XqyExpression | None
-            A document quality weight to use when computing scores. The default is 1.0.
+            Multiplier applied to document quality in relevance scores; the server uses
+            1.0 when omitted.
         forest_ids : int | list[int] | XqyExpression | list[XqyExpression] | None
-            A sequence of IDs of forests to which the search will be constrained. An
-            empty sequence means to search all forests in the database. The default is
-            ().
+            Forest IDs that limit where the operation looks; empty or None means every
+            forest of the database.
         pos : Position | PositionRange | None
             One-based position, or an inclusive two-item [start, end] range.
             Positions accept positive integers or fn.last().
@@ -11175,72 +8059,30 @@ class AsyncCtsService(_CtsConstructors):
     ) -> list[ValueHit]:
         """Execute ``cts:collections`` via ``/v1/eval``.
 
-        Returns values from the collection lexicon.
+        Lists the entries of the collection lexicon.
 
         Parameters
         ----------
         start : str | XqyExpression | None
-            A starting value. Return only this value and following values. If the
-            parameter is not in the lexicon, then it returns the values beginning with
+            First value to return; when absent from the lexicon, the result starts at
             the next value.
         options : StringInput
-            Options. The default is (). Options include: "ascending" URIs should be
-            returned in ascending order. "descending" URIs should be returned in
-            descending order. "any" URIs from any fragment should be included.
-            "document" URIs from document fragments should be included. "properties"
-            URIs from properties fragments should be included. "locks" URIs from locks
-            fragments should be included. "frequency-order" URIs should be returned
-            ordered by frequency. "item-order" URIs should be returned ordered by item.
-            "limit= N " Return no more than N URIs. You should not use this option with
-            the "skip" option. Use "truncate" instead. "skip= N " Skip over fragments
-            selected by the cts:query to treat the Nth fragment as the first fragment.
-            URIs from skipped fragments are not included. This option affects the number
-            of fragments selected by the cts:query to calculate frequencies. Only
-            applies when a $query parameter is specified. "sample= N " Return only URIs
-            from the first N fragments after skip selected by the cts:query . This
-            option does not affect the number of fragments selected by the cts:query to
-            calculate frequencies. Only applies when a $query parameter is specified.
-            "truncate= N " Include only URIs from the first N fragments after skip
-            selected by the cts:query . This option also affects the number of fragments
-            selected by the cts:query to calculate frequencies. Only applies when a
-            $query parameter is specified. "score-logtfidf" Compute scores using the
-            logtfidf method. Only applies when a $query parameter is specified.
-            "score-logtf" Compute scores using the logtf method. Only applies when a
-            $query parameter is specified. "score-simple" Compute scores using the
-            simple method. Only applies when a $query parameter is specified.
-            "score-random" Compute scores using the random method. Only applies when a
-            $query parameter is specified. "score-zero" Compute all scores as zero. Only
-            applies when a $query parameter is specified. "checked" Word positions
-            should be checked when resolving the query. "unchecked" Word positions
-            should not be checked when resolving the query. "too-many-positions-error"
-            If too much memory is needed to perform positions calculations to check
-            whether a document matches a query, return an XDMP-TOOMANYPOSITIONS error,
-            instead of accepting the document as a match. "eager" Perform most of the
-            work concurrently before returning the first item from the indexes, and only
-            some of the work sequentially while iterating through the rest of the items.
-            This usually takes the shortest time for a complete item-order result or for
-            any frequency-order result. "lazy" Perform only some the work concurrently
-            before returning the first item from the indexes, and most of the work
-            sequentially while iterating through the rest of the items. This usually
-            takes the shortest time for a small item-order partial result. "concurrent"
-            Perform the work concurrently in another thread. This is a hint to the query
-            optimizer to help parallelize the lexicon work, allowing the calling query
-            to continue performing other work while the lexicon processing occurs. This
-            is especially useful in cases where multiple lexicon calls occur in the same
-            query (for example, resolving many facets in a single query). "map" Return
-            results as a single map:map value instead of as an xs:string* sequence .
+            Native option strings; none by default. Options by purpose - result order:
+            "ascending", "descending", "frequency-order", "item-order"; fragment kinds:
+            "any", "document", "properties", "locks"; result size: "limit=N", "skip=N",
+            "sample=N", "truncate=N"; scoring: "score-logtfidf", "score-logtf",
+            "score-simple", "score-random", "score-zero"; evaluation: "checked",
+            "unchecked", "too-many-positions-error", "eager", "lazy", "concurrent";
+            result format: "map". The native reference describes each option.
         query : str | XqyExpression | None
-            Only include URIs from fragments selected by the cts:query , and compute
-            frequencies from this set of included URIs. The fragments are not filtered
-            to ensure they match the query, but instead selected in the same manner as
-            "unfiltered" cts:search operations. If a string is entered, the string is
-            treated as a cts:word-query of the specified string.
+            Restricts the result to fragments the query selects, and frequencies are
+            counted over those fragments only. Selection is unfiltered.
         quality_weight : float | XqyExpression | None
-            A document quality weight to use when computing scores. The default is 1.0.
+            Multiplier applied to document quality in relevance scores; the server uses
+            1.0 when omitted.
         forest_ids : int | list[int] | XqyExpression | list[XqyExpression] | None
-            A sequence of IDs of forests to which the search will be constrained. An
-            empty sequence means to search all forests in the database. The default is
-            ().
+            Forest IDs that limit where the operation looks; empty or None means every
+            forest of the database.
         pos : Position | PositionRange | None
             One-based position, or an inclusive two-item [start, end] range.
             Positions accept positive integers or fn.last().
@@ -11289,14 +8131,12 @@ class AsyncCtsService(_CtsConstructors):
     ) -> list:
         """Execute ``cts:confidence`` via ``/v1/eval``.
 
-        Returns the confidence of a node, or of the context node if no node is
-        provided.
+        Gives the confidence of the given node, defaulting to the context node.
 
         Parameters
         ----------
         node : XqyExpression | None
-            A node. Typically this is an item in the result sequence of a cts:search
-            operation.
+            Node to evaluate, usually a ``cts:search`` result item.
         kwargs : dict
             Execution keywords: database, txid, output_type, timeout and namespaces.
 
@@ -11334,17 +8174,15 @@ class AsyncCtsService(_CtsConstructors):
     ) -> list:
         """Execute ``cts:contains`` via ``/v1/eval``.
 
-        Returns true if any of a sequence of values matches a query.
+        Tests whether at least one of the given values matches the query.
 
         Parameters
         ----------
         nodes : XqyExpression | list[XqyExpression] | None
-            The nodes or atomic values to be checked for a match. Atomic values are
-            converted to a text node before checking for a match, which may result in an
-            error if the value cannot be converted.
+            Nodes or atomic values to test; atomic values are turned into text nodes
+            first, which raises an error when that conversion fails.
         query : str | XqyExpression
-            A query to match against. If a string is entered, the string is treated as a
-            cts:word-query of the specified string.
+            The query to match.
         kwargs : dict
             Execution keywords: database, txid, output_type, timeout and namespaces.
 
@@ -11391,15 +8229,16 @@ class AsyncCtsService(_CtsConstructors):
         Parameters
         ----------
         value1 : XqyExpression
-            Reference to a range index. The type of the range index must be numeric.
+            Reference to a numeric range index.
         value2 : XqyExpression
-            Reference to a range index. The type of the range index must be numeric.
+            Reference to a numeric range index.
         options : StringInput
-            Same as the "options" parameter in cts:aggregate .
+            Aggregate options, as for ``cts:aggregate``.
         query : str | XqyExpression | None
-            Same as the "query" parameter in cts:aggregate .
+            Restricts the input values to fragments the query selects, as for
+            ``cts:aggregate``.
         forest_ids : int | list[int] | XqyExpression | list[XqyExpression] | None
-            Same as the "forest-ids" parameter in cts:aggregate .
+            Forest IDs that limit where the operation looks, as for ``cts:aggregate``.
         kwargs : dict
             Execution keywords: database, txid, output_type, timeout and namespaces.
 
@@ -11453,11 +8292,12 @@ class AsyncCtsService(_CtsConstructors):
         range_index : XqyExpression
             Reference to a range index.
         options : StringInput
-            Same as the "options" parameter in cts:aggregate .
+            Aggregate options, as for ``cts:aggregate``.
         query : str | XqyExpression | None
-            Same as the "query" parameter in cts:aggregate .
+            Restricts the input values to fragments the query selects, as for
+            ``cts:aggregate``.
         forest_ids : int | list[int] | XqyExpression | list[XqyExpression] | None
-            Same as the "forest-ids" parameter in cts:aggregate .
+            Forest IDs that limit where the operation looks, as for ``cts:aggregate``.
         kwargs : dict
             Execution keywords: database, txid, output_type, timeout and namespaces.
 
@@ -11504,21 +8344,22 @@ class AsyncCtsService(_CtsConstructors):
     ) -> list:
         """Execute ``cts:covariance`` via ``/v1/eval``.
 
-        Returns the frequency-weighted sample covariance given a 2-way co-
-        occurrence.
+        Computes the frequency-weighted sample covariance of two co-occurring numeric
+        lexicons.
 
         Parameters
         ----------
         value1 : XqyExpression
-            Reference to a range index. The type of the range index must be numeric.
+            Reference to a numeric range index.
         value2 : XqyExpression
-            Reference to a range index. The type of the range index must be numeric.
+            Reference to a numeric range index.
         options : StringInput
-            Same as the "options" parameter in cts:aggregate .
+            Aggregate options, as for ``cts:aggregate``.
         query : str | XqyExpression | None
-            Same as the "query" parameter in cts:aggregate .
+            Restricts the input values to fragments the query selects, as for
+            ``cts:aggregate``.
         forest_ids : int | list[int] | XqyExpression | list[XqyExpression] | None
-            Same as the "forest-ids" parameter in cts:aggregate .
+            Forest IDs that limit where the operation looks, as for ``cts:aggregate``.
         kwargs : dict
             Execution keywords: database, txid, output_type, timeout and namespaces.
 
@@ -11566,21 +8407,22 @@ class AsyncCtsService(_CtsConstructors):
     ) -> list:
         """Execute ``cts:covariance-p`` via ``/v1/eval``.
 
-        Returns the frequency-weighted covariance of the population given a
-        2-way co-occurrence.
+        Computes the frequency-weighted population covariance of two co-occurring
+        numeric lexicons.
 
         Parameters
         ----------
         value1 : XqyExpression
-            Reference to a range index. The type of the range index must be numeric.
+            Reference to a numeric range index.
         value2 : XqyExpression
-            Reference to a range index. The type of the range index must be numeric.
+            Reference to a numeric range index.
         options : StringInput
-            Same as the "options" parameter in cts:aggregate .
+            Aggregate options, as for ``cts:aggregate``.
         query : str | XqyExpression | None
-            Same as the "query" parameter in cts:aggregate .
+            Restricts the input values to fragments the query selects, as for
+            ``cts:aggregate``.
         forest_ids : int | list[int] | XqyExpression | list[XqyExpression] | None
-            Same as the "forest-ids" parameter in cts:aggregate .
+            Forest IDs that limit where the operation looks, as for ``cts:aggregate``.
         kwargs : dict
             Execution keywords: database, txid, output_type, timeout and namespaces.
 
@@ -11668,89 +8510,21 @@ class AsyncCtsService(_CtsConstructors):
     ) -> list:
         """Execute ``cts:distinctive-terms`` via ``/v1/eval``.
 
-        Return the most "relevant" terms in the model nodes (that is, the terms
-        with the highest scores).
+        Lists the highest-scoring terms found in the given model nodes.
 
         Parameters
         ----------
         nodes : XqyExpression | list[XqyExpression] | None
-            Some model nodes.
+            Model nodes to extract terms from.
         options : XqyExpression | None
-            An XML representation of the options for defining which terms to generate
-            and how to evaluate them. The options node must be in the
-            cts:distinctive-terms namespace. The following is a sample options node:
-            <options xmlns="cts:distinctive-terms"> <max-terms>20</max-terms> </options>
-            The cts:distinctive-terms options (which are also valid for
-            cts:similar-query , cts:train , and cts:cluster ) include: < max-terms > An
-            integer defining the maximum number of distinctive terms to list in the
-            cts:distinctive-terms output. The default is 16. < min-val > A double
-            specifying the minimum value a term can have and still be considered a
-            distinctive term. The default is 0. < min-weight > A number specifying the
-            minimum weighted term frequency a term can have and still be considered a
-            distinctive term. In general this value will be either 0 (include unweighted
-            terms) or 1 (don't include unweighted terms). The default is 1. < score > A
-            string defining which scoring method to use in comparing the values of the
-            terms. The default is logtfidf . See the description of scoring methods in
-            the cts:search function for more details. Possible values are: logtfidf
-            Compute scores using the logtfidf method. logtf Compute scores using the
-            logtf method. simple Compute scores using the simple method. < complete > A
-            boolean value indicating whether to return terms even if there is no query
-            associated with them. The default is false . < use-db-config > The options
-            below may be used to easily target a small set of terms. < use-db-config >
-            is a boolean value indicating whether to use the currently configured DB
-            options as defaults (overriding the built-in ones below) to determine the
-            terms to generate. This is true by default. When this is false , any options
-            below not explicitly specified take their default values as listed; they do
-            not take the database settings' values. Flags explicitly specified override
-            defaults, whether built-in (listed below), or from the database
-            configuration. Flags not specified in a field apply to all fields, unless
-            the field has its own setting, which will be the final value. In other words
-            it's a hierarchy, with each more-specific level overriding previous
-            less-specific levels. The options element also includes indexing options in
-            the http://marklogic.com/xdmp/database namespace. These control which terms
-            to use. These database options include the following (shown here with a db
-            prefix to denote the http://marklogic.com/xdmp/database namespace . The
-            default given below is the default value if use-db-config is set to false :
-            < db:word-searches > Include terms for the words in the node. The default is
-            false . < db:stemmed-searches > Define whether to include terms for the
-            stems in the node, and at what level of stemming: off , basic , advanced ,
-            or decompounding . The default is basic . < db:word-positions > Include
-            terms for word positions in the node. The default is false . <
-            db:fast-case-sensitive-searches > Include terms for case-sensitive
-            variations of the words in the node. The default is false . <
-            db:fast-diacritic-sensitive-searches > Include terms for diacritic-sensitive
-            variations of the words in the node. The default is false . <
-            db:fast-phrase-searches > Include terms for two-word phrases in the node.
-            The default is true . < db:phrase-throughs > If phrase terms are included,
-            include terms for phrases that cross the given elements. The default is to
-            have no such elements. Any number can be passed in a single string,
-            separated by spaces. < db:phrase-arounds > If phrase terms are included,
-            include terms for phrases that skip over the given elements. The default is
-            to have no such elements. Any number can be passed in a single string,
-            separated by spaces. < db:fast-element-word-searches > Include terms for
-            words in particular elements. The default is true . <
-            db:fast-element-phrase-searches > Include terms for phrases in particular
-            elements. The default is true . < db:element-word-positions > Include terms
-            for element word positions in the node. The default is false . <
-            db:element-word-query-throughs > Include terms for words in sub-elements of
-            the given elements. The default is to have no such elements. Any number can
-            be passed in a single string, separated by spaces. <
-            db:fast-element-character-searches > Include terms for characters in
-            particular elements. The default is false . < db:range-element-indexes >
-            Include terms for data values in specific elements. The default is to have
-            no such indexes. < db:range-field-indexes > Include terms for data values in
-            specific fields. The default is to have no such indexes. <
-            db:range-element-attribute-indexes > Include terms for data values in
-            specific attributes. The default is to have no such indexes. <
-            db:one-character-searches > Include terms for single character. The default
-            is false . < db:two-character-searches > Include terms for two-character
-            sequences. The default is false . < db:three-character-searches > Include
-            terms three-character sequences. The default is false . <
-            db:trailing-wildcard-searches > Include terms for trailing wildcards. The
-            default is false . < db:fast-element-trailing-wildcard-searches > If
-            trailing wildcard terms are included, include terms for trailing wildcards
-            by element. The default is false . < db:fields > Include terms for the
-            defined fields. The default is to have no fields.
+            Element in the ``cts:distinctive-terms`` namespace (also accepted by
+            ``cts:similar-query``, ``cts:train`` and ``cts:cluster``). Settings limit
+            the number of terms, set minimum term value and weight, pick the scoring
+            method (``logtfidf``, ``logtf`` or ``simple``), include terms without a
+            query, and choose whether the database index configuration supplies the
+            defaults. Indexing options in the ``http://marklogic.com/xdmp/database``
+            namespace (word, stem, phrase, element, wildcard, character, range and field
+            settings) decide which kinds of terms are produced.
         kwargs : dict
             Execution keywords: database, txid, output_type, timeout and namespaces.
 
@@ -11809,96 +8583,43 @@ class AsyncCtsService(_CtsConstructors):
     ) -> list[ValueHit]:
         """Execute ``cts:element-attribute-pair-geospatial-boxes`` via ``/v1/eval``.
 
-        Returns boxes derived from the specified element point lexicon(s).
+        Groups the points of an element attribute pair geospatial lexicon into boxes.
 
         Parameters
         ----------
         parent_element_names : StringInput
-            One or more element QNames.
+            One or more parent element QNames.
         latitude_names : StringInput
-            One or more element QNames.
+            One or more latitude attribute QNames.
         longitude_names : StringInput
-            One or more element QNames.
+            One or more longitude attribute QNames.
         latitude_bounds : FloatInput
-            A sequence of latitude bounds. The values must be in strictly ascending
-            order, otherwise an exception is thrown.
+            Latitude bucket boundaries, strictly increasing (otherwise an error is
+            raised).
         longitude_bounds : FloatInput
-            A sequence of longitude bounds. The values must be in strictly ascending
-            order, otherwise an exception is thrown.
+            Longitude bucket boundaries, strictly increasing (otherwise an error is
+            raised).
         options : StringInput
-            Options. The default is (). Options include: "ascending" Boxes should be
-            returned in ascending order. "descending" Boxes should be returned in
-            descending order. "gridded" For each side that a bucket is bounded, return
-            the corresponding bound as the edge of the box, instead of the extremum from
-            the points in the bucket. "empties" Include fully-bounded ranges whose
-            frequency is 0. Only empty ranges that have both their upper and lower
-            bounds specified in the $bounds options are returned; any empty ranges that
-            are less than the first bound or greater than the last bound are not
-            returned. For example, if you specify 4 bounds and there are no results for
-            any of the bounds, 3 elements are returned (not 5 elements). "any" Points
-            from any fragment should be included. "document" Points from document
-            fragments should be included. "properties" Points from properties fragments
-            should be included. "locks" Points from locks fragments should be included.
-            "frequency-order" Boxes should be returned ordered by frequency.
-            "item-order" Boxes should be returned ordered by item. "fragment-frequency"
-            Frequency should be the number of fragments with an included point. This
-            option is used with cts:frequency . "item-frequency" Frequency should be the
-            number of occurrences of an included point. This option is used with
-            cts:frequency . "coordinate-system= name " Use the lexicon with the
-            coordinate system specified by name . Allowed values: "wgs84",
-            "wgs84/double", "etrs89", "etrs89/double", "raw", "raw/double". "precision=
-            value " Use the coordinate system at the given precision. Allowed values:
-            float and double . "limit= N " Return no more than N boxes. You should not
-            use this option with the "skip" option. Use "truncate" instead. "skip= N "
-            Skip over fragments selected by the query to treat the Nth matching fragment
-            as the first fragment. Points from skipped fragments are not included. This
-            option affects the number of fragments selected by the query to calculate
-            frequencies. Only applies when a $query parameter is specified. "sample= N "
-            Return only boxes for buckets with at least one point from the first N
-            fragments after skip selected by the query . This option does not affect the
-            number of fragments selected by the query to calculate frequencies. Only
-            applies when a $query parameter is specified. "truncate= N " Include only
-            points from the first N fragments after skip selected by the query . This
-            option affects the number of fragments selected by the query to calculate
-            frequencies. Only applies when a $query parameter is specified.
-            "score-logtfidf" Compute scores using the logtfidf method. Only applies when
-            a $query parameter is specified. "score-logtf" Compute scores using the
-            logtf method. Only applies when a $query parameter is specified.
-            "score-simple" Compute scores using the simple method. Only applies when a
-            $query parameter is specified. "score-random" Compute scores using the
-            random method. Only applies when a $query parameter is specified.
-            "score-zero" Compute all scores as zero. Only applies when a $query
-            parameter is specified. "checked" Word positions should be checked when
-            resolving the query. "unchecked" Word positions should not be checked when
-            resolving the query. "too-many-positions-error" If too much memory is needed
-            to perform positions calculations to check whether a document matches a
-            query, return an XDMP-TOOMANYPOSITIONS error, instead of accepting the
-            document as a match. "eager" Perform most of the work concurrently before
-            returning the first item from the indexes, and only some of the work
-            sequentially while iterating through the rest of the items. This usually
-            takes the shortest time for a complete item-order result or for any
-            frequency-order result. "lazy" Perform only some the work concurrently
-            before returning the first item from the indexes, and most of the work
-            sequentially while iterating through the rest of the items. This usually
-            takes the shortest time for a small item-order partial result. "concurrent"
-            Perform the work concurrently in another thread. This is a hint to the query
-            optimizer to help parallelize the lexicon work, allowing the calling query
-            to continue performing other work while the lexicon processing occurs. This
-            is especially useful in cases where multiple lexicon calls occur in the same
-            query (for example, resolving many facets in a single query). "map" Return
-            results as a single map:map value instead of as a cts:box* sequence .
+            Native option strings; none by default. Options by purpose - result order:
+            "ascending", "descending", "frequency-order", "item-order"; bucket output:
+            "gridded", "empties"; result size: "limit=N", "skip=N", "sample=N",
+            "truncate=N"; fragment kinds: "any", "document", "properties", "locks";
+            frequency counting: "fragment-frequency", "item-frequency"; index selection:
+            "coordinate-system=name", "precision=value"; scoring: "score-logtfidf",
+            "score-logtf", "score-simple", "score-random", "score-zero"; evaluation:
+            "checked", "unchecked", "too-many-positions-error", "eager", "lazy",
+            "concurrent"; result format: "map". The native reference describes each
+            option.
         query : str | XqyExpression | None
-            Only include points in fragments selected by this query, and compute
-            frequencies from this set of included points. The points do not need to
-            match the query, but they must occur in fragments selected by the query. The
-            fragments are not filtered to ensure they match the query, but instead
-            selected in the same manner as "unfiltered" cts:search operations.
+            Restricts points to fragments the query selects, and frequencies are counted
+            over those fragments only. Selection is unfiltered, so a point need only
+            occur in a selected fragment.
         quality_weight : float | XqyExpression | None
-            A document quality weight to use when computing scores. The default is 1.0.
+            Multiplier applied to document quality in relevance scores; the server uses
+            1.0 when omitted.
         forest_ids : int | list[int] | XqyExpression | list[XqyExpression] | None
-            A sequence of IDs of forests to which the search will be constrained. An
-            empty sequence means to search all forests in the database. The default is
-            ().
+            Forest IDs that limit where the operation looks; empty or None means every
+            forest of the database.
         pos : Position | PositionRange | None
             One-based position, or an inclusive two-item [start, end] range.
             Positions accept positive integers or fn.last().
@@ -11923,7 +8644,7 @@ class AsyncCtsService(_CtsConstructors):
 
         Notes
         -----
-        Native reference:
+        Native reference: https://docs.marklogic.com/cts:element-attribute-pair-geospatial-boxes
         """
         expr: XqyExpression = Cts.element_attribute_pair_geospatial_boxes(
             parent_element_names=parent_element_names,
@@ -11959,8 +8680,8 @@ class AsyncCtsService(_CtsConstructors):
     ) -> list[ValueHit]:
         """Build an ``element-attribute-pair-geospatial-value-match`` call.
 
-        Returns values from the specified element attribute pair geospatial
-        value lexicon(s) that match the specified wildcard pattern.
+        Lists entries of the element attribute pair geospatial value lexicon that match
+        a pattern.
 
         Parameters
         ----------
@@ -11971,73 +8692,28 @@ class AsyncCtsService(_CtsConstructors):
         longitude_names : StringInput
             One or more longitude element QNames.
         pattern : str | int | float | bool | XqyExpression
-            A pattern to match. The parameter type must match the lexicon type.
+            Pattern to match, of the same type as the lexicon.
         options : StringInput
-            Options. The default is (). Options include: "ascending" Values should be
-            returned in ascending order. "descending" Values should be returned in
-            descending order. "any" Values from any fragment should be included.
-            "document" Values from document fragments should be included. "properties"
-            Values from properties fragments should be included. "locks" Values from
-            locks fragments should be included. "frequency-order" Values should be
-            returned ordered by frequency. "item-order" Values should be returned
-            ordered by item. "fragment-frequency" Frequency should be the number of
-            fragments with an included value. This option is used with cts:frequency .
-            "item-frequency" Frequency should be the number of occurrences of an
-            included value. This option is used with cts:frequency . "coordinate-system=
-            name " Use the lexicon with the coordinate system specified by name .
-            Allowed values: "wgs84", "wgs84/double", "etrs89", "etrs89/double", "raw",
-            "raw/double". "precision= value " Use the coordinate system at the given
-            precision. Allowed values: float and double . "limit= N " Return no more
-            than N values. You should not use this option with the "skip" option. Use
-            "truncate" instead. "skip= N " Skip over fragments selected by the query to
-            treat the Nth matching fragment as the first fragment. Values from skipped
-            fragments are not included. This option affects the number of fragments
-            selected by the query to calculate frequencies. Only applies when a $query
-            parameter is specified. "sample= N " Return only values from the first N
-            fragments after skip selected by the query . This option does not affect the
-            number of fragments selected by the query to calculate frequencies. Only
-            applies when a $query parameter is specified. "truncate= N " Include only
-            values from the first N fragments after skip selected by the query . This
-            option affects the number of fragments selected by the query to calculate
-            frequencies. Only applies when a $query parameter is specified.
-            "score-logtfidf" Compute scores using the logtfidf method. Only applies when
-            a $query parameter is specified. "score-logtf" Compute scores using the
-            logtf method. Only applies when a $query parameter is specified.
-            "score-simple" Compute scores using the simple method. Only applies when a
-            $query parameter is specified. "score-random" Compute scores using the
-            random method. Only applies when a $query parameter is specified.
-            "score-zero" Compute all scores as zero. Only applies when a $query
-            parameter is specified. "checked" Word positions should be checked when
-            resolving the query. "unchecked" Word positions should not be checked when
-            resolving the query. "too-many-positions-error" If too much memory is needed
-            to perform positions calculations to check whether a document matches a
-            query, return an XDMP-TOOMANYPOSITIONS error, instead of accepting the
-            document as a match. "eager" Perform most of the work concurrently before
-            returning the first item from the indexes, and only some of the work
-            sequentially while iterating through the rest of the items. This usually
-            takes the shortest time for a complete item-order result or for any
-            frequency-order result. "lazy" Perform only some the work concurrently
-            before returning the first item from the indexes, and most of the work
-            sequentially while iterating through the rest of the items. This usually
-            takes the shortest time for a small item-order partial result. "concurrent"
-            Perform the work concurrently in another thread. This is a hint to the query
-            optimizer to help parallelize the lexicon work, allowing the calling query
-            to continue performing other work while the lexicon processing occurs. This
-            is especially useful in cases where multiple lexicon calls occur in the same
-            query (for example, resolving many facets in a single query). "map" Return
-            results as a single map:map value instead of as a cts:point* sequence .
+            Native option strings; none by default. Options by purpose - result order:
+            "ascending", "descending", "frequency-order", "item-order"; fragment kinds:
+            "any", "document", "properties", "locks"; frequency counting:
+            "fragment-frequency", "item-frequency"; index selection:
+            "coordinate-system=name", "precision=value"; result size: "limit=N",
+            "skip=N", "sample=N", "truncate=N"; scoring: "score-logtfidf",
+            "score-logtf", "score-simple", "score-random", "score-zero"; evaluation:
+            "checked", "unchecked", "too-many-positions-error", "eager", "lazy",
+            "concurrent"; result format: "map". The native reference describes each
+            option.
         query : str | XqyExpression | None
-            Only include values in fragments selected by this query, and compute
-            frequencies from this set of included values. The values do not need to
-            match the query, but they must occur in fragments selected by the query. The
-            fragments are not filtered to ensure they match the query, but instead
-            selected in the same manner as "unfiltered" cts:search operations.
+            Restricts the lexicon to fragments the query selects, and frequencies are
+            counted over those fragments only. Fragments are selected as in an
+            unfiltered search, so a value need only occur in a selected fragment.
         quality_weight : float | XqyExpression | None
-            A document quality weight to use when computing scores. The default is 1.0.
+            Multiplier applied to document quality in relevance scores; the server uses
+            1.0 when omitted.
         forest_ids : int | list[int] | XqyExpression | list[XqyExpression] | None
-            A sequence of IDs of forests to which the search will be constrained. An
-            empty sequence means to search all forests in the database. The default is
-            ().
+            Forest IDs that limit where the operation looks; empty or None means every
+            forest of the database.
         pos : Position | PositionRange | None
             One-based position, or an inclusive two-item [start, end] range.
             Positions accept positive integers or fn.last().
@@ -12062,7 +8738,7 @@ class AsyncCtsService(_CtsConstructors):
 
         Notes
         -----
-        Native reference:
+        Native reference: https://docs.marklogic.com/cts:element-attribute-pair-geospatial-value-match
         """
         expr: XqyExpression = Cts.element_attribute_pair_geospatial_value_match(
             element_names=element_names,
@@ -12097,8 +8773,7 @@ class AsyncCtsService(_CtsConstructors):
     ) -> list[ValueHit]:
         """Execute ``cts:element-attribute-pair-geospatial-values`` via ``/v1/eval``.
 
-        Returns values from the specified element-attribute-pair geospatial
-        value lexicon(s).
+        Lists the entries of the element-attribute-pair geospatial value lexicon.
 
         Parameters
         ----------
@@ -12109,74 +8784,29 @@ class AsyncCtsService(_CtsConstructors):
         longitude_names : StringInput
             One or more longitude element QNames.
         start : XqyExpression | None
-            A starting value. If the parameter value is not in the lexicon, then the
-            values are returned beginning with the next value.
+            First value to return; when absent from the lexicon, the result starts at
+            the next value.
         options : StringInput
-            Options. The default is (). Options include: "ascending" Values should be
-            returned in ascending order. "descending" Values should be returned in
-            descending order. "any" Values from any fragment should be included.
-            "document" Values from document fragments should be included. "properties"
-            Values from properties fragments should be included. "locks" Values from
-            locks fragments should be included. "frequency-order" Values should be
-            returned ordered by frequency. "item-order" Values should be returned
-            ordered by item. "fragment-frequency" Frequency should be the number of
-            fragments with an included value. This option is used with cts:frequency .
-            "item-frequency" Frequency should be the number of occurrences of an
-            included value. This option is used with cts:frequency . "coordinate-system=
-            name " Use the lexicon with the coordinate system specified by name .
-            Allowed values: "wgs84", "wgs84/double", "etrs89", "etrs89/double", "raw",
-            "raw/double". "precision= value " Use the coordinate system at the given
-            precision. Allowed values: float and double . "limit= N " Return no more
-            than N values. You should not use this option with the "skip" option. Use
-            "truncate" instead. "skip= N " Skip over fragments selected by the query to
-            treat the Nth matching fragment as the first fragment. Values from skipped
-            fragments are not included. This option affects the number of fragments
-            selected by the query to calculate frequencies. Only applies when a $query
-            parameter is specified. "sample= N " Return only values from the first N
-            fragments after skip selected by the query . This option does not affect the
-            number of fragments selected by the query to calculate frequencies. Only
-            applies when a $query parameter is specified. "truncate= N " Include only
-            values from the first N fragments after skip selected by the query . This
-            option affects the number of fragments selected by the query to calculate
-            frequencies. Only applies when a $query parameter is specified.
-            "score-logtfidf" Compute scores using the logtfidf method. Only applies when
-            a $query parameter is specified. "score-logtf" Compute scores using the
-            logtf method. Only applies when a $query parameter is specified.
-            "score-simple" Compute scores using the simple method. Only applies when a
-            $query parameter is specified. "score-random" Compute scores using the
-            random method. Only applies when a $query parameter is specified.
-            "score-zero" Compute all scores as zero. Only applies when a $query
-            parameter is specified. "checked" Word positions should be checked when
-            resolving the query. "unchecked" Word positions should not be checked when
-            resolving the query. "too-many-positions-error" If too much memory is needed
-            to perform positions calculations to check whether a document matches a
-            query, return an XDMP-TOOMANYPOSITIONS error, instead of accepting the
-            document as a match. "eager" Perform most of the work concurrently before
-            returning the first item from the indexes, and only some of the work
-            sequentially while iterating through the rest of the items. This usually
-            takes the shortest time for a complete item-order result or for any
-            frequency-order result. "lazy" Perform only some the work concurrently
-            before returning the first item from the indexes, and most of the work
-            sequentially while iterating through the rest of the items. This usually
-            takes the shortest time for a small item-order partial result. "concurrent"
-            Perform the work concurrently in another thread. This is a hint to the query
-            optimizer to help parallelize the lexicon work, allowing the calling query
-            to continue performing other work while the lexicon processing occurs. This
-            is especially useful in cases where multiple lexicon calls occur in the same
-            query (for example, resolving many facets in a single query). "map" Return
-            results as a single map:map value instead of as a cts:point* sequence .
+            Native option strings; none by default. Options by purpose - result order:
+            "ascending", "descending", "frequency-order", "item-order"; fragment kinds:
+            "any", "document", "properties", "locks"; frequency counting:
+            "fragment-frequency", "item-frequency"; index selection:
+            "coordinate-system=name", "precision=value"; result size: "limit=N",
+            "skip=N", "sample=N", "truncate=N"; scoring: "score-logtfidf",
+            "score-logtf", "score-simple", "score-random", "score-zero"; evaluation:
+            "checked", "unchecked", "too-many-positions-error", "eager", "lazy",
+            "concurrent"; result format: "map". The native reference describes each
+            option.
         query : str | XqyExpression | None
-            Only include values in fragments selected by this query, and compute
-            frequencies from this set of included values. The values do not need to
-            match the query, but they must occur in fragments selected by the query. The
-            fragments are not filtered to ensure they match the query, but instead
-            selected in the same manner as "unfiltered" cts:search operations.
+            Restricts the lexicon to fragments the query selects, and frequencies are
+            counted over those fragments only. Fragments are selected as in an
+            unfiltered search, so a value need only occur in a selected fragment.
         quality_weight : float | XqyExpression | None
-            A document quality weight to use when computing scores. The default is 1.0.
+            Multiplier applied to document quality in relevance scores; the server uses
+            1.0 when omitted.
         forest_ids : int | list[int] | XqyExpression | list[XqyExpression] | None
-            A sequence of IDs of forests to which the search will be constrained. An
-            empty sequence means to search all forests in the database. The default is
-            ().
+            Forest IDs that limit where the operation looks; empty or None means every
+            forest of the database.
         pos : Position | PositionRange | None
             One-based position, or an inclusive two-item [start, end] range.
             Positions accept positive integers or fn.last().
@@ -12201,7 +8831,7 @@ class AsyncCtsService(_CtsConstructors):
 
         Notes
         -----
-        Native reference:
+        Native reference: https://docs.marklogic.com/cts:element-attribute-pair-geospatial-values
         """
         expr: XqyExpression = Cts.element_attribute_pair_geospatial_values(
             element_names=element_names,
@@ -12235,115 +8865,42 @@ class AsyncCtsService(_CtsConstructors):
     ) -> list:
         """Execute ``cts:element-attribute-value-co-occurrences`` via ``/v1/eval``.
 
-        Returns value co-occurrences from the specified element or element-
-        attribute value lexicon(s).
+        Lists pairs of element or element-attribute lexicon entries found together in
+        one fragment.
 
         Parameters
         ----------
         element_name_1 : str | XqyExpression
             An element QName.
         attribute_name_1 : str | XqyExpression | None
-            An attribute QName or empty sequence. The empty sequence specifies an
-            element lexicon.
+            Attribute QName; empty selects the element lexicon instead.
         element_name_2 : str | XqyExpression
             An element QName.
         attribute_name_2 : str | XqyExpression | None
-            An attribute QName or empty sequence. The empty sequence specifies an
-            element lexicon.
+            Attribute QName; empty selects the element lexicon instead.
         options : StringInput
-            Options. The default is (). Options include: "ascending" Co-occurrences
-            should be returned in ascending order. "descending" Co-occurrences should be
-            returned in descending order. "any" Co-occurrences from any fragment should
-            be included. "document" Co-occurrences from document fragments should be
-            included. "properties" Co-occurrences from properties fragments should be
-            included. "locks" Co-occurrences from locks fragments should be included.
-            "frequency-order" Co-occurrences should be returned ordered by frequency.
-            "item-order" Co-occurrences should be returned ordered by item.
-            "fragment-frequency" Frequency should be the number of fragments with an
-            included co-occurrences. This option is used with cts:frequency .
-            "item-frequency" Frequency should be the number of occurrences of an
-            included co-occurrence. This option is used with cts:frequency . "type= type
-            " For both lexicons, use the type specified by type (int, unsignedInt, long,
-            unsignedLong, float, double, decimal, dateTime, time, date, gYearMonth,
-            gYear, gMonth, gDay, yearMonthDuration, dayTimeDuration, string, or anyURI)
-            "type-1= type " For the first lexicon, use the type specified by type (int,
-            unsignedInt, long, unsignedLong, float, double, decimal, dateTime, time,
-            date, gYearMonth, gYear, gMonth, gDay, yearMonthDuration, dayTimeDuration,
-            string, or anyURI) "type-2= type " For the second lexicon, use the type
-            specified by type (int, unsignedInt, long, unsignedLong, float, double,
-            decimal, dateTime, time, date, gYearMonth, gYear, gMonth, gDay,
-            yearMonthDuration, dayTimeDuration, string, or anyURI) "collation= URI " For
-            both lexicons, use the collation specified by URI . "collation-1= URI " For
-            the first lexicon, use the collation specified by URI . "collation-2= URI "
-            For the second lexicon, use the collation specified by URI . "timezone= TZ "
-            Return timezone sensitive values (dateTime, time, date, gYearMonth, gYear,
-            gMonth, and gDay) adjusted to the timezone specified by TZ . Example
-            timezones: Z, -08:00, +01:00. "ordered" Include co-occurrences only when the
-            value from the first lexicon appears before the value from the second
-            lexicon. Requires that word positions be enabled for both lexicons.
-            "proximity= N " Include co-occurrences only when the values appear within N
-            words of each other. Requires that word positions be enabled for both
-            lexicons. "limit= N " Return no more than N co-occurrences. You should not
-            use this option with the "skip" option. Use "truncate" instead. "skip= N "
-            Skip over fragments selected by the cts:query to treat the Nth fragment as
-            the first fragment. Co-occurrences from skipped fragments are not included.
-            This option affects the number of fragments selected by the cts:query to
-            calculate frequencies. Only applies when a $query parameter is specified.
-            "sample= N " Return only co-occurrences from the first N fragments after
-            skip selected by the cts:query . This option does not affect the number of
-            fragments selected by the cts:query to calculate frequencies. Only applies
-            when a $query parameter is specified. "truncate= N " Include only
-            co-occurrences from the first N fragments after skip selected by the
-            cts:query . This option also affects the number of fragments selected by the
-            cts:query to calculate frequencies. Only applies when a $query parameter is
-            specified. "score-logtfidf" Compute scores using the logtfidf method. Only
-            applies when a $query parameter is specified. "score-logtf" Compute scores
-            using the logtf method. Only applies when a $query parameter is specified.
-            "score-simple" Compute scores using the simple method. Only applies when a
-            $query parameter is specified. "score-random" Compute scores using the
-            random method. Only applies when a $query parameter is specified.
-            "score-zero" Compute all scores as zero. Only applies when a $query
-            parameter is specified. "checked" Word positions should be checked when
-            resolving the query. "unchecked" Word positions should not be checked when
-            resolving the query. "too-many-positions-error" If too much memory is needed
-            to perform positions calculations to check whether a document matches a
-            query, return an XDMP-TOOMANYPOSITIONS error, instead of accepting the
-            document as a match. "eager" Perform most of the work concurrently before
-            returning the first item from the indexes, and only some of the work
-            sequentially while iterating through the rest of the items. This usually
-            takes the shortest time for a complete item-order result or for any
-            frequency-order result. "lazy" Perform only some the work concurrently
-            before returning the first item from the indexes, and most of the work
-            sequentially while iterating through the rest of the items. This usually
-            takes the shortest time for a small item-order partial result. "concurrent"
-            Perform the work concurrently in another thread. This is a hint to the query
-            optimizer to help parallelize the lexicon work, allowing the calling query
-            to continue performing other work while the lexicon processing occurs. This
-            is especially useful in cases where multiple lexicon calls occur in the same
-            query (for example, resolving many facets in a single query). "map" Return
-            results as a single map:map value instead of as an
-            element(cts:co-occurrence)* sequence . "coordinate-system= name " Use the
-            lexicon that is configured with the specified coordinate system. Allowed
-            values: "wgs84", "wgs84/double", "raw", "raw/double". Only applicable if the
-            lexicon value type is point or long-lat-point . "precision= value " Use the
-            lexicon that is configured with the specified precision. Allowed values:
-            float and double . Only applicable if the lexicon value type is point or
-            long-lat-point . This value takes precedence over the precision implicit in
-            the coordinate system name.
+            Native option strings; none by default. Options by purpose - result order:
+            "ascending", "descending", "frequency-order", "item-order"; co-occurrence:
+            "ordered", "proximity=N"; fragment kinds: "any", "document", "properties",
+            "locks"; frequency counting: "fragment-frequency", "item-frequency"; index
+            selection: "type=type", "type-1=type", "type-2=type", "collation=URI",
+            "collation-1=URI", "collation-2=URI", "timezone=TZ",
+            "coordinate-system=name", "precision=value"; result size: "limit=N",
+            "skip=N", "sample=N", "truncate=N"; scoring: "score-logtfidf",
+            "score-logtf", "score-simple", "score-random", "score-zero"; evaluation:
+            "checked", "unchecked", "too-many-positions-error", "eager", "lazy",
+            "concurrent"; result format: "map". The native reference describes each
+            option.
         query : str | XqyExpression | None
-            Only include co-occurrences in fragments selected by the cts:query , and
-            compute frequencies from this set of included co-occurrences. The
-            co-occurrences do not need to match the query, but they must occur in
-            fragments selected by the query. The fragments are not filtered to ensure
-            they match the query, but instead selected in the same manner as
-            "unfiltered" cts:search operations. If a string is entered, the string is
-            treated as a cts:word-query of the specified string.
+            Restricts co-occurrences to fragments the query selects, and frequencies are
+            counted over those fragments only. Selection is unfiltered, so a pair need
+            only occur in a selected fragment.
         quality_weight : float | XqyExpression | None
-            A document quality weight to use when computing scores. The default is 1.0.
+            Multiplier applied to document quality in relevance scores; the server uses
+            1.0 when omitted.
         forest_ids : int | list[int] | XqyExpression | list[XqyExpression] | None
-            A sequence of IDs of forests to which the search will be constrained. An
-            empty sequence means to search all forests in the database. The default is
-            ().
+            Forest IDs that limit where the operation looks; empty or None means every
+            forest of the database.
         kwargs : dict
             Execution keywords: database, txid, output_type, timeout and namespaces.
 
@@ -12365,7 +8922,7 @@ class AsyncCtsService(_CtsConstructors):
 
         Notes
         -----
-        Native reference:
+        Native reference: https://docs.marklogic.com/cts:element-attribute-value-co-occurrences
         """
         expr: XqyExpression = Cts.element_attribute_value_co_occurrences(
             element_name_1=element_name_1,
@@ -12398,123 +8955,46 @@ class AsyncCtsService(_CtsConstructors):
     ) -> list:
         """Build an ``element-attribute-value-geospatial-co-occurrences`` call.
 
-        Returns value co-occurrences from the specified element-attribute value
-        lexicon with the specified geospatial lexicon.
+        Pairs entries of an element-attribute value lexicon with points from a
+        geospatial lexicon that occur in the same fragment.
 
         Parameters
         ----------
         element_name_1 : str | XqyExpression
-            A QName identifying the parent element of the first lexicon.
+            Parent element QName of the first (attribute) lexicon.
         attribute_name_1 : str | XqyExpression | None
-            A QName identifying an attribute of element-name-1 .
+            Attribute QName under ``element_name_1``.
         geo_element_name : str | XqyExpression
-            A QName identifying the second lexicon, which must reference a geospatial
-            lexicon. If it is an element child or JSON property child geospatial
-            lexicon, pass the child QName in the coord-child-name-1 parameter. For an
-            element, element attribute, or JSON property child pair geospatial lexicon,
-            pass the child QNames in coord-child-name-1 and coord-child-name-2 .
+            QName of the second lexicon, which must be geospatial. For child-based
+            lexicons give the child QName(s) in ``coord_child_name_*``.
         coord_child_name_1 : str | XqyExpression | None
-            An element, element attribute QName or JSON property name identifying the
-            child of geo-element-name that holds either the lat and longitude
-            coordinates (element child geospatial lexicon) or the latitude coordinate
-            (element/attribute/JSON property child pair geospatial lexicon). Use an
-            empty sequence if geo-element-name identifies an element or JSON property
-            geospatial lexicon.
+            Child element, attribute or JSON property of ``geo_element_name`` holding
+            the whole point (child lexicon) or the latitude (child pair lexicon); empty
+            for other lexicon kinds.
         coord_child_name_2 : str | XqyExpression | None
-            An element, element attribute QName or JSON property name identifying the
-            child of geo-element-name that holds the longitude coordinate when working
-            with an element/attribute/JSON property child pair geospatial lexicon. Use
-            empty sequence for an element or JSON property geospatial lexicon or element
-            or JSON property child geospatial lexicon.
+            Child holding the longitude for a child pair lexicon; empty otherwise.
         options : StringInput
-            Options. The default is (). The following options are available:
-            "geospatial-format= format " Use the kind of geospatial lexicon specified by
-            format (element, element-child, element-pair, or element-attribute-pair). If
-            neither of the child QNames is specified, the default is "element"; if only
-            the first of the child QNames is specified, the default is "element-child:;
-            if both child QNames are specified, the default is "element-pair". If the
-            selection is not compatible with the number of geospatial QNames specified,
-            an error is raised. "ascending" Co-occurrences should be returned in
-            ascending order. "descending" Co-occurrences should be returned in
-            descending order. "any" Co-occurrences from any fragment should be included.
-            "document" Co-occurrences from document fragments should be included.
-            "properties" Co-occurrences from properties fragments should be included.
-            "locks" Co-occurrences from locks fragments should be included.
-            "frequency-order" Co-occurrences should be returned ordered by frequency.
-            "item-order" Co-occurrences should be returned ordered by item.
-            "fragment-frequency" Frequency should be the number of fragments with an
-            included co-occurrences. This option is used with cts:frequency .
-            "item-frequency" Frequency should be the number of occurrences of an
-            included co-occurrence. This option is used with cts:frequency . "type= type
-            " For the non-geospatial lexicon, use the type specified by type (int,
-            unsignedInt, long, unsignedLong, float, double, decimal, dateTime, time,
-            date, gYearMonth, gYear, gMonth, gDay, yearMonthDuration, dayTimeDuration,
-            string, or anyURI) "collation= URI " For the non-geospatial lexicon, use the
-            collation specified by URI . "coordinate-system= name " For the geospatial
-            lexicons, use the coordinate system specified by name . Allowed values:
-            "wgs84", "wgs84/double", "etrs89", "etrs89/double", "raw", "raw/double".
-            "precision= value " Use the coordinate system at the given precision.
-            Allowed values: float and double . "timezone= TZ " Return timezone sensitive
-            values (dateTime, time, date, gYearMonth, gYear, gMonth, and gDay) adjusted
-            to the timezone specified by TZ . Example timezones: Z, -08:00, +01:00.
-            "ordered" Include co-occurrences only when the value from the first lexicon
-            appears before the value from the second lexicon. Requires that word
-            positions be enabled for both lexicons. "reversed" Consider the second
-            lexicon as the first and vice versa. "proximity= N " Include co-occurrences
-            only when the values appear within N words of each other. Requires that word
-            positions be enabled for both lexicons. "limit= N " Return no more than N
-            co-occurrences. You should not use this option with the "skip" option. Use
-            "truncate" instead. "skip= N " Skip over fragments selected by the query to
-            treat the Nth matching fragment as the first fragment. Co-occurrences from
-            skipped fragments are not included. This option affects the number of
-            fragments selected by the query to calculate frequencies. Only applies when
-            a $query parameter is specified. "sample= N " Return only co-occurrences
-            from the first N fragments after skip selected by the query . This option
-            does not affect the number of fragments selected by the query to calculate
-            frequencies. Only applies when a $query parameter is specified. "truncate= N
-            " Include only co-occurrences from the first N fragments after skip selected
-            by the query . This option affects the number of fragments selected by the
-            query to calculate frequencies. Only applies when a $query parameter is
-            specified. "score-logtfidf" Compute scores using the logtfidf method. Only
-            applies when a $query parameter is specified. "score-logtf" Compute scores
-            using the logtf method. Only applies when a $query parameter is specified.
-            "score-simple" Compute scores using the simple method. Only applies when a
-            $query parameter is specified. "score-random" Compute scores using the
-            random method. Only applies when a $query parameter is specified.
-            "score-zero" Compute all scores as zero. Only applies when a $query
-            parameter is specified. "checked" Word positions should be checked when
-            resolving the query. "unchecked" Word positions should not be checked when
-            resolving the query. "too-many-positions-error" If too much memory is needed
-            to perform positions calculations to check whether a document matches a
-            query, return an XDMP-TOOMANYPOSITIONS error, instead of accepting the
-            document as a match. "eager" Perform most of the work concurrently before
-            returning the first item from the indexes, and only some of the work
-            sequentially while iterating through the rest of the items. This usually
-            takes the shortest time for a complete item-order result or for any
-            frequency-order result. "lazy" Perform only some the work concurrently
-            before returning the first item from the indexes, and most of the work
-            sequentially while iterating through the rest of the items. This usually
-            takes the shortest time for a small item-order partial result. "concurrent"
-            Perform the work concurrently in another thread. This is a hint to the query
-            optimizer to help parallelize the lexicon work, allowing the calling query
-            to continue performing other work while the lexicon processing occurs. This
-            is especially useful in cases where multiple lexicon calls occur in the same
-            query (for example, resolving many facets in a single query). "map" Return
-            results as a single map:map value instead of as a
-            element(cts:co-occurrence)* sequence .
+            Native option strings; none by default. Options by purpose - index
+            selection: "geospatial-format=format", "type=type", "collation=URI",
+            "coordinate-system=name", "precision=value", "timezone=TZ"; result order:
+            "ascending", "descending", "frequency-order", "item-order"; co-occurrence:
+            "ordered", "reversed", "proximity=N"; fragment kinds: "any", "document",
+            "properties", "locks"; frequency counting: "fragment-frequency",
+            "item-frequency"; result size: "limit=N", "skip=N", "sample=N",
+            "truncate=N"; scoring: "score-logtfidf", "score-logtf", "score-simple",
+            "score-random", "score-zero"; evaluation: "checked", "unchecked",
+            "too-many-positions-error", "eager", "lazy", "concurrent"; result format:
+            "map". The native reference describes each option.
         query : str | XqyExpression | None
-            Only include co-occurrences in fragments selected by this query, and compute
-            frequencies from this set of included co-occurrences. The co-occurrences do
-            not need to match the query, but they must occur in fragments selected by
-            the query. The fragments are not filtered to ensure they match the query,
-            but instead selected in the same manner as "unfiltered" cts:search
-            operations.
+            Restricts co-occurrences to fragments the query selects, and frequencies are
+            counted over those fragments only. Selection is unfiltered, so a pair need
+            only occur in a selected fragment.
         quality_weight : float | XqyExpression | None
-            A document quality weight to use when computing scores. The default is 1.0.
+            Multiplier applied to document quality in relevance scores; the server uses
+            1.0 when omitted.
         forest_ids : int | list[int] | XqyExpression | list[XqyExpression] | None
-            A sequence of IDs of forests to which the search will be constrained. An
-            empty sequence means to search all forests in the database. The default is
-            ().
+            Forest IDs that limit where the operation looks; empty or None means every
+            forest of the database.
         kwargs : dict
             Execution keywords: database, txid, output_type, timeout and namespaces.
 
@@ -12536,7 +9016,7 @@ class AsyncCtsService(_CtsConstructors):
 
         Notes
         -----
-        Native reference:
+        Native reference: https://docs.marklogic.com/cts:element-attribute-value-geospatial-co-occurrences
         """
         expr: XqyExpression = Cts.element_attribute_value_geospatial_co_occurrences(
             element_name_1=element_name_1,
@@ -12569,8 +9049,7 @@ class AsyncCtsService(_CtsConstructors):
     ) -> list[ValueHit]:
         """Execute ``cts:element-attribute-value-match`` via ``/v1/eval``.
 
-        Returns values from the specified element-attribute value lexicon(s)
-        that match the specified pattern.
+        Lists entries of the element-attribute value lexicon that match a pattern.
 
         Parameters
         ----------
@@ -12579,90 +9058,30 @@ class AsyncCtsService(_CtsConstructors):
         attribute_names : StringInput
             One or more attribute QNames.
         pattern : str | int | float | bool | XqyExpression
-            A pattern to match. The parameter type must match the lexicon type. String
-            parameters may include wildcard characters.
+            Pattern to match, of the same type as the lexicon; strings may use
+            wildcards.
         options : StringInput
-            Options. The default is (). Options include: "case-sensitive" A
-            case-sensitive match. "case-insensitive" A case-insensitive match.
-            "diacritic-sensitive" A diacritic-sensitive match. "diacritic-insensitive" A
-            diacritic-insensitive match. "ascending" Values should be returned in
-            ascending order. "descending" Values should be returned in descending order.
-            "any" Values from any fragment should be included. "document" Values from
-            document fragments should be included. "properties" Values from properties
-            fragments should be included. "locks" Values from locks fragments should be
-            included. "frequency-order" Values should be returned ordered by frequency.
-            "item-order" Values should be returned ordered by item. "fragment-frequency"
-            Frequency should be the number of fragments with an included value. This
-            option is used with cts:frequency . "item-frequency" Frequency should be the
-            number of occurrences of an included value. This option is used with
-            cts:frequency . "item-order" Values should be returned ordered by item.
-            "type= type " Use the lexicon with the type specified by type (int,
-            unsignedInt, long, unsignedLong, float, double, decimal, dateTime, time,
-            date, gYearMonth, gYear, gMonth, gDay, yearMonthDuration, dayTimeDuration,
-            string, or anyURI) "collation= URI " Use the range index with the collation
-            specified by URI . "timezone= TZ " Return timezone sensitive values
-            (dateTime, time, date, gYearMonth, gYear, gMonth, and gDay) adjusted to the
-            timezone specified by TZ . Example timezones: Z, -08:00, +01:00. "limit= N "
-            Return no more than N values. You should not use this option with the "skip"
-            option. Use "truncate" instead. "skip= N " Skip over fragments selected by
-            the cts:query to treat the Nth fragment as the first fragment. Values from
-            skipped fragments are not included. This option affects the number of
-            fragments selected by the cts:query to calculate frequencies. Only applies
-            when a $query parameter is specified. "sample= N " Return only values from
-            the first N fragments after skip selected by the cts:query . This option
-            does not affect the number of fragments selected by the cts:query to
-            calculate frequencies. Only applies when a $query parameter is specified.
-            "truncate= N " Include only values from the first N fragments after skip
-            selected by the cts:query . This option also affects the number of fragments
-            selected by the cts:query to calculate frequencies. Only applies when a
-            $query parameter is specified. "score-logtfidf" Compute scores using the
-            logtfidf method. Only applies when a $query parameter is specified.
-            "score-logtf" Compute scores using the logtf method. Only applies when a
-            $query parameter is specified. "score-simple" Compute scores using the
-            simple method. Only applies when a $query parameter is specified.
-            "score-random" Compute scores using the random method. Only applies when a
-            $query parameter is specified. "score-zero" Compute all scores as zero. Only
-            applies when a $query parameter is specified. "checked" Word positions
-            should be checked when resolving the query. "unchecked" Word positions
-            should not be checked when resolving the query. "too-many-positions-error"
-            If too much memory is needed to perform positions calculations to check
-            whether a document matches a query, return an XDMP-TOOMANYPOSITIONS error,
-            instead of accepting the document as a match. "eager" Perform most of the
-            work concurrently before returning the first item from the indexes, and only
-            some of the work sequentially while iterating through the rest of the items.
-            This usually takes the shortest time for a complete item-order result or for
-            any frequency-order result. "lazy" Perform only some the work concurrently
-            before returning the first item from the indexes, and most of the work
-            sequentially while iterating through the rest of the items. This usually
-            takes the shortest time for a small item-order partial result. "concurrent"
-            Perform the work concurrently in another thread. This is a hint to the query
-            optimizer to help parallelize the lexicon work, allowing the calling query
-            to continue performing other work while the lexicon processing occurs. This
-            is especially useful in cases where multiple lexicon calls occur in the same
-            query (for example, resolving many facets in a single query). "map" Return
-            results as a single map:map value instead of as an xs:anyAtomicType*
-            sequence . "coordinate-system= name " Use the lexicon that is configured
-            with the specified coordinate system. Allowed values: "wgs84",
-            "wgs84/double", "raw", "raw/double". Only applicable if the lexicon value
-            type is point or long-lat-point . "precision= value " Use the lexicon that
-            is configured with the specified precision. Allowed values: float and double
-            . Only applicable if the lexicon value type is point or long-lat-point .
-            This value takes precedence over the precision implicit in the coordinate
-            system name.
+            Native option strings; none by default. Options by purpose - matching
+            sensitivity: "<kind>-sensitive" or "<kind>-insensitive" for case and
+            diacritic; result order: "ascending", "descending", "frequency-order",
+            "item-order"; fragment kinds: "any", "document", "properties", "locks";
+            frequency counting: "fragment-frequency", "item-frequency"; index selection:
+            "type=type", "collation=URI", "timezone=TZ", "coordinate-system=name",
+            "precision=value"; result size: "limit=N", "skip=N", "sample=N",
+            "truncate=N"; scoring: "score-logtfidf", "score-logtf", "score-simple",
+            "score-random", "score-zero"; evaluation: "checked", "unchecked",
+            "too-many-positions-error", "eager", "lazy", "concurrent"; result format:
+            "map". The native reference describes each option.
         query : str | XqyExpression | None
-            Only include values in fragments selected by the cts:query , and compute
-            frequencies from this set of included values. The values do not need to
-            match the query, but they must occur in fragments selected by the query. The
-            fragments are not filtered to ensure they match the query, but instead
-            selected in the same manner as "unfiltered" cts:search operations. If a
-            string is entered, the string is treated as a cts:word-query of the
-            specified string.
+            Restricts the lexicon to fragments the query selects, and frequencies are
+            counted over those fragments only. Fragments are selected as in an
+            unfiltered search, so a value need only occur in a selected fragment.
         quality_weight : float | XqyExpression | None
-            A document quality weight to use when computing scores. The default is 1.0.
+            Multiplier applied to document quality in relevance scores; the server uses
+            1.0 when omitted.
         forest_ids : int | list[int] | XqyExpression | list[XqyExpression] | None
-            A sequence of IDs of forests to which the search will be constrained. An
-            empty sequence means to search all forests in the database. The default is
-            ().
+            Forest IDs that limit where the operation looks; empty or None means every
+            forest of the database.
         pos : Position | PositionRange | None
             One-based position, or an inclusive two-item [start, end] range.
             Positions accept positive integers or fn.last().
@@ -12726,8 +9145,7 @@ class AsyncCtsService(_CtsConstructors):
     ) -> list:
         """Execute ``cts:element-attribute-value-ranges`` via ``/v1/eval``.
 
-        Returns value ranges from the specified element-attribute value
-        lexicon(s).
+        Groups the entries of the element-attribute value lexicon into buckets.
 
         Parameters
         ----------
@@ -12736,91 +9154,28 @@ class AsyncCtsService(_CtsConstructors):
         attribute_names : StringInput
             One or more attribute QNames.
         bounds : AtomicInput
-            A sequence of range bounds. The types must match the lexicon type. The
-            values must be in strictly ascending order.
+            Bucket boundaries of the lexicon's type, strictly increasing.
         options : StringInput
-            Options. The default is (). Options include: "ascending" Ranges should be
-            returned in ascending order. "descending" Ranges should be returned in
-            descending order. "empties" Include fully-bounded ranges whose frequency is
-            0. These ranges will have no minimum or maximum value. Only empty ranges
-            that have both their upper and lower bounds specified in the $bounds options
-            are returned; any empty ranges that are less than the first bound or greater
-            than the last bound are not returned. For example, if you specify 4 bounds
-            and there are no results for any of the bounds, 3 elements are returned (not
-            5 elements). "any" Values from any fragment should be included. "document"
-            Values from document fragments should be included. "properties" Values from
-            properties fragments should be included. "locks" Values from locks fragments
-            should be included. "frequency-order" Ranges should be returned ordered by
-            frequency. "item-order" Ranges should be returned ordered by item.
-            "fragment-frequency" Frequency should be the number of fragments with an
-            included value. This option is used with cts:frequency . "item-frequency"
-            Frequency should be the number of occurrences of an included value. This
-            option is used with cts:frequency . "type= type " Use the lexicon with the
-            type specified by type (int, unsignedInt, long, unsignedLong, float, double,
-            decimal, dateTime, time, date, gYearMonth, gYear, gMonth, gDay,
-            yearMonthDuration, dayTimeDuration, string, or anyURI) "collation= URI " Use
-            the range index with the collation specified by URI . "timezone= TZ " Return
-            timezone sensitive values (dateTime, time, date, gYearMonth, gYear, gMonth,
-            and gDay) adjusted to the timezone specified by TZ . Example timezones: Z,
-            -08:00, +01:00. "limit= N " Return no more than N ranges. You should not use
-            this option with the "skip" option. Use "truncate" instead. "skip= N " Skip
-            over fragments selected by the cts:query to treat the Nth fragment as the
-            first fragment. Values from skipped fragments are not included. This option
-            affects the number of fragments selected by the cts:query to calculate
-            frequencies. Only applies when a $query parameter is specified. "sample= N "
-            Return only ranges for buckets with at least one value from the first N
-            fragments after skip selected by the cts:query . This option does not affect
-            the number of fragments selected by the cts:query to calculate frequencies.
-            Only applies when a $query parameter is specified. "truncate= N " Include
-            only values from the first N fragments after skip selected by the cts:query
-            . This option also affects the number of fragments selected by the cts:query
-            to calculate frequencies. Only applies when a $query parameter is specified.
-            "score-logtfidf" Compute scores using the logtfidf method. Only applies when
-            a $query parameter is specified. "score-logtf" Compute scores using the
-            logtf method. Only applies when a $query parameter is specified.
-            "score-simple" Compute scores using the simple method. Only applies when a
-            $query parameter is specified. "score-random" Compute scores using the
-            random method. Only applies when a $query parameter is specified.
-            "score-zero" Compute all scores as zero. Only applies when a $query
-            parameter is specified. "checked" Word positions should be checked when
-            resolving the query. "unchecked" Word positions should not be checked when
-            resolving the query. "too-many-positions-error" If too much memory is needed
-            to perform positions calculations to check whether a document matches a
-            query, return an XDMP-TOOMANYPOSITIONS error, instead of accepting the
-            document as a match. "eager" Perform most of the work concurrently before
-            returning the first item from the indexes, and only some of the work
-            sequentially while iterating through the rest of the items. This usually
-            takes the shortest time for a complete item-order result or for any
-            frequency-order result. "lazy" Perform only some the work concurrently
-            before returning the first item from the indexes, and most of the work
-            sequentiallya while iterating through the rest of the items. This usually
-            takes the shortest time for a small item-order partial result. "concurrent"
-            Perform the work concurrently in another thread. This is a hint to the query
-            optimizer to help parallelize the lexicon work, allowing the calling query
-            to continue performing other work while the lexicon processing occurs. This
-            is especially useful in cases where multiple lexicon calls occur in the same
-            query (for example, resolving many facets in a single query).
-            "coordinate-system= name " Use the lexicon that is configured with the
-            specified coordinate system. Allowed values: "wgs84", "wgs84/double", "raw",
-            "raw/double". Only applicable if the lexicon value type is point or
-            long-lat-point . "precision= value " Use the lexicon that is configured with
-            the specified precision. Allowed values: float and double . Only applicable
-            if the lexicon value type is point or long-lat-point . This value takes
-            precedence over the precision implicit in the coordinate system name.
+            Native option strings; none by default. Options by purpose - result order:
+            "ascending", "descending", "frequency-order", "item-order"; bucket output:
+            "empties"; result size: "limit=N", "skip=N", "sample=N", "truncate=N";
+            fragment kinds: "any", "document", "properties", "locks"; frequency
+            counting: "fragment-frequency", "item-frequency"; index selection:
+            "type=type", "collation=URI", "timezone=TZ", "coordinate-system=name",
+            "precision=value"; scoring: "score-logtfidf", "score-logtf", "score-simple",
+            "score-random", "score-zero"; evaluation: "checked", "unchecked",
+            "too-many-positions-error", "eager", "lazy", "concurrent". The native
+            reference describes each option.
         query : str | XqyExpression | None
-            Only include values in fragments selected by the cts:query , and compute
-            frequencies from this set of included values. The values do not need to
-            match the query, but they must occur in fragments selected by the query. The
-            fragments are not filtered to ensure they match the query, but instead
-            selected in the same manner as "unfiltered" cts:search operations. If a
-            string is entered, the string is treated as a cts:word-query of the
-            specified string.
+            Restricts the lexicon to fragments the query selects, and frequencies are
+            counted over those fragments only. Fragments are selected as in an
+            unfiltered search, so a value need only occur in a selected fragment.
         quality_weight : float | XqyExpression | None
-            A document quality weight to use when computing scores. The default is 1.0.
+            Multiplier applied to document quality in relevance scores; the server uses
+            1.0 when omitted.
         forest_ids : int | list[int] | XqyExpression | list[XqyExpression] | None
-            A sequence of IDs of forests to which the search will be constrained. An
-            empty sequence means to search all forests in the database. The default is
-            ().
+            Forest IDs that limit where the operation looks; empty or None means every
+            forest of the database.
         kwargs : dict
             Execution keywords: database, txid, output_type, timeout and namespaces.
 
@@ -12873,7 +9228,7 @@ class AsyncCtsService(_CtsConstructors):
     ) -> list[ValueHit]:
         """Execute ``cts:element-attribute-values`` via ``/v1/eval``.
 
-        Returns values from the specified element-attribute value lexicon(s).
+        Lists the entries of the element-attribute value lexicon.
 
         Parameters
         ----------
@@ -12882,88 +9237,29 @@ class AsyncCtsService(_CtsConstructors):
         attribute_names : StringInput
             One or more attribute QNames.
         start : str | int | float | bool | XqyExpression | None
-            A starting value. The parameter type must match the lexicon type. If the
-            parameter value is not in the lexicon, then the values are returned
-            beginning with the next value.
+            First value to return, of the lexicon's type; when absent from the lexicon,
+            the result starts at the next value.
         options : StringInput
-            Options. The default is (). Options include: "ascending" Values should be
-            returned in ascending order. "descending" Values should be returned in
-            descending order. "any" Values from any fragment should be included.
-            "document" Values from document fragments should be included. "properties"
-            Values from properties fragments should be included. "locks" Values from
-            locks fragments should be included. "frequency-order" Values should be
-            returned ordered by frequency. "item-order" Values should be returned
-            ordered by item. "fragment-frequency" Frequency should be the number of
-            fragments with an included value. This option is used with cts:frequency .
-            "item-frequency" Frequency should be the number of occurrences of an
-            included value. This option is used with cts:frequency . "type= type " Use
-            the lexicon with the type specified by type (int, unsignedInt, long,
-            unsignedLong, float, double, decimal, dateTime, time, date, gYearMonth,
-            gYear, gMonth, gDay, yearMonthDuration, dayTimeDuration, string, or anyURI)
-            "collation= URI " Use the range index with the collation specified by URI .
-            "timezone= TZ " Return timezone sensitive values (dateTime, time, date,
-            gYearMonth, gYear, gMonth, and gDay) adjusted to the timezone specified by
-            TZ . Example timezones: Z, -08:00, +01:00. "limit= N " Return no more than N
-            values. You should not use this option with the "skip" option. Use
-            "truncate" instead. "skip= N " Skip over fragments selected by the cts:query
-            to treat the Nth fragment as the first fragment. Values from skipped
-            fragments are not included. This option affects the number of fragments
-            selected by the cts:query to calculate frequencies. Only applies when a
-            $query parameter is specified. "sample= N " Return only values from the
-            first N fragments after skip selected by the cts:query . This option does
-            not affect the number of fragments selected by the cts:query to calculate
-            frequencies. Only applies when a $query parameter is specified. "truncate= N
-            " Include only values from the first N fragments after skip selected by the
-            cts:query . This option also affects the number of fragments selected by the
-            cts:query to calculate frequencies. Only applies when a $query parameter is
-            specified. "score-logtfidf" Compute scores using the logtfidf method. Only
-            applies when a $query parameter is specified. "score-logtf" Compute scores
-            using the logtf method. Only applies when a $query parameter is specified.
-            "score-simple" Compute scores using the simple method. Only applies when a
-            $query parameter is specified. "score-random" Compute scores using the
-            random method. Only applies when a $query parameter is specified.
-            "score-zero" Compute all scores as zero. Only applies when a $query
-            parameter is specified. "checked" Word positions should be checked when
-            resolving the query. "unchecked" Word positions should not be checked when
-            resolving the query. "too-many-positions-error" If too much memory is needed
-            to perform positions calculations to check whether a document matches a
-            query, return an XDMP-TOOMANYPOSITIONS error, instead of accepting the
-            document as a match. "eager" Perform most of the work concurrently before
-            returning the first item from the indexes, and only some of the work
-            sequentially while iterating through the rest of the items. This usually
-            takes the shortest time for a complete item-order result or for any
-            frequency-order result. "lazy" Perform only some the work concurrently
-            before returning the first item from the indexes, and most of the work
-            sequentially while iterating through the rest of the items. This usually
-            takes the shortest time for a small item-order partial result. "concurrent"
-            Perform the work concurrently in another thread. This is a hint to the query
-            optimizer to help parallelize the lexicon work, allowing the calling query
-            to continue performing other work while the lexicon processing occurs. This
-            is especially useful in cases where multiple lexicon calls occur in the same
-            query (for example, resolving many facets in a single query). "map" Return
-            results as a single map:map value instead of as an xs:anyAtomicType*
-            sequence . "coordinate-system= name " Use the lexicon that is configured
-            with the specified coordinate system. Allowed values: "wgs84",
-            "wgs84/double", "raw", "raw/double". Only applicable if the lexicon value
-            type is point or long-lat-point . "precision= value " Use the lexicon that
-            is configured with the specified precision. Allowed values: float and double
-            . Only applicable if the lexicon value type is point or long-lat-point .
-            This value takes precedence over the precision implicit in the coordinate
-            system name.
+            Native option strings; none by default. Options by purpose - result order:
+            "ascending", "descending", "frequency-order", "item-order"; fragment kinds:
+            "any", "document", "properties", "locks"; frequency counting:
+            "fragment-frequency", "item-frequency"; index selection: "type=type",
+            "collation=URI", "timezone=TZ", "coordinate-system=name", "precision=value";
+            result size: "limit=N", "skip=N", "sample=N", "truncate=N"; scoring:
+            "score-logtfidf", "score-logtf", "score-simple", "score-random",
+            "score-zero"; evaluation: "checked", "unchecked",
+            "too-many-positions-error", "eager", "lazy", "concurrent"; result format:
+            "map". The native reference describes each option.
         query : str | XqyExpression | None
-            Only include values in fragments selected by the cts:query , and compute
-            frequencies from this set of included values. The values do not need to
-            match the query, but they must occur in fragments selected by the query. The
-            fragments are not filtered to ensure they match the query, but instead
-            selected in the same manner as "unfiltered" cts:search operations. If a
-            string is entered, the string is treated as a cts:word-query of the
-            specified string.
+            Restricts the lexicon to fragments the query selects, and frequencies are
+            counted over those fragments only. Fragments are selected as in an
+            unfiltered search, so a value need only occur in a selected fragment.
         quality_weight : float | XqyExpression | None
-            A document quality weight to use when computing scores. The default is 1.0.
+            Multiplier applied to document quality in relevance scores; the server uses
+            1.0 when omitted.
         forest_ids : int | list[int] | XqyExpression | list[XqyExpression] | None
-            A sequence of IDs of forests to which the search will be constrained. An
-            empty sequence means to search all forests in the database. The default is
-            ().
+            Forest IDs that limit where the operation looks; empty or None means every
+            forest of the database.
         pos : Position | PositionRange | None
             One-based position, or an inclusive two-item [start, end] range.
             Positions accept positive integers or fn.last().
@@ -13021,8 +9317,7 @@ class AsyncCtsService(_CtsConstructors):
     ) -> list[ValueHit]:
         """Execute ``cts:element-attribute-word-match`` via ``/v1/eval``.
 
-        Returns words from the specified element-attribute word lexicon(s) that
-        match a wildcard pattern.
+        Lists words of the element-attribute word lexicon that match a wildcard pattern.
 
         Parameters
         ----------
@@ -13033,55 +9328,24 @@ class AsyncCtsService(_CtsConstructors):
         pattern : str | XqyExpression
             Wildcard pattern to match.
         options : StringInput
-            Options. The default is (). Options include: "case-sensitive" A
-            case-sensitive match. "case-insensitive" A case-insensitive match.
-            "diacritic-sensitive" A diacritic-sensitive match. "diacritic-insensitive" A
-            diacritic-insensitive match. "ascending" Words should be returned in
-            ascending order. "descending" Words should be returned in descending order.
-            "any" Words from any fragment should be included. "document" Words from
-            document fragments should be included. "properties" Words from properties
-            fragments should be included. "locks" Words from locks fragments should be
-            included. "collation= URI " Use the lexicon with the collation specified by
-            URI . "limit= N " Return no more than N words. You should not use this
-            option with the "skip" option. Use "truncate" instead. "skip= N " Skip over
-            fragments selected by the cts:query to treat the Nth fragment as the first
-            fragment. Words from skipped fragments are not included. Only applies when a
-            $query parameter is specified. "sample= N " Return only words from the first
-            N fragments after skip selected by the cts:query . Only applies when a
-            $query parameter is specified. "truncate= N " Include only words from the
-            first N fragments after skip selected by the cts:query . Only applies when a
-            $query parameter is specified. "score-logtfidf" Compute scores using the
-            logtfidf method. Only applies when a $query parameter is specified.
-            "score-logtf" Compute scores using the logtf method. Only applies when a
-            $query parameter is specified. "score-simple" Compute scores using the
-            simple method. Only applies when a $query parameter is specified.
-            "score-random" Compute scores using the random method. Only applies when a
-            $query parameter is specified. "score-zero" Compute all scores as zero. Only
-            applies when a $query parameter is specified. "checked" Word positions
-            should be checked when resolving the query. "unchecked" Word positions
-            should not be checked when resolving the query. "too-many-positions-error"
-            If too much memory is needed to perform positions calculations to check
-            whether a document matches a query, return an XDMP-TOOMANYPOSITIONS error,
-            instead of accepting the document as a match. "concurrent" Perform the work
-            concurrently in another thread. This is a hint to the query optimizer to
-            help parallelize the lexicon work, allowing the calling query to continue
-            performing other work while the lexicon processing occurs. This is
-            especially useful in cases where multiple lexicon calls occur in the same
-            query (for example, resolving many facets in a single query). "map" Return
-            results as a single map:map value instead of as an xs:string* sequence .
+            Native option strings; none by default. Options by purpose - matching
+            sensitivity: "<kind>-sensitive" or "<kind>-insensitive" for case and
+            diacritic; result order: "ascending", "descending"; fragment kinds: "any",
+            "document", "properties", "locks"; index selection: "collation=URI"; result
+            size: "limit=N", "skip=N", "sample=N", "truncate=N"; scoring:
+            "score-logtfidf", "score-logtf", "score-simple", "score-random",
+            "score-zero"; evaluation: "checked", "unchecked",
+            "too-many-positions-error", "concurrent"; result format: "map". The native
+            reference describes each option.
         query : str | XqyExpression | None
-            Only include words in fragments selected by the cts:query . The words do not
-            need to match the query, but the words must occur in fragments selected by
-            the query. The fragments are not filtered to ensure they match the query,
-            but instead selected in the same manner as "unfiltered" cts:search
-            operations. If a string is entered, the string is treated as a
-            cts:word-query of the specified string.
+            Restricts words to fragments the query selects. Selection is unfiltered, so
+            a word need only occur in a selected fragment.
         quality_weight : float | XqyExpression | None
-            A document quality weight to use when computing scores. The default is 1.0.
+            Multiplier applied to document quality in relevance scores; the server uses
+            1.0 when omitted.
         forest_ids : int | list[int] | XqyExpression | list[XqyExpression] | None
-            A sequence of IDs of forests to which the search will be constrained. An
-            empty sequence means to search all forests in the database. The default is
-            ().
+            Forest IDs that limit where the operation looks; empty or None means every
+            forest of the database.
         pos : Position | PositionRange | None
             One-based position, or an inclusive two-item [start, end] range.
             Positions accept positive integers or fn.last().
@@ -13139,7 +9403,7 @@ class AsyncCtsService(_CtsConstructors):
     ) -> list[ValueHit]:
         """Execute ``cts:element-attribute-words`` via ``/v1/eval``.
 
-        Returns words from the specified element-attribute word lexicon(s).
+        Lists the words of the element-attribute word lexicon.
 
         Parameters
         ----------
@@ -13148,57 +9412,25 @@ class AsyncCtsService(_CtsConstructors):
         attribute_names : StringInput
             One or more attribute QNames.
         start : str | XqyExpression | None
-            A starting word. Returns only this word and any following words from the
-            lexicon. If the parameter is not in the lexicon, then it returns the words
-            beginning with the next word.
+            First word to return; when absent from the lexicon, the result starts at the
+            next word in lexicon order.
         options : StringInput
-            Options. The default is (). Options include: "ascending" Words should be
-            returned in ascending order. "descending" Words should be returned in
-            descending order. "any" Words from any fragment should be included.
-            "document" Words from document fragments should be included. "properties"
-            Words from properties fragments should be included. "locks" Words from locks
-            fragments should be included. "collation= URI " Use the lexicon with the
-            collation specified by URI . "limit= N " Return no more than N words. You
-            should not use this option with the "skip" option. Use "truncate" instead.
-            "skip= N " Skip over fragments selected by the cts:query to treat the Nth
-            fragment as the first fragment. Words from skipped fragments are not
-            included. Only applies when a $query parameter is specified. "sample= N "
-            Return only words from the first N fragments after skip selected by the
-            cts:query . Only applies when a $query parameter is specified. "truncate= N
-            " Include only words from the first N fragments after skip selected by the
-            cts:query . Only applies when a $query parameter is specified.
-            "score-logtfidf" Compute scores using the logtfidf method. Only applies when
-            a $query parameter is specified. "score-logtf" Compute scores using the
-            logtf method. Only applies when a $query parameter is specified.
-            "score-simple" Compute scores using the simple method. Only applies when a
-            $query parameter is specified. "score-random" Compute scores using the
-            random method. Only applies when a $query parameter is specified.
-            "score-zero" Compute all scores as zero. Only applies when a $query
-            parameter is specified. "checked" Word positions should be checked when
-            resolving the query. "unchecked" Word positions should not be checked when
-            resolving the query. "too-many-positions-error" If too much memory is needed
-            to perform positions calculations to check whether a document matches a
-            query, return an XDMP-TOOMANYPOSITIONS error, instead of accepting the
-            document as a match. "concurrent" Perform the work concurrently in another
-            thread. This is a hint to the query optimizer to help parallelize the
-            lexicon work, allowing the calling query to continue performing other work
-            while the lexicon processing occurs. This is especially useful in cases
-            where multiple lexicon calls occur in the same query (for example, resolving
-            many facets in a single query). "map" Return results as a single map:map
-            value instead of as an xs:string* sequence .
+            Native option strings; none by default. Options by purpose - result order:
+            "ascending", "descending"; fragment kinds: "any", "document", "properties",
+            "locks"; index selection: "collation=URI"; result size: "limit=N", "skip=N",
+            "sample=N", "truncate=N"; scoring: "score-logtfidf", "score-logtf",
+            "score-simple", "score-random", "score-zero"; evaluation: "checked",
+            "unchecked", "too-many-positions-error", "concurrent"; result format: "map".
+            The native reference describes each option.
         query : str | XqyExpression | None
-            Only include words in fragments selected by the cts:query . The words do not
-            need to match the query, but the words must occur in fragments selected by
-            the query. The fragments are not filtered to ensure they match the query,
-            but instead selected in the same manner as "unfiltered" cts:search
-            operations. If a string is entered, the string is treated as a
-            cts:word-query of the specified string.
+            Restricts words to fragments the query selects. Selection is unfiltered, so
+            a word need only occur in a selected fragment.
         quality_weight : float | XqyExpression | None
-            A document quality weight to use when computing scores. The default is 1.0.
+            Multiplier applied to document quality in relevance scores; the server uses
+            1.0 when omitted.
         forest_ids : int | list[int] | XqyExpression | list[XqyExpression] | None
-            A sequence of IDs of forests to which the search will be constrained. An
-            empty sequence means to search all forests in the database. The default is
-            ().
+            Forest IDs that limit where the operation looks; empty or None means every
+            forest of the database.
         pos : Position | PositionRange | None
             One-based position, or an inclusive two-item [start, end] range.
             Positions accept positive integers or fn.last().
@@ -13282,88 +9514,32 @@ class AsyncCtsService(_CtsConstructors):
         child_element_names : StringInput
             One or more element QNames.
         latitude_bounds : FloatInput
-            A sequence of latitude bounds. The values must be in strictly ascending
-            order, otherwise an exception is thrown.
+            Latitude bucket boundaries, strictly increasing (otherwise an error is
+            raised).
         longitude_bounds : FloatInput
-            A sequence of longitude bounds. The values must be in strictly ascending
-            order, otherwise an exception is thrown.
+            Longitude bucket boundaries, strictly increasing (otherwise an error is
+            raised).
         options : StringInput
-            Options. The default is (). Options include: "ascending" Boxes should be
-            returned in ascending order. "descending" Boxes should be returned in
-            descending order. "gridded" For each side that a bucket is bounded, return
-            the corresponding bound as the edge of the box, instead of the extremum from
-            the points in the bucket. "empties" Include fully-bounded ranges whose
-            frequency is 0. Only empty ranges that have both their upper and lower
-            bounds specified in the $bounds options are returned; any empty ranges that
-            are less than the first bound or greater than the last bound are not
-            returned. For example, if you specify 4 bounds and there are no results for
-            any of the bounds, 3 elements are returned (not 5 elements). "any" Points
-            from any fragment should be included. "document" Points from document
-            fragments should be included. "properties" Points from properties fragments
-            should be included. "locks" Points from locks fragments should be included.
-            "frequency-order" Boxes should be returned ordered by frequency.
-            "item-order" Boxes should be returned ordered by item. "fragment-frequency"
-            Frequency should be the number of fragments with an included point. This
-            option is used with cts:frequency . "item-frequency" Frequency should be the
-            number of occurrences of an included point. This option is used with
-            cts:frequency . "coordinate-system= name " Use the lexicon with the
-            coordinate system specified by name . Allowed values: "wgs84",
-            "wgs84/double", "etrs89", "etrs89/double", "raw", "raw/double". "precision=
-            value " Use the coordinate system at the given precision. Allowed values:
-            float and double . "limit= N " Return no more than N boxes. You should not
-            use this option with the "skip" option. Use "truncate" instead. "skip= N "
-            Skip over fragments selected by the query to treat the Nth matching fragment
-            as the first fragment. Points from skipped fragments are not included. This
-            option affects the number of fragments selected by the query to calculate
-            frequencies. Only applies when a $query parameter is specified. "sample= N "
-            Return only boxes for buckets with at least one point from the first N
-            fragments after skip selected by the query . This option does not affect the
-            number of fragments selected by the query to calculate frequencies. Only
-            applies when a $query parameter is specified. "truncate= N " Include only
-            points from the first N fragments after skip selected by the query . This
-            option affects the number of fragments selected by the query to calculate
-            frequencies. Only applies when a $query parameter is specified.
-            "type=long-lat-point" Specifies the format for the point in the data as
-            longitude first, latitude second. "type=point" Specifies the format for the
-            point in the data as latitude first, longitude second. This is the default
-            format. "score-logtfidf" Compute scores using the logtfidf method. Only
-            applies when a $query parameter is specified. "score-logtf" Compute scores
-            using the logtf method. Only applies when a $query parameter is specified.
-            "score-simple" Compute scores using the simple method. Only applies when a
-            $query parameter is specified. "score-random" Compute scores using the
-            random method. Only applies when a $query parameter is specified.
-            "score-zero" Compute all scores as zero. Only applies when a $query
-            parameter is specified. "checked" Word positions should be checked when
-            resolving the query. "unchecked" Word positions should not be checked when
-            resolving the query. "too-many-positions-error" If too much memory is needed
-            to perform positions calculations to check whether a document matches a
-            query, return an XDMP-TOOMANYPOSITIONS error, instead of accepting the
-            document as a match. "eager" Perform most of the work concurrently before
-            returning the first item from the indexes, and only some of the work
-            sequentially while iterating through the rest of the items. This usually
-            takes the shortest time for a complete item-order result or for any
-            frequency-order result. "lazy" Perform only some the work concurrently
-            before returning the first item from the indexes, and most of the work
-            sequentially while iterating through the rest of the items. This usually
-            takes the shortest time for a small item-order partial result. "concurrent"
-            Perform the work concurrently in another thread. This is a hint to the query
-            optimizer to help parallelize the lexicon work, allowing the calling query
-            to continue performing other work while the lexicon processing occurs. This
-            is especially useful in cases where multiple lexicon calls occur in the same
-            query (for example, resolving many facets in a single query). "map" Return
-            results as a single map:map value instead of as a cts:box* sequence .
+            Native option strings; none by default. Options by purpose - result order:
+            "ascending", "descending", "frequency-order", "item-order"; bucket output:
+            "gridded", "empties"; result size: "limit=N", "skip=N", "sample=N",
+            "truncate=N"; fragment kinds: "any", "document", "properties", "locks";
+            frequency counting: "fragment-frequency", "item-frequency"; index selection:
+            "coordinate-system=name", "precision=value", "type=long-lat-point",
+            "type=point"; scoring: "score-logtfidf", "score-logtf", "score-simple",
+            "score-random", "score-zero"; evaluation: "checked", "unchecked",
+            "too-many-positions-error", "eager", "lazy", "concurrent"; result format:
+            "map". The native reference describes each option.
         query : str | XqyExpression | None
-            Only include points in fragments selected by this query, and compute
-            frequencies from this set of included points. The points do not need to
-            match the query, but they must occur in fragments selected by the query. The
-            fragments are not filtered to ensure they match the query, but instead
-            selected in the same manner as "unfiltered" cts:search operations.
+            Restricts points to fragments the query selects, and frequencies are counted
+            over those fragments only. Selection is unfiltered, so a point need only
+            occur in a selected fragment.
         quality_weight : float | XqyExpression | None
-            A document quality weight to use when computing scores. The default is 1.0.
+            Multiplier applied to document quality in relevance scores; the server uses
+            1.0 when omitted.
         forest_ids : int | list[int] | XqyExpression | list[XqyExpression] | None
-            A sequence of IDs of forests to which the search will be constrained. An
-            empty sequence means to search all forests in the database. The default is
-            ().
+            Forest IDs that limit where the operation looks; empty or None means every
+            forest of the database.
         pos : Position | PositionRange | None
             One-based position, or an inclusive two-item [start, end] range.
             Positions accept positive integers or fn.last().
@@ -13422,86 +9598,38 @@ class AsyncCtsService(_CtsConstructors):
     ) -> list[ValueHit]:
         """Execute ``cts:element-child-geospatial-value-match`` via ``/v1/eval``.
 
-        Returns values from the specified element child geospatial value
-        lexicon(s) that match the specified wildcard pattern.
+        Lists entries of the element child geospatial value lexicon that match a
+        pattern.
 
         Parameters
         ----------
         element_names : StringInput
-            One or more element QNames identifying the parent element(s).
+            Parent element QNames.
         child_names : StringInput
             One or more child element QNames.
         pattern : str | int | float | bool | XqyExpression
-            A pattern to match. The parameter type must match the lexicon type.
+            Pattern to match, of the same type as the lexicon.
         options : StringInput
-            Options. The default is (). Options include: "ascending" Values should be
-            returned in ascending order. "descending" Values should be returned in
-            descending order. "any" Values from any fragment should be included.
-            "document" Values from document fragments should be included. "properties"
-            Values from properties fragments should be included. "locks" Values from
-            locks fragments should be included. "frequency-order" Values should be
-            returned ordered by frequency. "item-order" Values should be returned
-            ordered by item. "fragment-frequency" Frequency should be the number of
-            fragments with an included value. This option is used with cts:frequency .
-            "item-frequency" Frequency should be the number of occurrences of an
-            included value. This option is used with cts:frequency . "coordinate-system=
-            name " Use the lexicon with the coordinate system specified by name .
-            Allowed values: "wgs84", "wgs84/double", "etrs89", "etrs89/double", "raw",
-            "raw/double". "precision= value " Use the coordinate system at the given
-            precision. Allowed values: float and double . "limit= N " Return no more
-            than N values. You should not use this option with the "skip" option. Use
-            "truncate" instead. "skip= N " Skip over fragments selected by the query to
-            treat the Nth matching fragment as the first fragment. Values from skipped
-            fragments are not included. This option affects the number of fragments
-            selected by the query to calculate frequencies. Only applies when a $query
-            parameter is specified. "sample= N " Return only values from the first N
-            fragments after skip selected by the query . This option does not affect the
-            number of fragments selected by the query to calculate frequencies. Only
-            applies when a $query parameter is specified. "truncate= N " Include only
-            values from the first N fragments after skip selected by the query . This
-            option affects the number of fragments selected by the query to calculate
-            frequencies. Only applies when a $query parameter is specified.
-            "type=long-lat-point" Specifies the format for the point in the data as
-            longitude first, latitude second. "type=point" Specifies the format for the
-            point in the data as latitude first, longitude second. This is the default
-            format. "score-logtfidf" Compute scores using the logtfidf method. Only
-            applies when a $query parameter is specified. "score-logtf" Compute scores
-            using the logtf method. Only applies when a $query parameter is specified.
-            "score-simple" Compute scores using the simple method. Only applies when a
-            $query parameter is specified. "score-random" Compute scores using the
-            random method. Only applies when a $query parameter is specified.
-            "score-zero" Compute all scores as zero. Only applies when a $query
-            parameter is specified. "checked" Word positions should be checked when
-            resolving the query. "unchecked" Word positions should not be checked when
-            resolving the query. "too-many-positions-error" If too much memory is needed
-            to perform positions calculations to check whether a document matches a
-            query, return an XDMP-TOOMANYPOSITIONS error, instead of accepting the
-            document as a match. "eager" Perform most of the work concurrently before
-            returning the first item from the indexes, and only some of the work
-            sequentially while iterating through the rest of the items. This usually
-            takes the shortest time for a complete item-order result or for any
-            frequency-order result. "lazy" Perform only some the work concurrently
-            before returning the first item from the indexes, and most of the work
-            sequentially while iterating through the rest of the items. This usually
-            takes the shortest time for a small item-order partial result. "concurrent"
-            Perform the work concurrently in another thread. This is a hint to the query
-            optimizer to help parallelize the lexicon work, allowing the calling query
-            to continue performing other work while the lexicon processing occurs. This
-            is especially useful in cases where multiple lexicon calls occur in the same
-            query (for example, resolving many facets in a single query). "map" Return
-            results as a single map:map value instead of as a cts:point* sequence .
+            Native option strings; none by default. Options by purpose - result order:
+            "ascending", "descending", "frequency-order", "item-order"; fragment kinds:
+            "any", "document", "properties", "locks"; frequency counting:
+            "fragment-frequency", "item-frequency"; index selection:
+            "coordinate-system=name", "precision=value", "type=long-lat-point",
+            "type=point"; result size: "limit=N", "skip=N", "sample=N", "truncate=N";
+            scoring: "score-logtfidf", "score-logtf", "score-simple", "score-random",
+            "score-zero"; evaluation: "checked", "unchecked",
+            "too-many-positions-error", "eager", "lazy", "concurrent"; result format:
+            "map". The native reference describes each option.
         query : str | XqyExpression | None
-            Only include values in fragments selected by this query, and compute
-            frequencies from this set of included values. The values do not need to
-            match the query, but they must occur in fragments selected by the query. The
-            fragments are not filtered to ensure they match the query, but instead
-            selected in the same manner as "unfiltered" cts:search operations.
+            Restricts the lexicon to fragments the query selects, and frequencies are
+            counted over those fragments only. Fragments are selected as in an
+            unfiltered search, so a value need only occur in a selected fragment.
         quality_weight : float | XqyExpression | None
-            A document quality weight to use when computing scores. The default is 1.0.
+            Multiplier applied to document quality in relevance scores; the server uses
+            1.0 when omitted.
         forest_ids : int | list[int] | XqyExpression | list[XqyExpression] | None
-            A sequence of IDs of forests to which the search will be constrained. An
-            empty sequence means to search all forests in the database. The default is
-            ().
+            Forest IDs that limit where the operation looks; empty or None means every
+            forest of the database.
         pos : Position | PositionRange | None
             One-based position, or an inclusive two-item [start, end] range.
             Positions accept positive integers or fn.last().
@@ -13526,7 +9654,7 @@ class AsyncCtsService(_CtsConstructors):
 
         Notes
         -----
-        Native reference:
+        Native reference: https://docs.marklogic.com/cts:element-child-geospatial-value-match
         """
         expr: XqyExpression = Cts.element_child_geospatial_value_match(
             element_names=element_names,
@@ -13559,8 +9687,7 @@ class AsyncCtsService(_CtsConstructors):
     ) -> list[ValueHit]:
         """Execute ``cts:element-child-geospatial-values`` via ``/v1/eval``.
 
-        Returns values from the specified element-child geospatial value
-        lexicon(s).
+        Lists the entries of the element-child geospatial value lexicon.
 
         Parameters
         ----------
@@ -13569,78 +9696,29 @@ class AsyncCtsService(_CtsConstructors):
         child_names : StringInput
             One or more child element QNames.
         start : XqyExpression | None
-            A starting value. If the parameter value is not in the lexicon, then the
-            values are returned beginning with the next value.
+            First value to return; when absent from the lexicon, the result starts at
+            the next value.
         options : StringInput
-            Options. The default is (). Options include: "ascending" Values should be
-            returned in ascending order. "descending" Values should be returned in
-            descending order. "any" Values from any fragment should be included.
-            "document" Values from document fragments should be included. "properties"
-            Values from properties fragments should be included. "locks" Values from
-            locks fragments should be included. "frequency-order" Values should be
-            returned ordered by frequency. "item-order" Values should be returned
-            ordered by item. "fragment-frequency" Frequency should be the number of
-            fragments with an included value. This option is used with cts:frequency .
-            "item-frequency" Frequency should be the number of occurrences of an
-            included value. This option is used with cts:frequency . "coordinate-system=
-            name " Use the lexicon with the coordinate system specified by name .
-            Allowed values: "wgs84", "wgs84/double", "etrs89", "etrs89/double", "raw",
-            "raw/double". "precision= value " Use the coordinate system at the given
-            precision. Allowed values: float and double . "limit= N " Return no more
-            than N values. You should not use this option with the "skip" option. Use
-            "truncate" instead. "skip= N " Skip over fragments selected by the query to
-            treat the Nth matching fragment as the first fragment. Values from skipped
-            fragments are not included. This option affects the number of fragments
-            selected by the query to calculate frequencies. Only applies when a $query
-            parameter is specified. "sample= N " Return only values from the first N
-            fragments after skip selected by the query . This option does not affect the
-            number of fragments selected by the query to calculate frequencies. Only
-            applies when a $query parameter is specified. "truncate= N " Include only
-            values from the first N fragments after skip selected by the query . This
-            option affects the number of fragments selected by the query to calculate
-            frequencies. Only applies when a $query parameter is specified.
-            "type=long-lat-point" Specifies the format for the point in the data as
-            longitude first, latitude second. "type=point" Specifies the format for the
-            point in the data as latitude first, longitude second. This is the default
-            format. "score-logtfidf" Compute scores using the logtfidf method. Only
-            applies when a $query parameter is specified. "score-logtf" Compute scores
-            using the logtf method. Only applies when a $query parameter is specified.
-            "score-simple" Compute scores using the simple method. Only applies when a
-            $query parameter is specified. "score-random" Compute scores using the
-            random method. Only applies when a $query parameter is specified.
-            "score-zero" Compute all scores as zero. Only applies when a $query
-            parameter is specified. "score-zero" Compute all scores as zero. "checked"
-            Word positions should be checked when resolving the query. "unchecked" Word
-            positions should not be checked when resolving the query.
-            "too-many-positions-error" If too much memory is needed to perform positions
-            calculations to check whether a document matches a query, return an
-            XDMP-TOOMANYPOSITIONS error, instead of accepting the document as a match.
-            "eager" Perform most of the work concurrently before returning the first
-            item from the indexes, and only some of the work sequentially while
-            iterating through the rest of the items. This usually takes the shortest
-            time for a complete item-order result or for any frequency-order result.
-            "lazy" Perform only some the work concurrently before returning the first
-            item from the indexes, and most of the work sequentially while iterating
-            through the rest of the items. This usually takes the shortest time for a
-            small item-order partial result. "concurrent" Perform the work concurrently
-            in another thread. This is a hint to the query optimizer to help parallelize
-            the lexicon work, allowing the calling query to continue performing other
-            work while the lexicon processing occurs. This is especially useful in cases
-            where multiple lexicon calls occur in the same query (for example, resolving
-            many facets in a single query). "map" Return results as a single map:map
-            value instead of as a cts:point* sequence .
+            Native option strings; none by default. Options by purpose - result order:
+            "ascending", "descending", "frequency-order", "item-order"; fragment kinds:
+            "any", "document", "properties", "locks"; frequency counting:
+            "fragment-frequency", "item-frequency"; index selection:
+            "coordinate-system=name", "precision=value", "type=long-lat-point",
+            "type=point"; result size: "limit=N", "skip=N", "sample=N", "truncate=N";
+            scoring: "score-logtfidf", "score-logtf", "score-simple", "score-random",
+            "score-zero"; evaluation: "checked", "unchecked",
+            "too-many-positions-error", "eager", "lazy", "concurrent"; result format:
+            "map". The native reference describes each option.
         query : str | XqyExpression | None
-            Only include values in fragments selected by this query, and compute
-            frequencies from this set of included values. The values do not need to
-            match the query, but they must occur in fragments selected by the query. The
-            fragments are not filtered to ensure they match the query, but instead
-            selected in the same manner as "unfiltered" cts:search operations.
+            Restricts the lexicon to fragments the query selects, and frequencies are
+            counted over those fragments only. Fragments are selected as in an
+            unfiltered search, so a value need only occur in a selected fragment.
         quality_weight : float | XqyExpression | None
-            A document quality weight to use when computing scores. The default is 1.0.
+            Multiplier applied to document quality in relevance scores; the server uses
+            1.0 when omitted.
         forest_ids : int | list[int] | XqyExpression | list[XqyExpression] | None
-            A sequence of IDs of forests to which the search will be constrained. An
-            empty sequence means to search all forests in the database. The default is
-            ().
+            Forest IDs that limit where the operation looks; empty or None means every
+            forest of the database.
         pos : Position | PositionRange | None
             One-based position, or an inclusive two-item [start, end] range.
             Positions accept positive integers or fn.last().
@@ -13713,88 +9791,32 @@ class AsyncCtsService(_CtsConstructors):
         element_names : StringInput
             One or more element QNames.
         latitude_bounds : FloatInput
-            A sequence of latitude bounds. The values must be in strictly ascending
-            order, otherwise an exception is thrown.
+            Latitude bucket boundaries, strictly increasing (otherwise an error is
+            raised).
         longitude_bounds : FloatInput
-            A sequence of longitude bounds. The values must be in strictly ascending
-            order, otherwise an exception is thrown.
+            Longitude bucket boundaries, strictly increasing (otherwise an error is
+            raised).
         options : StringInput
-            Use the following options to customize your lexicon query: "ascending" Boxes
-            should be returned in ascending order. "descending" Boxes should be returned
-            in descending order. "gridded" For each side that a bucket is bounded,
-            return the corresponding bound as the edge of the box, instead of the
-            extremum from the points in the bucket. "empties" Include fully-bounded
-            ranges whose frequency is 0. Only empty ranges that have both their upper
-            and lower bounds specified in the $bounds options are returned; any empty
-            ranges that are less than the first bound or greater than the last bound are
-            not returned. For example, if you specify 4 bounds and there are no results
-            for any of the bounds, 3 elements are returned (not 5 elements). "any"
-            Points from any fragment should be included. "document" Points from document
-            fragments should be included. "properties" Points from properties fragments
-            should be included. "locks" Points from locks fragments should be included.
-            "frequency-order" Boxes should be returned ordered by frequency.
-            "item-order" Boxes should be returned ordered by item. "fragment-frequency"
-            Frequency should be the number of fragments with an included point. This
-            option is used with cts:frequency . "item-frequency" Frequency should be the
-            number of occurrences of an included point. This option is used with
-            cts:frequency . "coordinate-system= name " Use the lexicon that is
-            configured with the specified coordinate system. Allowed values: "wgs84",
-            "wgs84/double", "etrs89", "etrs89/double", "raw", "raw/double". "precision=
-            value " Use the coordinate system at the given precision. Allowed values:
-            float and double . "limit= N " Return no more than N boxes. You should not
-            use this option with the "skip" option. Use "truncate" instead. "skip= N "
-            Skip over fragments selected by the query to treat the Nth matching fragment
-            as the first fragment. Points from skipped fragments are not included. This
-            option affects the number of fragments selected by the query to calculate
-            frequencies. Only applies when a $query parameter is specified. "sample= N "
-            Return only boxes for buckets with at least one point from the first N
-            fragments after skip selected by the query . This option does not affect the
-            number of fragments selected by the query to calculate frequencies. Only
-            applies when a $query parameter is specified. "truncate= N " Include only
-            points from the first N fragments after skip selected by the query . This
-            option affects the number of fragments selected by the query to calculate
-            frequencies. Only applies when a $query parameter is specified.
-            "type=long-lat-point" Specifies the format for the point in the data as
-            longitude first, latitude second. "type=point" Specifies the format for the
-            point in the data as latitude first, longitude second. This is the default
-            format. "score-logtfidf" Compute scores using the logtfidf method. Only
-            applies when a $query parameter is specified. "score-logtf" Compute scores
-            using the logtf method. Only applies when a $query parameter is specified.
-            "score-simple" Compute scores using the simple method. Only applies when a
-            $query parameter is specified. "score-random" Compute scores using the
-            random method. Only applies when a $query parameter is specified.
-            "score-zero" Compute all scores as zero. Only applies when a $query
-            parameter is specified. "checked" Word positions should be checked when
-            resolving the query. "unchecked" Word positions should not be checked when
-            resolving the query. "too-many-positions-error" If too much memory is needed
-            to perform positions calculations to check whether a document matches a
-            query, return an XDMP-TOOMANYPOSITIONS error, instead of accepting the
-            document as a match. "eager" Perform most of the work concurrently before
-            returning the first item from the indexes, and only some of the work
-            sequentially while iterating through the rest of the items. This usually
-            takes the shortest time for a complete item-order result or for any
-            frequency-order result. "lazy" Perform only some the work concurrently
-            before returning the first item from the indexes, and most of the work
-            sequentially while iterating through the rest of the items. This usually
-            takes the shortest time for a small item-order partial result. "concurrent"
-            Perform the work concurrently in another thread. This is a hint to the query
-            optimizer to help parallelize the lexicon work, allowing the calling query
-            to continue performing other work while the lexicon processing occurs. This
-            is especially useful in cases where multiple lexicon calls occur in the same
-            query (for example, resolving many facets in a single query). "map" Return
-            results as a single map:map value instead of as a cts:box* sequence .
+            Native option strings. Options by purpose - result order: "ascending",
+            "descending", "frequency-order", "item-order"; bucket output: "gridded",
+            "empties"; result size: "limit=N", "skip=N", "sample=N", "truncate=N";
+            fragment kinds: "any", "document", "properties", "locks"; frequency
+            counting: "fragment-frequency", "item-frequency"; index selection:
+            "coordinate-system=name", "precision=value", "type=long-lat-point",
+            "type=point"; scoring: "score-logtfidf", "score-logtf", "score-simple",
+            "score-random", "score-zero"; evaluation: "checked", "unchecked",
+            "too-many-positions-error", "eager", "lazy", "concurrent"; result format:
+            "map". The native reference describes each option.
         query : str | XqyExpression | None
-            Only include points in fragments selected by this query, and compute
-            frequencies from this set of included points. The points do not need to
-            match the query, but they must occur in fragments selected by the query. The
-            fragments are not filtered to ensure they match the query, but instead
-            selected in the same manner as "unfiltered" cts:search operations.
+            Restricts points to fragments the query selects, and frequencies are counted
+            over those fragments only. Selection is unfiltered, so a point need only
+            occur in a selected fragment.
         quality_weight : float | XqyExpression | None
-            A document quality weight to use when computing scores. The default is 1.0.
+            Multiplier applied to document quality in relevance scores; the server uses
+            1.0 when omitted.
         forest_ids : int | list[int] | XqyExpression | list[XqyExpression] | None
-            A sequence of IDs of forests to which the search will be constrained. An
-            empty sequence means to search all forests in the database. The default is
-            ().
+            Forest IDs that limit where the operation looks; empty or None means every
+            forest of the database.
         pos : Position | PositionRange | None
             One-based position, or an inclusive two-item [start, end] range.
             Positions accept positive integers or fn.last().
@@ -13851,84 +9873,35 @@ class AsyncCtsService(_CtsConstructors):
     ) -> list[ValueHit]:
         """Execute ``cts:element-geospatial-value-match`` via ``/v1/eval``.
 
-        Returns values from the specified element geospatial value lexicon(s)
-        that match the specified wildcard pattern.
+        Lists entries of the element geospatial value lexicon that match a pattern.
 
         Parameters
         ----------
         element_names : StringInput
             One or more element QNames.
         pattern : str | int | float | bool | XqyExpression
-            A pattern to match. The parameter type must match the lexicon type.
+            Pattern to match, of the same type as the lexicon.
         options : StringInput
-            Options. The default is (). Options include: "ascending" Values should be
-            returned in ascending order. "descending" Values should be returned in
-            descending order. "any" Values from any fragment should be included.
-            "document" Values from document fragments should be included. "properties"
-            Values from properties fragments should be included. "locks" Values from
-            locks fragments should be included. "frequency-order" Values should be
-            returned ordered by frequency. "item-order" Values should be returned
-            ordered by item. "fragment-frequency" Frequency should be the number of
-            fragments with an included value. This option is used with cts:frequency .
-            "item-frequency" Frequency should be the number of occurrences of an
-            included value. This option is used with cts:frequency . "coordinate-system=
-            name " Use the lexicon with the coordinate system specified by name .
-            Allowed values: "wgs84", "wgs84/double", "etrs89", "etrs89/double", "raw",
-            "raw/double". "precision= value " Use the coordinate system at the given
-            precision. Allowed values: float and double . "limit= N " Return no more
-            than N values. You should not use this option with the "skip" option. Use
-            "truncate" instead. "skip= N " Skip over fragments selected by the query to
-            treat the Nth matching fragment as the first fragment. Values from skipped
-            fragments are not included. This option affects the number of fragments
-            selected by the query to calculate frequencies. Only applies when a $query
-            parameter is specified. "sample= N " Return only values from the first N
-            fragments after skip selected by the query . This option does not affect the
-            number of fragments selected by the query to calculate frequencies. Only
-            applies when a $query parameter is specified. "truncate= N " Include only
-            values from the first N fragments after skip selected by the query . This
-            option affects the number of fragments selected by the query to calculate
-            frequencies. Only applies when a $query parameter is specified.
-            "type=long-lat-point" Specifies the format for the point in the data as
-            longitude first, latitude second. "type=point" Specifies the format for the
-            point in the data as latitude first, longitude second. This is the default
-            format. "score-logtfidf" Compute scores using the logtfidf method. Only
-            applies when a $query parameter is specified. "score-logtf" Compute scores
-            using the logtf method. Only applies when a $query parameter is specified.
-            "score-simple" Compute scores using the simple method. Only applies when a
-            $query parameter is specified. "score-random" Compute scores using the
-            random method. Only applies when a $query parameter is specified.
-            "score-zero" Compute all scores as zero. Only applies when a $query
-            parameter is specified. "checked" Word positions should be checked when
-            resolving the query. "unchecked" Word positions should not be checked when
-            resolving the query. "too-many-positions-error" If too much memory is needed
-            to perform positions calculations to check whether a document matches a
-            query, return an XDMP-TOOMANYPOSITIONS error, instead of accepting the
-            document as a match. "eager" Perform most of the work concurrently before
-            returning the first item from the indexes, and only some of the work
-            sequentially while iterating through the rest of the items. This usually
-            takes the shortest time for a complete item-order result or for any
-            frequency-order result. "lazy" Perform only some the work concurrently
-            before returning the first item from the indexes, and most of the work
-            sequentially while iterating through the rest of the items. This usually
-            takes the shortest time for a small item-order partial result. "concurrent"
-            Perform the work concurrently in another thread. This is a hint to the query
-            optimizer to help parallelize the lexicon work, allowing the calling query
-            to continue performing other work while the lexicon processing occurs. This
-            is especially useful in cases where multiple lexicon calls occur in the same
-            query (for example, resolving many facets in a single query). "map" Return
-            results as a single map:map value instead of as a cts:point* sequence .
+            Native option strings; none by default. Options by purpose - result order:
+            "ascending", "descending", "frequency-order", "item-order"; fragment kinds:
+            "any", "document", "properties", "locks"; frequency counting:
+            "fragment-frequency", "item-frequency"; index selection:
+            "coordinate-system=name", "precision=value", "type=long-lat-point",
+            "type=point"; result size: "limit=N", "skip=N", "sample=N", "truncate=N";
+            scoring: "score-logtfidf", "score-logtf", "score-simple", "score-random",
+            "score-zero"; evaluation: "checked", "unchecked",
+            "too-many-positions-error", "eager", "lazy", "concurrent"; result format:
+            "map". The native reference describes each option.
         query : str | XqyExpression | None
-            Only include values in fragments selected by this query, and compute
-            frequencies from this set of included values. The values do not need to
-            match the query, but they must occur in fragments selected by the query. The
-            fragments are not filtered to ensure they match the query, but instead
-            selected in the same manner as "unfiltered" cts:search operations.
+            Restricts the lexicon to fragments the query selects, and frequencies are
+            counted over those fragments only. Fragments are selected as in an
+            unfiltered search, so a value need only occur in a selected fragment.
         quality_weight : float | XqyExpression | None
-            A document quality weight to use when computing scores. The default is 1.0.
+            Multiplier applied to document quality in relevance scores; the server uses
+            1.0 when omitted.
         forest_ids : int | list[int] | XqyExpression | list[XqyExpression] | None
-            A sequence of IDs of forests to which the search will be constrained. An
-            empty sequence means to search all forests in the database. The default is
-            ().
+            Forest IDs that limit where the operation looks; empty or None means every
+            forest of the database.
         pos : Position | PositionRange | None
             One-based position, or an inclusive two-item [start, end] range.
             Positions accept positive integers or fn.last().
@@ -13984,84 +9957,36 @@ class AsyncCtsService(_CtsConstructors):
     ) -> list[ValueHit]:
         """Execute ``cts:element-geospatial-values`` via ``/v1/eval``.
 
-        Returns values from the specified element geospatial value lexicon(s).
+        Lists the entries of the element geospatial value lexicon.
 
         Parameters
         ----------
         element_names : StringInput
             One or more element QNames.
         start : XqyExpression | None
-            A starting value. If the parameter value is not in the lexicon, then the
-            values are returned beginning with the next value.
+            First value to return; when absent from the lexicon, the result starts at
+            the next value.
         options : StringInput
-            Options. The default is (). Options include: "ascending" Values should be
-            returned in ascending order. "descending" Values should be returned in
-            descending order. "any" Values from any fragment should be included.
-            "document" Values from document fragments should be included. "properties"
-            Values from properties fragments should be included. "locks" Values from
-            locks fragments should be included. "frequency-order" Values should be
-            returned ordered by frequency. "item-order" Values should be returned
-            ordered by item. "fragment-frequency" Frequency should be the number of
-            fragments with an included value. This option is used with cts:frequency .
-            "item-frequency" Frequency should be the number of occurrences of an
-            included value. This option is used with cts:frequency . "coordinate-system=
-            name " Use the lexicon with the coordinate system specified by name .
-            Allowed values: "wgs84", "wgs84/double", "etrs89", "etrs89/double", "raw",
-            "raw/double". "precision= value " Use the coordinate system at the given
-            precision. Allowed values: float and double . "limit= N " Return no more
-            than N values. You should not use this option with the "skip" option. Use
-            "truncate" instead. "skip= N " Skip over fragments selected by the query to
-            treat the Nth matching fragment as the first fragment. Values from skipped
-            fragments are not included. This option affects the number of fragments
-            selected by the query to calculate frequencies. Only applies when a $query
-            parameter is specified. "sample= N " Return only values from the first N
-            fragments after skip selected by the query . This option does not affect the
-            number of fragments selected by the query to calculate frequencies. Only
-            applies when a $query parameter is specified. "truncate= N " Include only
-            values from the first N fragments after skip selected by the query . This
-            option affects the number of fragments selected by the query to calculate
-            frequencies. Only applies when a $query parameter is specified.
-            "type=long-lat-point" Specifies the format for the point in the data as
-            longitude first, latitude second. "type=point" Specifies the format for the
-            point in the data as latitude first, longitude second. This is the default
-            format. "score-logtfidf" Compute scores using the logtfidf method. Only
-            applies when a $query parameter is specified. "score-logtf" Compute scores
-            using the logtf method. Only applies when a $query parameter is specified.
-            "score-simple" Compute scores using the simple method. Only applies when a
-            $query parameter is specified. "score-random" Compute scores using the
-            random method. Only applies when a $query parameter is specified.
-            "score-zero" Compute all scores as zero. Only applies when a $query
-            parameter is specified. "checked" Word positions should be checked when
-            resolving the query. "unchecked" Word positions should not be checked when
-            resolving the query. "too-many-positions-error" If too much memory is needed
-            to perform positions calculations to check whether a document matches a
-            query, return an XDMP-TOOMANYPOSITIONS error, instead of accepting the
-            document as a match. "eager" Perform most of the work concurrently before
-            returning the first item from the indexes, and only some of the work
-            sequentially while iterating through the rest of the items. This usually
-            takes the shortest time for a complete item-order result or for any
-            frequency-order result. "lazy" Perform only some the work concurrently
-            before returning the first item from the indexes, and most of the work
-            sequentially while iterating through the rest of the items. This usually
-            takes the shortest time for a small item-order partial result. "concurrent"
-            Perform the work concurrently in another thread. This is a hint to the query
-            optimizer to help parallelize the lexicon work, allowing the calling query
-            to continue performing other work while the lexicon processing occurs. This
-            is especially useful in cases where multiple lexicon calls occur in the same
-            query (for example, resolving many facets in a single query). "map" Return
-            results as a single map:map value instead of as a cts:point* sequence .
+            Native option strings; none by default. Options by purpose - result order:
+            "ascending", "descending", "frequency-order", "item-order"; fragment kinds:
+            "any", "document", "properties", "locks"; frequency counting:
+            "fragment-frequency", "item-frequency"; index selection:
+            "coordinate-system=name", "precision=value", "type=long-lat-point",
+            "type=point"; result size: "limit=N", "skip=N", "sample=N", "truncate=N";
+            scoring: "score-logtfidf", "score-logtf", "score-simple", "score-random",
+            "score-zero"; evaluation: "checked", "unchecked",
+            "too-many-positions-error", "eager", "lazy", "concurrent"; result format:
+            "map". The native reference describes each option.
         query : str | XqyExpression | None
-            Only include values in fragments selected by this query, and compute
-            frequencies from this set of included values. The values do not need to
-            match the query, but they must occur in fragments selected by the query. The
-            fragments are not filtered to ensure they match the query, but instead
-            selected in the same manner as "unfiltered" cts:search operations.
+            Restricts the lexicon to fragments the query selects, and frequencies are
+            counted over those fragments only. Fragments are selected as in an
+            unfiltered search, so a value need only occur in a selected fragment.
         quality_weight : float | XqyExpression | None
-            A document quality weight to use when computing scores. The default is 1.0.
+            Multiplier applied to document quality in relevance scores; the server uses
+            1.0 when omitted.
         forest_ids : int | list[int] | XqyExpression | list[XqyExpression] | None
-            A sequence of IDs of forests to which the search will be constrained. An
-            empty sequence means to search all forests in the database. The default is
-            ().
+            Forest IDs that limit where the operation looks; empty or None means every
+            forest of the database.
         pos : Position | PositionRange | None
             One-based position, or an inclusive two-item [start, end] range.
             Positions accept positive integers or fn.last().
@@ -14143,85 +10068,32 @@ class AsyncCtsService(_CtsConstructors):
         longitude_names : StringInput
             One or more element QNames.
         latitude_bounds : FloatInput
-            A sequence of latitude bounds. The values must be in strictly ascending
-            order, otherwise an exception is thrown.
+            Latitude bucket boundaries, strictly increasing (otherwise an error is
+            raised).
         longitude_bounds : FloatInput
-            A sequence of longitude bounds. The values must be in strictly ascending
-            order, otherwise an exception is thrown.
+            Longitude bucket boundaries, strictly increasing (otherwise an error is
+            raised).
         options : StringInput
-            Options. The default is (). Options include: "ascending" Boxes should be
-            returned in ascending order. "descending" Boxes should be returned in
-            descending order. "gridded" For each side that a bucket is bounded, return
-            the corresponding bound as the edge of the box, instead of the extremum from
-            the points in the bucket. "empties" Include fully-bounded ranges whose
-            frequency is 0. Only empty ranges that have both their upper and lower
-            bounds specified in the $bounds options are returned; any empty ranges that
-            are less than the first bound or greater than the last bound are not
-            returned. For example, if you specify 4 bounds and there are no results for
-            any of the bounds, 3 elements are returned (not 5 elements). "any" Points
-            from any fragment should be included. "document" Points from document
-            fragments should be included. "properties" Points from properties fragments
-            should be included. "locks" Points from locks fragments should be included.
-            "frequency-order" Boxes should be returned ordered by frequency.
-            "item-order" Boxes should be returned ordered by item. "fragment-frequency"
-            Frequency should be the number of fragments with an included point. This
-            option is used with cts:frequency . "item-frequency" Frequency should be the
-            number of occurrences of an included point. This option is used with
-            cts:frequency . "coordinate-system= name " Use the lexicon with the
-            coordinate system specified by name . Allowed values: "wgs84",
-            "wgs84/double", "etrs89", "etrs89/double", "raw", "raw/double". "precision=
-            value " Use the coordinate system at the given precision. Allowed values:
-            float and double . "limit= N " Return no more than N boxes. You should not
-            use this option with the "skip" option. Use "truncate" instead. "skip= N "
-            Skip over fragments selected by the query to treat the Nth matching fragment
-            as the first fragment. Points from skipped fragments are not included. This
-            option affects the number of fragments selected by the query to calculate
-            frequencies. Only applies when a $query parameter is specified. "sample= N "
-            Return only boxes for buckets with at least one point from the first N
-            fragments after skip selected by the query . This option does not affect the
-            number of fragments selected by the query to calculate frequencies. Only
-            applies when a $query parameter is specified. "truncate= N " Include only
-            points from the first N fragments after skip selected by the query . This
-            option affects the number of fragments selected by the query to calculate
-            frequencies. Only applies when a $query parameter is specified.
-            "score-logtfidf" Compute scores using the logtfidf method. Only applies when
-            a $query parameter is specified. "score-logtf" Compute scores using the
-            logtf method. Only applies when a $query parameter is specified.
-            "score-simple" Compute scores using the simple method. Only applies when a
-            $query parameter is specified. "score-random" Compute scores using the
-            random method. Only applies when a $query parameter is specified.
-            "score-zero" Compute all scores as zero. Only applies when a $query
-            parameter is specified. "checked" Word positions should be checked when
-            resolving the query. "unchecked" Word positions should not be checked when
-            resolving the query. "too-many-positions-error" If too much memory is needed
-            to perform positions calculations to check whether a document matches a
-            query, return an XDMP-TOOMANYPOSITIONS error, instead of accepting the
-            document as a match. "eager" Perform most of the work concurrently before
-            returning the first item from the indexes, and only some of the work
-            sequentially while iterating through the rest of the items. This usually
-            takes the shortest time for a complete item-order result or for any
-            frequency-order result. "lazy" Perform only some the work concurrently
-            before returning the first item from the indexes, and most of the work
-            sequentially while iterating through the rest of the items. This usually
-            takes the shortest time for a small item-order partial result. "concurrent"
-            Perform the work concurrently in another thread. This is a hint to the query
-            optimizer to help parallelize the lexicon work, allowing the calling query
-            to continue performing other work while the lexicon processing occurs. This
-            is especially useful in cases where multiple lexicon calls occur in the same
-            query (for example, resolving many facets in a single query). "map" Return
-            results as a single map:map value instead of as a cts:box* sequence .
+            Native option strings; none by default. Options by purpose - result order:
+            "ascending", "descending", "frequency-order", "item-order"; bucket output:
+            "gridded", "empties"; result size: "limit=N", "skip=N", "sample=N",
+            "truncate=N"; fragment kinds: "any", "document", "properties", "locks";
+            frequency counting: "fragment-frequency", "item-frequency"; index selection:
+            "coordinate-system=name", "precision=value"; scoring: "score-logtfidf",
+            "score-logtf", "score-simple", "score-random", "score-zero"; evaluation:
+            "checked", "unchecked", "too-many-positions-error", "eager", "lazy",
+            "concurrent"; result format: "map". The native reference describes each
+            option.
         query : str | XqyExpression | None
-            Only include points in fragments selected by this query, and compute
-            frequencies from this set of included points. The points do not need to
-            match the query, but they must occur in fragments selected by the query. The
-            fragments are not filtered to ensure they match the query, but instead
-            selected in the same manner as "unfiltered" cts:search operations.
+            Restricts points to fragments the query selects, and frequencies are counted
+            over those fragments only. Selection is unfiltered, so a point need only
+            occur in a selected fragment.
         quality_weight : float | XqyExpression | None
-            A document quality weight to use when computing scores. The default is 1.0.
+            Multiplier applied to document quality in relevance scores; the server uses
+            1.0 when omitted.
         forest_ids : int | list[int] | XqyExpression | list[XqyExpression] | None
-            A sequence of IDs of forests to which the search will be constrained. An
-            empty sequence means to search all forests in the database. The default is
-            ().
+            Forest IDs that limit where the operation looks; empty or None means every
+            forest of the database.
         pos : Position | PositionRange | None
             One-based position, or an inclusive two-item [start, end] range.
             Positions accept positive integers or fn.last().
@@ -14282,8 +10154,7 @@ class AsyncCtsService(_CtsConstructors):
     ) -> list[ValueHit]:
         """Execute ``cts:element-pair-geospatial-value-match`` via ``/v1/eval``.
 
-        Returns values from the specified element pair geospatial value
-        lexicon(s) that match the specified wildcard pattern.
+        Lists entries of the element pair geospatial value lexicon that match a pattern.
 
         Parameters
         ----------
@@ -14294,73 +10165,28 @@ class AsyncCtsService(_CtsConstructors):
         longitude_names : StringInput
             One or more longitude element QNames.
         pattern : str | int | float | bool | XqyExpression
-            A pattern to match. The parameter type must match the lexicon type.
+            Pattern to match, of the same type as the lexicon.
         options : StringInput
-            Options. The default is (). Options include: "ascending" Values should be
-            returned in ascending order. "descending" Values should be returned in
-            descending order. "any" Values from any fragment should be included.
-            "document" Values from document fragments should be included. "properties"
-            Values from properties fragments should be included. "locks" Values from
-            locks fragments should be included. "frequency-order" Values should be
-            returned ordered by frequency. "item-order" Values should be returned
-            ordered by item. "fragment-frequency" Frequency should be the number of
-            fragments with an included value. This option is used with cts:frequency .
-            "item-frequency" Frequency should be the number of occurrences of an
-            included value. This option is used with cts:frequency . "coordinate-system=
-            name " Use the lexicon with the coordinate system specified by name .
-            Allowed values: "wgs84", "wgs84/double", "etrs89", "etrs89/double", "raw",
-            "raw/double". "precision= value " Use the coordinate system at the given
-            precision. Allowed values: float and double . "limit= N " Return no more
-            than N values. You should not use this option with the "skip" option. Use
-            "truncate" instead. "skip= N " Skip over fragments selected by the query to
-            treat the Nth matching fragment as the first fragment. Values from skipped
-            fragments are not included. This option affects the number of fragments
-            selected by the query to calculate frequencies. Only applies when a $query
-            parameter is specified. "sample= N " Return only values from the first N
-            fragments after skip selected by the query . This option does not affect the
-            number of fragments selected by the query to calculate frequencies. Only
-            applies when a $query parameter is specified. "truncate= N " Include only
-            values from the first N fragments after skip selected by the query . This
-            option affects the number of fragments selected by the query to calculate
-            frequencies. Only applies when a $query parameter is specified.
-            "score-logtfidf" Compute scores using the logtfidf method. Only applies when
-            a $query parameter is specified. "score-logtf" Compute scores using the
-            logtf method. Only applies when a $query parameter is specified.
-            "score-simple" Compute scores using the simple method. Only applies when a
-            $query parameter is specified. "score-random" Compute scores using the
-            random method. Only applies when a $query parameter is specified.
-            "score-zero" Compute all scores as zero. Only applies when a $query
-            parameter is specified. "checked" Word positions should be checked when
-            resolving the query. "unchecked" Word positions should not be checked when
-            resolving the query. "too-many-positions-error" If too much memory is needed
-            to perform positions calculations to check whether a document matches a
-            query, return an XDMP-TOOMANYPOSITIONS error, instead of accepting the
-            document as a match. "eager" Perform most of the work concurrently before
-            returning the first item from the indexes, and only some of the work
-            sequentially while iterating through the rest of the items. This usually
-            takes the shortest time for a complete item-order result or for any
-            frequency-order result. "lazy" Perform only some the work concurrently
-            before returning the first item from the indexes, and most of the work
-            sequentially while iterating through the rest of the items. This usually
-            takes the shortest time for a small item-order partial result. "concurrent"
-            Perform the work concurrently in another thread. This is a hint to the query
-            optimizer to help parallelize the lexicon work, allowing the calling query
-            to continue performing other work while the lexicon processing occurs. This
-            is especially useful in cases where multiple lexicon calls occur in the same
-            query (for example, resolving many facets in a single query). "map" Return
-            results as a single map:map value instead of as a cts:point* sequence .
+            Native option strings; none by default. Options by purpose - result order:
+            "ascending", "descending", "frequency-order", "item-order"; fragment kinds:
+            "any", "document", "properties", "locks"; frequency counting:
+            "fragment-frequency", "item-frequency"; index selection:
+            "coordinate-system=name", "precision=value"; result size: "limit=N",
+            "skip=N", "sample=N", "truncate=N"; scoring: "score-logtfidf",
+            "score-logtf", "score-simple", "score-random", "score-zero"; evaluation:
+            "checked", "unchecked", "too-many-positions-error", "eager", "lazy",
+            "concurrent"; result format: "map". The native reference describes each
+            option.
         query : str | XqyExpression | None
-            Only include values in fragments selected by this query, and compute
-            frequencies from this set of included values. The values do not need to
-            match the query, but they must occur in fragments selected by the query. The
-            fragments are not filtered to ensure they match the query, but instead
-            selected in the same manner as "unfiltered" cts:search operations.
+            Restricts the lexicon to fragments the query selects, and frequencies are
+            counted over those fragments only. Fragments are selected as in an
+            unfiltered search, so a value need only occur in a selected fragment.
         quality_weight : float | XqyExpression | None
-            A document quality weight to use when computing scores. The default is 1.0.
+            Multiplier applied to document quality in relevance scores; the server uses
+            1.0 when omitted.
         forest_ids : int | list[int] | XqyExpression | list[XqyExpression] | None
-            A sequence of IDs of forests to which the search will be constrained. An
-            empty sequence means to search all forests in the database. The default is
-            ().
+            Forest IDs that limit where the operation looks; empty or None means every
+            forest of the database.
         pos : Position | PositionRange | None
             One-based position, or an inclusive two-item [start, end] range.
             Positions accept positive integers or fn.last().
@@ -14385,7 +10211,7 @@ class AsyncCtsService(_CtsConstructors):
 
         Notes
         -----
-        Native reference:
+        Native reference: https://docs.marklogic.com/cts:element-pair-geospatial-value-match
         """
         expr: XqyExpression = Cts.element_pair_geospatial_value_match(
             element_names=element_names,
@@ -14420,87 +10246,40 @@ class AsyncCtsService(_CtsConstructors):
     ) -> list[ValueHit]:
         """Execute ``cts:element-pair-geospatial-values`` via ``/v1/eval``.
 
-        Returns values from the specified element-pair geospatial value
-        lexicon(s).
+        Lists the entries of the element-pair geospatial value lexicon.
 
         Parameters
         ----------
         element_names : StringInput
-            One or more element QNames identifying the parent element of the latitude
-            and longitude elements.
+            QNames of the elements that contain the latitude and longitude children.
         latitude_names : StringInput
             One or more latitude element QNames.
         longitude_names : StringInput
             One or more longitude element QNames.
         start : XqyExpression | None
-            A starting value. If the parameter value is not in the lexicon, then the
-            values are returned beginning with the next value.
+            First value to return; when absent from the lexicon, the result starts at
+            the next value.
         options : StringInput
-            Options. The default is (). Options include: "ascending" Values should be
-            returned in ascending order. "descending" Values should be returned in
-            descending order. "any" Values from any fragment should be included.
-            "document" Values from document fragments should be included. "properties"
-            Values from properties fragments should be included. "locks" Values from
-            locks fragments should be included. "frequency-order" Values should be
-            returned ordered by frequency. "item-order" Values should be returned
-            ordered by item. "fragment-frequency" Frequency should be the number of
-            fragments with an included value. This option is used with cts:frequency .
-            "item-frequency" Frequency should be the number of occurrences of an
-            included value. This option is used with cts:frequency . "coordinate-system=
-            name " Use the lexicon with the coordinate system specified by name .
-            Allowed values: "wgs84", "wgs84/double", "etrs89", "etrs89/double", "raw",
-            "raw/double". "precision= value " Use the coordinate system at the given
-            precision. Allowed values: float and double . "limit= N " Return no more
-            than N values. You should not use this option with the "skip" option. Use
-            "truncate" instead. "skip= N " Skip over fragments selected by the query to
-            treat the Nth matching fragment as the first fragment. Values from skipped
-            fragments are not included. This option affects the number of fragments
-            selected by the query to calculate frequencies. Only applies when a $query
-            parameter is specified. "sample= N " Return only values from the first N
-            fragments after skip selected by the query . This option does not affect the
-            number of fragments selected by the query to calculate frequencies. Only
-            applies when a $query parameter is specified. "truncate= N " Include only
-            values from the first N fragments after skip selected by the query . This
-            option affects the number of fragments selected by the query to calculate
-            frequencies. Only applies when a $query parameter is specified.
-            "score-logtfidf" Compute scores using the logtfidf method. Only applies when
-            a $query parameter is specified. "score-logtf" Compute scores using the
-            logtf method. Only applies when a $query parameter is specified.
-            "score-simple" Compute scores using the simple method. Only applies when a
-            $query parameter is specified. "score-random" Compute scores using the
-            random method. Only applies when a $query parameter is specified.
-            "score-zero" Compute all scores as zero. Only applies when a $query
-            parameter is specified. "checked" Word positions should be checked when
-            resolving the query. "unchecked" Word positions should not be checked when
-            resolving the query. "too-many-positions-error" If too much memory is needed
-            to perform positions calculations to check whether a document matches a
-            query, return an XDMP-TOOMANYPOSITIONS error, instead of accepting the
-            document as a match. "eager" Perform most of the work concurrently before
-            returning the first item from the indexes, and only some of the work
-            sequentially while iterating through the rest of the items. This usually
-            takes the shortest time for a complete item-order result or for any
-            frequency-order result. "lazy" Perform only some the work concurrently
-            before returning the first item from the indexes, and most of the work
-            sequentially while iterating through the rest of the items. This usually
-            takes the shortest time for a small item-order partial result. "concurrent"
-            Perform the work concurrently in another thread. This is a hint to the query
-            optimizer to help parallelize the lexicon work, allowing the calling query
-            to continue performing other work while the lexicon processing occurs. This
-            is especially useful in cases where multiple lexicon calls occur in the same
-            query (for example, resolving many facets in a single query). "map" Return
-            results as a single map:map value instead of as a cts:point* sequence .
+            Native option strings; none by default. Options by purpose - result order:
+            "ascending", "descending", "frequency-order", "item-order"; fragment kinds:
+            "any", "document", "properties", "locks"; frequency counting:
+            "fragment-frequency", "item-frequency"; index selection:
+            "coordinate-system=name", "precision=value"; result size: "limit=N",
+            "skip=N", "sample=N", "truncate=N"; scoring: "score-logtfidf",
+            "score-logtf", "score-simple", "score-random", "score-zero"; evaluation:
+            "checked", "unchecked", "too-many-positions-error", "eager", "lazy",
+            "concurrent"; result format: "map". The native reference describes each
+            option.
         query : str | XqyExpression | None
-            Only include values in fragments selected by this query, and compute
-            frequencies from this set of included values. The values do not need to
-            match the query, but they must occur in fragments selected by the query. The
-            fragments are not filtered to ensure they match the query, but instead
-            selected in the same manner as "unfiltered" cts:search operations.
+            Restricts the lexicon to fragments the query selects, and frequencies are
+            counted over those fragments only. Fragments are selected as in an
+            unfiltered search, so a value need only occur in a selected fragment.
         quality_weight : float | XqyExpression | None
-            A document quality weight to use when computing scores. The default is 1.0.
+            Multiplier applied to document quality in relevance scores; the server uses
+            1.0 when omitted.
         forest_ids : int | list[int] | XqyExpression | list[XqyExpression] | None
-            A sequence of IDs of forests to which the search will be constrained. An
-            empty sequence means to search all forests in the database. The default is
-            ().
+            Forest IDs that limit where the operation looks; empty or None means every
+            forest of the database.
         pos : Position | PositionRange | None
             One-based position, or an inclusive two-item [start, end] range.
             Positions accept positive integers or fn.last().
@@ -14557,9 +10336,7 @@ class AsyncCtsService(_CtsConstructors):
     ) -> list:
         """Execute ``cts:element-value-co-occurrences`` via ``/v1/eval``.
 
-        Returns value co-occurrences (that is, pairs of values, both of which
-        appear in the same fragment) from the specified element value
-        lexicon(s).
+        Lists pairs of element value lexicon entries found together in one fragment.
 
         Parameters
         ----------
@@ -14568,99 +10345,28 @@ class AsyncCtsService(_CtsConstructors):
         element_name_2 : str | XqyExpression
             An element QName.
         options : StringInput
-            Options. The default is (). Options include: "ascending" Co-occurrences
-            should be returned in ascending order. "descending" Co-occurrences should be
-            returned in descending order. "any" Co-occurrences from any fragment should
-            be included. "document" Co-occurrences from document fragments should be
-            included. "properties" Co-occurrences from properties fragments should be
-            included. "locks" Co-occurrences from locks fragments should be included.
-            "frequency-order" Co-occurrences should be returned ordered by frequency.
-            "item-order" Co-occurrences should be returned ordered by item.
-            "fragment-frequency" Frequency should be the number of fragments with an
-            included co-occurrences. This option is used with cts:frequency .
-            "item-frequency" Frequency should be the number of occurrences of an
-            included co-occurrence. This option is used with cts:frequency . "type= type
-            " For both lexicons, use the type specified by type (int, unsignedInt, long,
-            unsignedLong, float, double, decimal, dateTime, time, date, gYearMonth,
-            gYear, gMonth, gDay, yearMonthDuration, dayTimeDuration, string, or anyURI)
-            "type-1= type " For the first lexicon, use the type specified by type (int,
-            unsignedInt, long, unsignedLong, float, double, decimal, dateTime, time,
-            date, gYearMonth, gYear, gMonth, gDay, yearMonthDuration, dayTimeDuration,
-            string, or anyURI) "type-2= type " For the second lexicon, use the type
-            specified by type (int, unsignedInt, long, unsignedLong, float, double,
-            decimal, dateTime, time, date, gYearMonth, gYear, gMonth, gDay,
-            yearMonthDuration, dayTimeDuration, string, or anyURI) "collation= URI " For
-            both lexicons, use the collation specified by URI . "collation-1= URI " For
-            the first lexicon, use the collation specified by URI . "collation-2= URI "
-            For the second lexicon, use the collation specified by URI . "timezone= TZ "
-            Return timezone sensitive values (dateTime, time, date, gYearMonth, gYear,
-            gMonth, and gDay) adjusted to the timezone specified by TZ . Example
-            timezones: Z, -08:00, +01:00. "ordered" Include co-occurrences only when the
-            value from the first lexicon appears before the value from the second
-            lexicon. Requires that word positions be enabled for both lexicons.
-            "proximity= N " Include co-occurrences only when the values appear within N
-            words of each other. Requires that word positions be enabled for both
-            lexicons. "limit= N " Return no more than N co-occurrences. You should not
-            use this option with the "skip" option. Use "truncate" instead. "skip= N "
-            Skip over fragments selected by the cts:query to treat the Nth fragment as
-            the first fragment. Co-occurrences from skipped fragments are not included.
-            This option affects the number of fragments selected by the cts:query to
-            calculate frequencies. Only applies when a $query parameter is specified.
-            "sample= N " Return only co-occurrences from the first N fragments after
-            skip selected by the cts:query . This option does not affect the number of
-            fragments selected by the cts:query to calculate frequencies. Only applies
-            when a $query parameter is specified. "truncate= N " Include only
-            co-occurrences from the first N fragments after skip selected by the
-            cts:query . This option also affects the number of fragments selected by the
-            cts:query to calculate frequencies. Only applies when a $query parameter is
-            specified. "score-logtfidf" Compute scores using the logtfidf method. Only
-            applies when a $query parameter is specified. "score-logtf" Compute scores
-            using the logtf method. Only applies when a $query parameter is specified.
-            "score-simple" Compute scores using the simple method. Only applies when a
-            $query parameter is specified. "score-random" Compute scores using the
-            random method. Only applies when a $query parameter is specified.
-            "score-zero" Compute all scores as zero. Only applies when a $query
-            parameter is specified. "checked" Word positions should be checked when
-            resolving the query. "unchecked" Word positions should not be checked when
-            resolving the query. "too-many-positions-error" If too much memory is needed
-            to perform positions calculations to check whether a document matches a
-            query, return an XDMP-TOOMANYPOSITIONS error, instead of accepting the
-            document as a match. "eager" Perform most of the work concurrently before
-            returning the first item from the indexes, and only some of the work
-            sequentially while iterating through the rest of the items. This usually
-            takes the shortest time for a complete item-order result or for any
-            frequency-order result. "lazy" Perform only some the work concurrently
-            before returning the first item from the indexes, and most of the work
-            sequentially while iterating through the rest of the items. This usually
-            takes the shortest time for a small item-order partial result. "concurrent"
-            Perform the work concurrently in another thread. This is a hint to the query
-            optimizer to help parallelize the lexicon work, allowing the calling query
-            to continue performing other work while the lexicon processing occurs. This
-            is especially useful in cases where multiple lexicon calls occur in the same
-            query (for example, resolving many facets in a single query). "map" Return
-            results as a single map:map value instead of as an
-            element(cts:co-occurrence)* sequence . "coordinate-system= name " Use
-            lexicons configured with the specified coordinate system. Allowed values:
-            "wgs84", "wgs84/double", "raw", "raw/double". Only applicable if the lexicon
-            value type is point or long-lat-point . "precision= value " Use lexicons
-            configured with the specified precision. Allowed values: float and double .
-            Only applicable if the lexicon value type is point or long-lat-point . This
-            value takes precedence over the precision implicit in the coordinate system
-            name.
+            Native option strings; none by default. Options by purpose - result order:
+            "ascending", "descending", "frequency-order", "item-order"; co-occurrence:
+            "ordered", "proximity=N"; fragment kinds: "any", "document", "properties",
+            "locks"; frequency counting: "fragment-frequency", "item-frequency"; index
+            selection: "type=type", "type-1=type", "type-2=type", "collation=URI",
+            "collation-1=URI", "collation-2=URI", "timezone=TZ",
+            "coordinate-system=name", "precision=value"; result size: "limit=N",
+            "skip=N", "sample=N", "truncate=N"; scoring: "score-logtfidf",
+            "score-logtf", "score-simple", "score-random", "score-zero"; evaluation:
+            "checked", "unchecked", "too-many-positions-error", "eager", "lazy",
+            "concurrent"; result format: "map". The native reference describes each
+            option.
         query : str | XqyExpression | None
-            Only include co-occurrences in fragments selected by the cts:query , and
-            compute frequencies from this set of included co-occurrences. The
-            co-occurrences do not need to match the query, but they must occur in
-            fragments selected by the query. The fragments are not filtered to ensure
-            they match the query, but instead selected in the same manner as
-            "unfiltered" cts:search operations. If a string is entered, the string is
-            treated as a cts:word-query of the specified string.
+            Restricts co-occurrences to fragments the query selects, and frequencies are
+            counted over those fragments only. Selection is unfiltered, so a pair need
+            only occur in a selected fragment.
         quality_weight : float | XqyExpression | None
-            A document quality weight to use when computing scores. The default is 1.0.
+            Multiplier applied to document quality in relevance scores; the server uses
+            1.0 when omitted.
         forest_ids : int | list[int] | XqyExpression | list[XqyExpression] | None
-            A sequence of IDs of forests to which the search will be constrained. An
-            empty sequence means to search all forests in the database. The default is
-            ().
+            Forest IDs that limit where the operation looks; empty or None means every
+            forest of the database.
         kwargs : dict
             Execution keywords: database, txid, output_type, timeout and namespaces.
 
@@ -14712,125 +10418,46 @@ class AsyncCtsService(_CtsConstructors):
     ) -> list:
         """Execute ``cts:element-value-geospatial-co-occurrences`` via ``/v1/eval``.
 
-        Returns value co-occurrences from the specified element value lexicon
-        with the specified geospatial lexicon.
+        Pairs entries of an element value lexicon with points from a geospatial lexicon
+        that occur in the same fragment.
 
         Parameters
         ----------
         element_name_1 : str | XqyExpression
-            A QName identifying the first lexicon. If this is a geospatial lexicon, it
-            can only be an element geospatial lexicon. You should usually use
-            cts:geospatial-co-occurrences to find co-occurrences between two geospatial
-            lexicons.
+            QName of the first lexicon; if geospatial it must be a plain element
+            geospatial lexicon (prefer ``cts:geospatial-co-occurrences`` for two
+            geospatial lexicons).
         geo_element_name : str | XqyExpression
-            A QName identifying the second lexicon. This must reference a geospatial
-            lexicon. If it is an element child or JSON property child geospatial
-            lexicon, pass the child QName in the coord-child-name-1 parameter. For an
-            element, element attribute, or JSON property child pair geospatial lexicon,
-            pass the child QNames in coord-child-name-1 and coord-child-name-2 .
+            QName of the second lexicon, which must be geospatial. For child-based
+            lexicons give the child QName(s) in ``coord_child_name_*``.
         coord_child_name_1 : str | XqyExpression | None
-            An element, element attribute QName or JSON property name identifying the
-            child of geo-element-name that holds either the lat and longitude
-            coordinates (element child geospatial lexicon) or the latitude coordinate
-            (element/attribute/JSON property child pair geospatial lexicon). Use an
-            empty sequence if geo-element-name identifies an element or JSON property
-            geospatial lexicon.
+            Child element, attribute or JSON property of ``geo_element_name`` holding
+            the whole point (child lexicon) or the latitude (child pair lexicon); empty
+            for other lexicon kinds.
         coord_child_name_2 : str | XqyExpression | None
-            An element, element attribute QName or JSON property name identifying the
-            child of geo-element-name that holds the longitude coordinate when working
-            with an element/attribute/JSON property child pair geospatial lexicon. Use
-            empty sequence for an element or JSON property geospatial lexicon or element
-            or JSON property child geospatial lexicon.
+            Child holding the longitude for a child pair lexicon; empty otherwise.
         options : StringInput
-            Options. The default is (). The following options are available:
-            "geospatial-format= format " Use the kind of geospatial lexicon specified by
-            format (element, element-child, element-pair, or element-attribute-pair). If
-            neither of the child QNames is specified, the default is "element"; if only
-            the first of the child QNames is specified, the default is "element-child:;
-            if both child QNames are specified, the default is "element-pair". If the
-            selection is not compatible with the number of geospatial QNames specified,
-            an error is raised. "ascending" Co-occurrences should be returned in
-            ascending order. "descending" Co-occurrences should be returned in
-            descending order. "any" Co-occurrences from any fragment should be included.
-            "document" Co-occurrences from document fragments should be included.
-            "properties" Co-occurrences from properties fragments should be included.
-            "locks" Co-occurrences from locks fragments should be included.
-            "frequency-order" Co-occurrences should be returned ordered by frequency.
-            "item-order" Co-occurrences should be returned ordered by item.
-            "fragment-frequency" Frequency should be the number of fragments with an
-            included co-occurrences. This option is used with cts:frequency .
-            "item-frequency" Frequency should be the number of occurrences of an
-            included co-occurrence. This option is used with cts:frequency . "type= type
-            " For the non-geospatial lexicon, use the type specified by type (int,
-            unsignedInt, long, unsignedLong, float, double, decimal, dateTime, time,
-            date, gYearMonth, gYear, gMonth, gDay, yearMonthDuration, dayTimeDuration,
-            string, or anyURI) "type-2= type " For the geospatial lexicon, use the type
-            specified by type-2 (point or long-lat-point) "collation= URI " For the
-            non-geospatial lexicon, use the collation specified by URI .
-            "coordinate-system= name " Use the coordinate system specified by name .
-            Allowed values: "wgs84", "wgs84/double", "etrs89", "etrs89/double", "raw",
-            "raw/double". "precision= value " Use the coordinate system at the given
-            precision. Allowed values: float and double . "timezone= TZ " Return
-            timezone sensitive values (dateTime, time, date, gYearMonth, gYear, gMonth,
-            and gDay) adjusted to the timezone specified by TZ . Example timezones: Z,
-            -08:00, +01:00. "ordered" Include co-occurrences only when the value from
-            the first lexicon appears before the value from the second lexicon. Requires
-            that word positions be enabled for both lexicons. "reversed" Consider the
-            second lexicon as the first and vice versa. "proximity= N " Include
-            co-occurrences only when the values appear within N words of each other.
-            Requires that word positions be enabled for both lexicons. "limit= N "
-            Return no more than N co-occurrences. You should not use this option with
-            the "skip" option. Use "truncate" instead. "skip= N " Skip over fragments
-            selected by the query to treat the Nth matching fragment as the first
-            fragment. Co-occurrences from skipped fragments are not included. This
-            option affects the number of fragments selected by the query to calculate
-            frequencies. Only applies when a $query parameter is specified. "sample= N "
-            Return only co-occurrences from the first N fragments after skip selected by
-            the query . This option does not affect the number of fragments selected by
-            the query to calculate frequencies. Only applies when a $query parameter is
-            specified. "truncate= N " Include only co-occurrences from the first N
-            fragments after skip selected by the query . This option affects the number
-            of fragments selected by the query to calculate frequencies. Only applies
-            when a $query parameter is specified. "score-logtfidf" Compute scores using
-            the logtfidf method. Only applies when a $query parameter is specified.
-            "score-logtf" Compute scores using the logtf method. Only applies when a
-            $query parameter is specified. "score-simple" Compute scores using the
-            simple method. Only applies when a $query parameter is specified.
-            "score-random" Compute scores using the random method. Only applies when a
-            $query parameter is specified. "score-zero" Compute all scores as zero. Only
-            applies when a $query parameter is specified. "checked" Word positions
-            should be checked when resolving the query. "unchecked" Word positions
-            should not be checked when resolving the query. "too-many-positions-error"
-            If too much memory is needed to perform positions calculations to check
-            whether a document matches a query, return an XDMP-TOOMANYPOSITIONS error,
-            instead of accepting the document as a match. "eager" Perform most of the
-            work concurrently before returning the first item from the indexes, and only
-            some of the work sequentially while iterating through the rest of the items.
-            This usually takes the shortest time for a complete item-order result or for
-            any frequency-order result. "lazy" Perform only some the work concurrently
-            before returning the first item from the indexes, and most of the work
-            sequentially while iterating through the rest of the items. This usually
-            takes the shortest time for a small item-order partial result. "concurrent"
-            Perform the work concurrently in another thread. This is a hint to the query
-            optimizer to help parallelize the lexicon work, allowing the calling query
-            to continue performing other work while the lexicon processing occurs. This
-            is especially useful in cases where multiple lexicon calls occur in the same
-            query (for example, resolving many facets in a single query). "map" Return
-            results as a single map:map value instead of as a
-            element(cts:co-occurrence)* sequence .
+            Native option strings; none by default. Options by purpose - index
+            selection: "geospatial-format=format", "type=type", "type-2=type",
+            "collation=URI", "coordinate-system=name", "precision=value", "timezone=TZ";
+            result order: "ascending", "descending", "frequency-order", "item-order";
+            co-occurrence: "ordered", "reversed", "proximity=N"; fragment kinds: "any",
+            "document", "properties", "locks"; frequency counting: "fragment-frequency",
+            "item-frequency"; result size: "limit=N", "skip=N", "sample=N",
+            "truncate=N"; scoring: "score-logtfidf", "score-logtf", "score-simple",
+            "score-random", "score-zero"; evaluation: "checked", "unchecked",
+            "too-many-positions-error", "eager", "lazy", "concurrent"; result format:
+            "map". The native reference describes each option.
         query : str | XqyExpression | None
-            Only include co-occurrences in fragments selected by this query, and compute
-            frequencies from this set of included co-occurrences. The co-occurrences do
-            not need to match the query, but they must occur in fragments selected by
-            the query. The fragments are not filtered to ensure they match the query,
-            but instead selected in the same manner as "unfiltered" cts:search
-            operations.
+            Restricts co-occurrences to fragments the query selects, and frequencies are
+            counted over those fragments only. Selection is unfiltered, so a pair need
+            only occur in a selected fragment.
         quality_weight : float | XqyExpression | None
-            A document quality weight to use when computing scores. The default is 1.0.
+            Multiplier applied to document quality in relevance scores; the server uses
+            1.0 when omitted.
         forest_ids : int | list[int] | XqyExpression | list[XqyExpression] | None
-            A sequence of IDs of forests to which the search will be constrained. An
-            empty sequence means to search all forests in the database. The default is
-            ().
+            Forest IDs that limit where the operation looks; empty or None means every
+            forest of the database.
         kwargs : dict
             Execution keywords: database, txid, output_type, timeout and namespaces.
 
@@ -14852,7 +10479,7 @@ class AsyncCtsService(_CtsConstructors):
 
         Notes
         -----
-        Native reference:
+        Native reference: https://docs.marklogic.com/cts:element-value-geospatial-co-occurrences
         """
         expr: XqyExpression = Cts.element_value_geospatial_co_occurrences(
             element_name_1=element_name_1,
@@ -14883,97 +10510,37 @@ class AsyncCtsService(_CtsConstructors):
     ) -> list[ValueHit]:
         """Execute ``cts:element-value-match`` via ``/v1/eval``.
 
-        Returns values from the specified element value lexicon(s) that match
-        the specified wildcard pattern.
+        Lists entries of the element value lexicon that match a pattern.
 
         Parameters
         ----------
         element_names : StringInput
             One or more element QNames.
         pattern : str | int | float | bool | XqyExpression
-            A pattern to match. The parameter type must match the lexicon type. String
-            parameters may include wildcard characters.
+            Pattern to match, of the same type as the lexicon; strings may use
+            wildcards.
         options : StringInput
-            Options. The default is (). Options include: "case-sensitive" A
-            case-sensitive match. "case-insensitive" A case-insensitive match.
-            "diacritic-sensitive" A diacritic-sensitive match. "diacritic-insensitive" A
-            diacritic-insensitive match. "ascending" Values should be returned in
-            ascending order. "descending" Values should be returned in descending order.
-            "any" Values from any fragment should be included. "document" Values from
-            document fragments should be included. "properties" Values from properties
-            fragments should be included. "locks" Values from locks fragments should be
-            included. "frequency-order" Values should be returned ordered by frequency.
-            "item-order" Values should be returned ordered by item. "fragment-frequency"
-            Frequency should be the number of fragments with an included value. This
-            option is used with cts:frequency . "item-frequency" Frequency should be the
-            number of occurrences of an included value. This option is used with
-            cts:frequency . "type= type " Use the lexicon with the type specified by
-            type (int, unsignedInt, long, unsignedLong, float, double, decimal,
-            dateTime, time, date, gYearMonth, gYear, gMonth, gDay, yearMonthDuration,
-            dayTimeDuration, string, or anyURI) "collation= URI " Use the range index
-            with the collation specified by URI . "timezone= TZ " Return timezone
-            sensitive values (dateTime, time, date, gYearMonth, gYear, gMonth, and gDay)
-            adjusted to the timezone specified by TZ . Example timezones: Z, -08:00,
-            +01:00. "limit= N " Return no more than N values. You should not use this
-            option with the "skip" option. Use "truncate" instead. "skip= N " Skip over
-            fragments selected by the cts:query to treat the Nth fragment as the first
-            fragment. Values from skipped fragments are not included. This option
-            affects the number of fragments selected by the cts:query to calculate
-            frequencies. Only applies when a $query parameter is specified. "sample= N "
-            Return only values from the first N fragments after skip selected by the
-            cts:query . This option does not affect the number of fragments selected by
-            the cts:query to calculate frequencies. Only applies when a $query parameter
-            is specified. "truncate= N " Include only values from the first N fragments
-            after skip selected by the cts:query . This option also affects the number
-            of fragments selected by the cts:query to calculate frequencies. Only
-            applies when a $query parameter is specified. "score-logtfidf" Compute
-            scores using the logtfidf method. Only applies when a $query parameter is
-            specified. "score-logtf" Compute scores using the logtf method. Only applies
-            when a $query parameter is specified. "score-simple" Compute scores using
-            the simple method. Only applies when a $query parameter is specified.
-            "score-random" Compute scores using the random method. Only applies when a
-            $query parameter is specified. "score-zero" Compute all scores as zero. Only
-            applies when a $query parameter is specified. "checked" Word positions
-            should be checked when resolving the query. "unchecked" Word positions
-            should not be checked when resolving the query. "too-many-positions-error"
-            If too much memory is needed to perform positions calculations to check
-            whether a document matches a query, return an XDMP-TOOMANYPOSITIONS error,
-            instead of accepting the document as a match. "eager" Perform most of the
-            work concurrently before returning the first item from the indexes, and only
-            some of the work sequentially while iterating through the rest of the items.
-            This usually takes the shortest time for a complete item-order result or for
-            any frequency-order result. "lazy" Perform only some the work concurrently
-            before returning the first item from the indexes, and most of the work
-            sequentially while iterating through the rest of the items. This usually
-            takes the shortest time for a small item-order partial result. "concurrent"
-            Perform the work concurrently in another thread. This is a hint to the query
-            optimizer to help parallelize the lexicon work, allowing the calling query
-            to continue performing other work while the lexicon processing occurs. This
-            is especially useful in cases where multiple lexicon calls occur in the same
-            query (for example, resolving many facets in a single query). "map" Return
-            results as a single map:map value instead of as an xs:anyAtomicType*
-            sequence . "coordinate-system= name " Use the lexicon that is configured
-            with the specified coordinate system. Allowed values: "wgs84",
-            "wgs84/double", "raw", "raw/double". Only applicable if the lexicon value
-            type is point or long-lat-point . "precision= value " Use the lexicon that
-            is configured with the specified precision. Allowed values: float and double
-            . Only applicable if the lexicon value type is point or long-lat-point .
-            This value takes precedence over the precision implicit in the coordinate
-            system name.
+            Native option strings; none by default. Options by purpose - matching
+            sensitivity: "<kind>-sensitive" or "<kind>-insensitive" for case and
+            diacritic; result order: "ascending", "descending", "frequency-order",
+            "item-order"; fragment kinds: "any", "document", "properties", "locks";
+            frequency counting: "fragment-frequency", "item-frequency"; index selection:
+            "type=type", "collation=URI", "timezone=TZ", "coordinate-system=name",
+            "precision=value"; result size: "limit=N", "skip=N", "sample=N",
+            "truncate=N"; scoring: "score-logtfidf", "score-logtf", "score-simple",
+            "score-random", "score-zero"; evaluation: "checked", "unchecked",
+            "too-many-positions-error", "eager", "lazy", "concurrent"; result format:
+            "map". The native reference describes each option.
         query : str | XqyExpression | None
-            Only include values in fragments selected by the cts:query , and compute
-            frequencies from this set of included values. The values do not need to
-            match the query, but they must occur in fragments selected by the query. The
-            fragments are not filtered to ensure they match the query, but instead
-            selected in the same manner as "unfiltered" cts:search operations. If a
-            string is entered, the string is treated as a cts:word-query of the
-            specified string.
+            Restricts the lexicon to fragments the query selects, and frequencies are
+            counted over those fragments only. Fragments are selected as in an
+            unfiltered search, so a value need only occur in a selected fragment.
         quality_weight : float | XqyExpression | None
-            A document quality weight to use when computing scores. The default is 1.0.
+            Multiplier applied to document quality in relevance scores; the server uses
+            1.0 when omitted.
         forest_ids : int | list[int] | XqyExpression | list[XqyExpression] | None
-            A sequence of IDs of forests to which the search will be constrained. An
-            empty sequence means to search all forests in the database. The default is
-            ().
+            Forest IDs that limit where the operation looks; empty or None means every
+            forest of the database.
         pos : Position | PositionRange | None
             One-based position, or an inclusive two-item [start, end] range.
             Positions accept positive integers or fn.last().
@@ -15035,99 +10602,36 @@ class AsyncCtsService(_CtsConstructors):
     ) -> list:
         """Execute ``cts:element-value-ranges`` via ``/v1/eval``.
 
-        Returns value ranges from the specified element value lexicon(s).
+        Groups the entries of the element value lexicon into buckets.
 
         Parameters
         ----------
         element_names : StringInput
             One or more element QNames.
         bounds : AtomicInput
-            A sequence of range bounds. The types must match the lexicon type. The
-            values must be in strictly ascending order, otherwise an exception is
-            thrown.
+            Bucket boundaries of the lexicon's type, strictly increasing (otherwise an
+            error is raised).
         options : StringInput
-            Options. The default is (). Options include: "ascending" Ranges should be
-            returned in ascending order. "descending" Ranges should be returned in
-            descending order. "empties" Include fully-bounded ranges whose frequency is
-            0. These ranges will have no minimum or maximum value. Only empty ranges
-            that have both their upper and lower bounds specified in the $bounds options
-            are returned; any empty ranges that are less than the first bound or greater
-            than the last bound are not returned. For example, if you specify 4 bounds
-            and there are no results for any of the bounds, 3 elements are returned (not
-            5 elements). "any" Values from any fragment should be included. "document"
-            Values from document fragments should be included. "properties" Values from
-            properties fragments should be included. "locks" Values from locks fragments
-            should be included. "frequency-order" Ranges should be returned ordered by
-            frequency. "item-order" Ranges should be returned ordered by item.
-            "fragment-frequency" Frequency should be the number of fragments with an
-            included value. This option is used with cts:frequency . "item-frequency"
-            Frequency should be the number of occurrences of an included value. This
-            option is used with cts:frequency . "type= type " Use the lexicon with the
-            type specified by type (int, unsignedInt, long, unsignedLong, float, double,
-            decimal, dateTime, time, date, gYearMonth, gYear, gMonth, gDay,
-            yearMonthDuration, dayTimeDuration, string, or anyURI) "collation= URI " Use
-            the lexicon with the collation specified by URI . "timezone= TZ " Return
-            timezone sensitive values (dateTime, time, date, gYearMonth, gYear, gMonth,
-            and gDay) adjusted to the timezone specified by TZ . Example timezones: Z,
-            -08:00, +01:00. "limit= N " Return no more than N ranges. You should not use
-            this option with the "skip" option. Use "truncate" instead. "skip= N " Skip
-            over fragments selected by the cts:query to treat the Nth fragment as the
-            first fragment. Values from skipped fragments are not included. This option
-            affects the number of fragments selected by the cts:query to calculate
-            frequencies. Only applies when a $query parameter is specified. "sample= N "
-            Return only ranges for buckets with at least one value from the first N
-            fragments after skip selected by the cts:query . This option does not affect
-            the number of fragments selected by the cts:query to calculate frequencies.
-            Only applies when a $query parameter is specified. "truncate= N " Include
-            only values from the first N fragments after skip selected by the cts:query
-            . This option also affects the number of fragments selected by the cts:query
-            to calculate frequencies. Only applies when a $query parameter is specified.
-            "score-logtfidf" Compute scores using the logtfidf method. Only applies when
-            a $query parameter is specified. "score-logtf" Compute scores using the
-            logtf method. Only applies when a $query parameter is specified.
-            "score-simple" Compute scores using the simple method. Only applies when a
-            $query parameter is specified. "score-random" Compute scores using the
-            random method. Only applies when a $query parameter is specified.
-            "score-zero" Compute all scores as zero. Only applies when a $query
-            parameter is specified. "checked" Word positions should be checked when
-            resolving the query. "unchecked" Word positions should not be checked when
-            resolving the query. "too-many-positions-error" If too much memory is needed
-            to perform positions calculations to check whether a document matches a
-            query, return an XDMP-TOOMANYPOSITIONS error, instead of accepting the
-            document as a match. "eager" Perform most of the work concurrently before
-            returning the first item from the indexes, and only some of the work
-            sequentially while iterating through the rest of the items. This usually
-            takes the shortest time for a complete item-order result or for any
-            frequency-order result. "lazy" Perform only some the work concurrently
-            before returning the first item from the indexes, and most of the work
-            sequentially while iterating through the rest of the items. This usually
-            takes the shortest time for a small item-order partial result. "concurrent"
-            Perform the work concurrently in another thread. This is a hint to the query
-            optimizer to help parallelize the lexicon work, allowing the calling query
-            to continue performing other work while the lexicon processing occurs. This
-            is especially useful in cases where multiple lexicon calls occur in the same
-            query (for example, resolving many facets in a single query).
-            "coordinate-system= name " Use the lexicon that is configured with the
-            specified coordinate system. Allowed values: "wgs84", "wgs84/double", "raw",
-            "raw/double". Only applicable if the lexicon value type is point or
-            long-lat-point . "precision= value " Use the lexicon that is configured with
-            the specified precision. Allowed values: float and double . Only applicable
-            if the lexicon value type is point or long-lat-point . This value takes
-            precedence over the precision implicit in the coordinate system name.
+            Native option strings; none by default. Options by purpose - result order:
+            "ascending", "descending", "frequency-order", "item-order"; bucket output:
+            "empties"; result size: "limit=N", "skip=N", "sample=N", "truncate=N";
+            fragment kinds: "any", "document", "properties", "locks"; frequency
+            counting: "fragment-frequency", "item-frequency"; index selection:
+            "type=type", "collation=URI", "timezone=TZ", "coordinate-system=name",
+            "precision=value"; scoring: "score-logtfidf", "score-logtf", "score-simple",
+            "score-random", "score-zero"; evaluation: "checked", "unchecked",
+            "too-many-positions-error", "eager", "lazy", "concurrent". The native
+            reference describes each option.
         query : str | XqyExpression | None
-            Only include values in fragments selected by the cts:query , and compute
-            frequencies from this set of included values. The values do not need to
-            match the query, but they must occur in fragments selected by the query. The
-            fragments are not filtered to ensure they match the query, but instead
-            selected in the same manner as "unfiltered" cts:search operations. If a
-            string is entered, the string is treated as a cts:word-query of the
-            specified string.
+            Restricts the lexicon to fragments the query selects, and frequencies are
+            counted over those fragments only. Fragments are selected as in an
+            unfiltered search, so a value need only occur in a selected fragment.
         quality_weight : float | XqyExpression | None
-            A document quality weight to use when computing scores. The default is 1.0.
+            Multiplier applied to document quality in relevance scores; the server uses
+            1.0 when omitted.
         forest_ids : int | list[int] | XqyExpression | list[XqyExpression] | None
-            A sequence of IDs of forests to which the search will be constrained. An
-            empty sequence means to search all forests in the database. The default is
-            ().
+            Forest IDs that limit where the operation looks; empty or None means every
+            forest of the database.
         kwargs : dict
             Execution keywords: database, txid, output_type, timeout and namespaces.
 
@@ -15178,96 +10682,36 @@ class AsyncCtsService(_CtsConstructors):
     ) -> list[ValueHit]:
         """Execute ``cts:element-values`` via ``/v1/eval``.
 
-        Returns values from the specified element value lexicon(s).
+        Lists the entries of the element value lexicon.
 
         Parameters
         ----------
         element_names : StringInput
-            One or more element QNames. If you specify multiple lexicons, they must all
-            be over the same value type (string, int, etc.).
+            Element QNames; all their lexicons must share one value type.
         start : str | int | float | bool | XqyExpression | None
-            A starting value. The parameter type must match the lexicon type. If the
-            parameter value is not in the lexicon, then the values are returned
-            beginning with the next value.
+            First value to return, of the lexicon's type; when absent from the lexicon,
+            the result starts at the next value.
         options : StringInput
-            Options. The default is (). Options include: "ascending" Values should be
-            returned in ascending order. "descending" Values should be returned in
-            descending order. "any" Values from any fragment should be included.
-            "document" Values from document fragments should be included. "properties"
-            Values from properties fragments should be included. "locks" Values from
-            locks fragments should be included. "frequency-order" Values should be
-            returned ordered by frequency. "item-order" Values should be returned
-            ordered by item. "fragment-frequency" Frequency should be the number of
-            fragments with an included value. This option is used with cts:frequency .
-            "item-frequency" Frequency should be the number of occurrences of an
-            included value. This option is used with cts:frequency . "type= type " Use
-            the lexicon with the type specified by type (int, unsignedInt, long,
-            unsignedLong, float, double, decimal, dateTime, time, date, gYearMonth,
-            gYear, gMonth, gDay, yearMonthDuration, dayTimeDuration, string, or anyURI)
-            "collation= URI " Use the lexicon with the collation specified by URI .
-            "timezone= TZ " Return timezone sensitive values (dateTime, time, date,
-            gYearMonth, gYear, gMonth, and gDay) adjusted to the timezone specified by
-            TZ . Example timezones: Z, -08:00, +01:00. "limit= N " Return no more than N
-            words. You should not use this option with the "skip" option. Use "truncate"
-            instead. "skip= N " Skip over fragments selected by the cts:query to treat
-            the Nth fragment as the first fragment. Values from skipped fragments are
-            not included. This option affects the number of fragments selected by the
-            cts:query to calculate frequencies. Only applies when a $query parameter is
-            specified. "sample= N " Return only values from the first N fragments after
-            skip selected by the cts:query . This option does not affect the number of
-            fragments selected by the cts:query to calculate frequencies. Only applies
-            when a $query parameter is specified. "truncate= N " Include only values
-            from the first N fragments after skip selected by the cts:query . This
-            option also affects the number of fragments selected by the cts:query to
-            calculate frequencies. Only applies when a $query parameter is specified.
-            "score-logtfidf" Compute scores using the logtfidf method. Only applies when
-            a $query parameter is specified. "score-logtf" Compute scores using the
-            logtf method. Only applies when a $query parameter is specified.
-            "score-simple" Compute scores using the simple method. Only applies when a
-            $query parameter is specified. "score-random" Compute scores using the
-            random method. Only applies when a $query parameter is specified.
-            "score-zero" Compute all scores as zero. Only applies when a $query
-            parameter is specified. "checked" Word positions should be checked when
-            resolving the query. "unchecked" Word positions should not be checked when
-            resolving the query. "too-many-positions-error" If too much memory is needed
-            to perform positions calculations to check whether a document matches a
-            query, return an XDMP-TOOMANYPOSITIONS error, instead of accepting the
-            document as a match. "eager" Perform most of the work concurrently before
-            returning the first item from the indexes, and only some of the work
-            sequentially while iterating through the rest of the items. This usually
-            takes the shortest time for a complete item-order result or for any
-            frequency-order result. "lazy" Perform only some the work concurrently
-            before returning the first item from the indexes, and most of the work
-            sequentially while iterating through the rest of the items. This usually
-            takes the shortest time for a small item-order partial result. "concurrent"
-            Perform the work concurrently in another thread. This is a hint to the query
-            optimizer to help parallelize the lexicon work, allowing the calling query
-            to continue performing other work while the lexicon processing occurs. This
-            is especially useful in cases where multiple lexicon calls occur in the same
-            query (for example, resolving many facets in a single query). "map" Return
-            results as a single map:map value instead of as an xs:anyAtomicType*
-            sequence . "coordinate-system= name " Use the lexicon that is configured
-            with the specified coordinate system. Allowed values: "wgs84",
-            "wgs84/double", "raw", "raw/double". Only applicable if the lexicon value
-            type is point or long-lat-point . "precision= value " Use the lexicon that
-            is configured with the specified precision. Allowed values: float and double
-            . Only applicable if the lexicon value type is point or long-lat-point .
-            This value takes precedence over the precision implicit in the coordinate
-            system name.
+            Native option strings; none by default. Options by purpose - result order:
+            "ascending", "descending", "frequency-order", "item-order"; fragment kinds:
+            "any", "document", "properties", "locks"; frequency counting:
+            "fragment-frequency", "item-frequency"; index selection: "type=type",
+            "collation=URI", "timezone=TZ", "coordinate-system=name", "precision=value";
+            result size: "limit=N", "skip=N", "sample=N", "truncate=N"; scoring:
+            "score-logtfidf", "score-logtf", "score-simple", "score-random",
+            "score-zero"; evaluation: "checked", "unchecked",
+            "too-many-positions-error", "eager", "lazy", "concurrent"; result format:
+            "map". The native reference describes each option.
         query : str | XqyExpression | None
-            Only include values in fragments selected by the cts:query , and compute
-            frequencies from this set of included values. The values do not need to
-            match the query, but they must occur in fragments selected by the query. The
-            fragments are not filtered to ensure they match the query, but instead
-            selected in the same manner as "unfiltered" cts:search operations. If a
-            string is entered, the string is treated as a cts:word-query of the
-            specified string.
+            Restricts the lexicon to fragments the query selects, and frequencies are
+            counted over those fragments only. Fragments are selected as in an
+            unfiltered search, so a value need only occur in a selected fragment.
         quality_weight : float | XqyExpression | None
-            A document quality weight to use when computing scores. The default is 1.0.
+            Multiplier applied to document quality in relevance scores; the server uses
+            1.0 when omitted.
         forest_ids : int | list[int] | XqyExpression | list[XqyExpression] | None
-            A sequence of IDs of forests to which the search will be constrained. An
-            empty sequence means to search all forests in the database. The default is
-            ().
+            Forest IDs that limit where the operation looks; empty or None means every
+            forest of the database.
         pos : Position | PositionRange | None
             One-based position, or an inclusive two-item [start, end] range.
             Positions accept positive integers or fn.last().
@@ -15318,19 +10762,18 @@ class AsyncCtsService(_CtsConstructors):
     ) -> list:
         """Execute ``cts:element-walk`` via ``/v1/eval``.
 
-        Returns a copy of the node, replacing any elements found with the
-        specified expression.
+        Copies the node, substituting the result of an expression for each matching
+        element.
 
         Parameters
         ----------
         node : XqyExpression
-            A node to run the walk over. The node must be either a document node or an
-            element node; it cannot be a text node.
+            Document or element node to process (text nodes are not accepted).
         element : StringInput
             The name of elements to replace.
         expr : XqyExpression | list[XqyExpression] | None
-            An expression with which to replace each match. You can use the variables
-            $cts:node and $cts:action (described below) in the expression.
+            Replacement expression evaluated per match; it can refer to ``$cts:node``
+            and ``$cts:action``.
         kwargs : dict
             Execution keywords: database, txid, output_type, timeout and namespaces.
 
@@ -15374,8 +10817,7 @@ class AsyncCtsService(_CtsConstructors):
     ) -> list[ValueHit]:
         """Execute ``cts:element-word-match`` via ``/v1/eval``.
 
-        Returns words from the specified element word lexicon(s) that match a
-        wildcard pattern.
+        Lists words of the element word lexicon that match a wildcard pattern.
 
         Parameters
         ----------
@@ -15384,55 +10826,24 @@ class AsyncCtsService(_CtsConstructors):
         pattern : str | XqyExpression | None
             Wildcard pattern to match.
         options : StringInput
-            Options. The default is (). Options include: "case-sensitive" A
-            case-sensitive match. "case-insensitive" A case-insensitive match.
-            "diacritic-sensitive" A diacritic-sensitive match. "diacritic-insensitive" A
-            diacritic-insensitive match. "ascending" Words should be returned in
-            ascending order. "descending" Words should be returned in descending order.
-            "any" Words from any fragment should be included. "document" Words from
-            document fragments should be included. "properties" Words from properties
-            fragments should be included. "locks" Words from locks fragments should be
-            included. "collation= URI " Use the lexicon with the collation specified by
-            URI . "limit= N " Return no more than N words. You should not use this
-            option with the "skip" option. Use "truncate" instead. "skip= N " Skip over
-            fragments selected by the cts:query to treat the Nth fragment as the first
-            fragment. Words from skipped fragments are not included. Only applies when a
-            $query parameter is specified. "sample= N " Return only words from the first
-            N fragments after skip selected by the cts:query . Only applies when a
-            $query parameter is specified. "truncate= N " Include only words from the
-            first N fragments after skip selected by the cts:query . Only applies when a
-            $query parameter is specified. "score-logtfidf" Compute scores using the
-            logtfidf method. Only applies when a $query parameter is specified.
-            "score-logtf" Compute scores using the logtf method. Only applies when a
-            $query parameter is specified. "score-simple" Compute scores using the
-            simple method. Only applies when a $query parameter is specified.
-            "score-random" Compute scores using the random method. Only applies when a
-            $query parameter is specified. "score-zero" Compute all scores as zero. Only
-            applies when a $query parameter is specified. "checked" Word positions
-            should be checked when resolving the query. "unchecked" Word positions
-            should not be checked when resolving the query. "too-many-positions-error"
-            If too much memory is needed to perform positions calculations to check
-            whether a document matches a query, return an XDMP-TOOMANYPOSITIONS error,
-            instead of accepting the document as a match. "concurrent" Perform the work
-            concurrently in another thread. This is a hint to the query optimizer to
-            help parallelize the lexicon work, allowing the calling query to continue
-            performing other work while the lexicon processing occurs. This is
-            especially useful in cases where multiple lexicon calls occur in the same
-            query (for example, resolving many facets in a single query). "map" Return
-            results as a single map:map value instead of as an xs:string* sequence .
+            Native option strings; none by default. Options by purpose - matching
+            sensitivity: "<kind>-sensitive" or "<kind>-insensitive" for case and
+            diacritic; result order: "ascending", "descending"; fragment kinds: "any",
+            "document", "properties", "locks"; index selection: "collation=URI"; result
+            size: "limit=N", "skip=N", "sample=N", "truncate=N"; scoring:
+            "score-logtfidf", "score-logtf", "score-simple", "score-random",
+            "score-zero"; evaluation: "checked", "unchecked",
+            "too-many-positions-error", "concurrent"; result format: "map". The native
+            reference describes each option.
         query : str | XqyExpression | None
-            Only include words in fragments selected by the cts:query . The words do not
-            need to match the query, but the words must occur in fragments selected by
-            the query. The fragments are not filtered to ensure they match the query,
-            but instead selected in the same manner as "unfiltered" cts:search
-            operations. If a string is entered, the string is treated as a
-            cts:word-query of the specified string.
+            Restricts words to fragments the query selects. Selection is unfiltered, so
+            a word need only occur in a selected fragment.
         quality_weight : float | XqyExpression | None
-            A document quality weight to use when computing scores. The default is 1.0.
+            Multiplier applied to document quality in relevance scores; the server uses
+            1.0 when omitted.
         forest_ids : int | list[int] | XqyExpression | list[XqyExpression] | None
-            A sequence of IDs of forests to which the search will be constrained. An
-            empty sequence means to search all forests in the database. The default is
-            ().
+            Forest IDs that limit where the operation looks; empty or None means every
+            forest of the database.
         pos : Position | PositionRange | None
             One-based position, or an inclusive two-item [start, end] range.
             Positions accept positive integers or fn.last().
@@ -15488,64 +10899,32 @@ class AsyncCtsService(_CtsConstructors):
     ) -> list[ValueHit]:
         """Execute ``cts:element-words`` via ``/v1/eval``.
 
-        Returns words from the specified element word lexicon.
+        Lists the words of the element word lexicon.
 
         Parameters
         ----------
         element_names : StringInput
             One or more element QNames.
         start : str | XqyExpression | None
-            A starting word. Returns only this word and any following words from the
-            lexicon. If the parameter is not in the lexicon, then it returns the words
-            beginning with the next word.
+            First word to return; when absent from the lexicon, the result starts at the
+            next word in lexicon order.
         options : StringInput
-            Options. The default is (). Options include: "ascending" Words should be
-            returned in ascending order. "descending" Words should be returned in
-            descending order. "any" Words from any fragment should be included.
-            "document" Words from document fragments should be included. "properties"
-            Words from properties fragments should be included. "locks" Words from locks
-            fragments should be included. "collation= URI " Use the lexicon with the
-            collation specified by URI . "limit= N " Return no more than N words. You
-            should not use this option with the "skip" option. Use "truncate" instead.
-            "skip= N " Skip over fragments selected by the cts:query to treat the Nth
-            fragment as the first fragment. Words from skipped fragments are not
-            included. Only applies when a $query parameter is specified. "sample= N "
-            Return only words from the first N fragments after skip selected by the
-            cts:query . Only applies when a $query parameter is specified. "truncate= N
-            " Include only words from the first N fragments after skip selected by the
-            cts:query . Only applies when a $query parameter is specified.
-            "score-logtfidf" Compute scores using the logtfidf method. Only applies when
-            a $query parameter is specified. "score-logtf" Compute scores using the
-            logtf method. Only applies when a $query parameter is specified.
-            "score-simple" Compute scores using the simple method. Only applies when a
-            $query parameter is specified. "score-random" Compute scores using the
-            random method. Only applies when a $query parameter is specified.
-            "score-zero" Compute all scores as zero. Only applies when a $query
-            parameter is specified. "checked" Word positions should be checked when
-            resolving the query. "unchecked" Word positions should not be checked when
-            resolving the query. "too-many-positions-error" If too much memory is needed
-            to perform positions calculations to check whether a document matches a
-            query, return an XDMP-TOOMANYPOSITIONS error, instead of accepting the
-            document as a match. "concurrent" Perform the work concurrently in another
-            thread. This is a hint to the query optimizer to help parallelize the
-            lexicon work, allowing the calling query to continue performing other work
-            while the lexicon processing occurs. This is especially useful in cases
-            where multiple lexicon calls occur in the same query (for example, resolving
-            many facets in a single query). "map" Return results as a single map:map
-            value instead of as an xs:string* sequence .
+            Native option strings; none by default. Options by purpose - result order:
+            "ascending", "descending"; fragment kinds: "any", "document", "properties",
+            "locks"; index selection: "collation=URI"; result size: "limit=N", "skip=N",
+            "sample=N", "truncate=N"; scoring: "score-logtfidf", "score-logtf",
+            "score-simple", "score-random", "score-zero"; evaluation: "checked",
+            "unchecked", "too-many-positions-error", "concurrent"; result format: "map".
+            The native reference describes each option.
         query : str | XqyExpression | None
-            Only include words in fragments selected by the cts:query . The words do not
-            need to match the query, but the words must occur in fragments selected by
-            the query. The fragments are not filtered to ensure they match the query,
-            but instead selected in the same manner as "unfiltered" cts:search
-            operations. If a string is entered, the string is treated as a
-            cts:word-query of the specified string.
+            Restricts words to fragments the query selects. Selection is unfiltered, so
+            a word need only occur in a selected fragment.
         quality_weight : float | XqyExpression | None
-            A document quality weight to use when computing scores. The default is 1.0.
+            Multiplier applied to document quality in relevance scores; the server uses
+            1.0 when omitted.
         forest_ids : int | list[int] | XqyExpression | list[XqyExpression] | None
-            A sequence of IDs of forests to which the search will be constrained. An
-            empty sequence means to search all forests in the database. The default is
-            ().
+            Forest IDs that limit where the operation looks; empty or None means every
+            forest of the database.
         pos : Position | PositionRange | None
             One-based position, or an inclusive two-item [start, end] range.
             Positions accept positive integers or fn.last().
@@ -15639,22 +11018,19 @@ class AsyncCtsService(_CtsConstructors):
     ) -> list:
         """Execute ``cts:entity-highlight`` via ``/v1/eval``.
 
-        Returns a copy of the node, replacing any entities found with the
-        specified expression.
+        Copies the node, substituting the result of an expression for each recognized
+        entity.
 
         Parameters
         ----------
         node : XqyExpression
-            A node to run entity highlight on. The node must be either a document node
-            or an element node; it cannot be a text node.
+            Document or element node to process (text nodes are not accepted).
         expr : XqyExpression | list[XqyExpression] | None
-            An expression with which to replace each match. You can use the variables
-            $cts:text , $cts:node , $cts:entity-type and $cts:normalized-text ,
-            $cts:start , and $cts:action (described below) in the expression.
+            Replacement expression evaluated per entity; it can refer to the ``$cts:*``
+            match variables (text, node, entity type, normalized text, start, action).
         dict : XqyExpression | None
-            The entity dictionary to use for matching entities in the text of the input
-            node. If you omit this parameter, the default entity dictionary is used. (No
-            default dictionaries currently exist.) See the Usage Notes for details.
+            Entity dictionary used to recognize entities; there is currently no default,
+            so pass one.
         kwargs : dict
             Execution keywords: database, txid, output_type, timeout and namespaces.
 
@@ -15694,23 +11070,20 @@ class AsyncCtsService(_CtsConstructors):
     ) -> list:
         """Execute ``cts:entity-walk`` via ``/v1/eval``.
 
-        Walk an XML document or element node, evaluating an expression against
-        any matching entities.
+        Visits each recognized entity in a document or element and evaluates an
+        expression for it.
 
         Parameters
         ----------
         node : XqyExpression
-            A node to walk. The node must be either an XML document node or an XML
-            element node; it cannot be a text node.
+            Document or element node to process (text nodes are not accepted).
         expr : XqyExpression | list[XqyExpression] | None
-            An expression to evaluate for each match. You can use the variables
-            $cts:text , $cts:node , $cts:entity-type , $cts:normalized-text ,
-            $cts:entity-id , $cts:start , and $cts:action in the expression. See the
-            Usage Notes for details.
+            Expression evaluated per entity; it can refer to the ``$cts:*`` match
+            variables (text, node, entity type, normalized text, entity ID, start,
+            action).
         dict : XqyExpression | None
-            The entity dictionary to use for matching entities in the text of the input
-            node. If you omit this parameter, the default entity dictionary is used. (No
-            default dictionaries currently exist.) See the Usage Notes for details.
+            Entity dictionary used to recognize entities; there is currently no default,
+            so pass one.
         kwargs : dict
             Execution keywords: database, txid, output_type, timeout and namespaces.
 
@@ -15753,8 +11126,7 @@ class AsyncCtsService(_CtsConstructors):
     ) -> list:
         """Execute ``cts:field-value-co-occurrences`` via ``/v1/eval``.
 
-        Returns value co-occurrences (that is, pairs of values, both of which
-        appear in the same fragment) from the specified field value lexicon(s).
+        Lists pairs of field value lexicon entries found together in one fragment.
 
         Parameters
         ----------
@@ -15763,101 +11135,28 @@ class AsyncCtsService(_CtsConstructors):
         field_name_2 : str | XqyExpression
             A string.
         options : StringInput
-            Options. The default is (). Options include: "ascending" Co-occurrences
-            should be returned in ascending order. "descending" Co-occurrences should be
-            returned in descending order. "any" Co-occurrences from any fragment should
-            be included. "document" Co-occurrences from document fragments should be
-            included. "properties" Co-occurrences from properties fragments should be
-            included. "locks" Co-occurrences from locks fragments should be included.
-            "frequency-order" Co-occurrences should be returned ordered by frequency.
-            "item-order" Co-occurrences should be returned ordered by item.
-            "fragment-frequency" Frequency should be the number of fragments with an
-            included co-occurrences. This option is used with cts:frequency .
-            "item-frequency" Frequency should be the number of occurrences of an
-            included co-occurrence. This option is used with cts:frequency . "type= type
-            " For both lexicons, use the type specified by type (int, unsignedInt, long,
-            unsignedLong, float, double, decimal, dateTime, time, date, gYearMonth,
-            gYear, gMonth, gDay, yearMonthDuration, dayTimeDuration, string, or anyURI)
-            "type-1= type " For the first lexicon, use the type specified by type (int,
-            unsignedInt, long, unsignedLong, float, double, decimal, dateTime, time,
-            date, gYearMonth, gYear, gMonth, gDay, yearMonthDuration, dayTimeDuration,
-            string, or anyURI) "type-2= type " For the second lexicon, use the type
-            specified by type (int, unsignedInt, long, unsignedLong, float, double,
-            decimal, dateTime, time, date, gYearMonth, gYear, gMonth, gDay,
-            yearMonthDuration, dayTimeDuration, string, or anyURI) "collation= URI " For
-            both lexicons, use the collation specified by URI . "collation-1= URI " For
-            the first lexicon, use the collation specified by URI . "collation-2= URI "
-            For the second lexicon, use the collation specified by URI . "timezone= TZ "
-            Return timezone sensitive values (dateTime, time, date, gYearMonth, gYear,
-            gMonth, and gDay) adjusted to the timezone specified by TZ . Example
-            timezones: Z, -08:00, +01:00. "ordered" Include co-occurrences only when the
-            value from the first lexicon appears before the value from the second
-            lexicon. Requires that word positions be enabled for both lexicons.
-            "proximity= N " Include co-occurrences only when the values appear within N
-            words of each other. Requires that word positions be enabled for both
-            lexicons. "limit= N " Return no more than N co-occurrences. You should not
-            use this option with the "skip" option. Use "truncate" instead. "skip= N "
-            Skip over fragments selected by the cts:query to treat the Nth fragment as
-            the first fragment. Co-occurrences from skipped fragments are not included.
-            This option affects the number of fragments selected by the cts:query to
-            calculate frequencies. Only applies when a $query parameter is specified.
-            "sample= N " Return only co-occurrences from the first N fragments after
-            skip selected by the cts:query . This option does not affect the number of
-            fragments selected by the cts:query to calculate frequencies. Only applies
-            when a $query parameter is specified. Return only co-occurrences from the
-            first N fragments after skip selected by the cts:query , bit do not affect
-            frequencies. Only applies when a $query parameter is specified. "truncate= N
-            " Include only co-occurrences from the first N fragments after skip selected
-            by the cts:query . This option also affects the number of fragments selected
-            by the cts:query to calculate frequencies. Only applies when a $query
-            parameter is specified. "score-logtfidf" Compute scores using the logtfidf
-            method. Only applies when a $query parameter is specified. "score-logtf"
-            Compute scores using the logtf method. Only applies when a $query parameter
-            is specified. "score-simple" Compute scores using the simple method. Only
-            applies when a $query parameter is specified. "score-random" Compute scores
-            using the random method. Only applies when a $query parameter is specified.
-            "score-zero" Compute all scores as zero. Only applies when a $query
-            parameter is specified. "checked" Word positions should be checked when
-            resolving the query. "unchecked" Word positions should not be checked when
-            resolving the query. "too-many-positions-error" If too much memory is needed
-            to perform positions calculations to check whether a document matches a
-            query, return an XDMP-TOOMANYPOSITIONS error, instead of accepting the
-            document as a match. "eager" Perform most of the work concurrently before
-            returning the first item from the indexes, and only some of the work
-            sequentially while iterating through the rest of the items. This usually
-            takes the shortest time for a complete item-order result or for any
-            frequency-order result. "lazy" Perform only some the work concurrently
-            before returning the first item from the indexes, and most of the work
-            sequentially while iterating through the rest of the items. This usually
-            takes the shortest time for a small item-order partial result. "concurrent"
-            Perform the work concurrently in another thread. This is a hint to the query
-            optimizer to help parallelize the lexicon work, allowing the calling query
-            to continue performing other work while the lexicon processing occurs. This
-            is especially useful in cases where multiple lexicon calls occur in the same
-            query (for example, resolving many facets in a single query). "map" Return
-            results as a single map:map value instead of as an
-            element(cts:co-occurrence)* sequence . "coordinate-system= name " Use the
-            lexicon that is configured with the specified coordinate system. Allowed
-            values: "wgs84", "wgs84/double", "raw", "raw/double". Only applicable if the
-            lexicon value type is point or long-lat-point . "precision= value " Use the
-            lexicon that is configured with the specified precision. Allowed values:
-            float and double . Only applicable if the lexicon value type is point or
-            long-lat-point . This value takes precedence over the precision implicit in
-            the coordinate system name.
+            Native option strings; none by default. Options by purpose - result order:
+            "ascending", "descending", "frequency-order", "item-order"; co-occurrence:
+            "ordered", "proximity=N"; fragment kinds: "any", "document", "properties",
+            "locks"; frequency counting: "fragment-frequency", "item-frequency"; index
+            selection: "type=type", "type-1=type", "type-2=type", "collation=URI",
+            "collation-1=URI", "collation-2=URI", "timezone=TZ",
+            "coordinate-system=name", "precision=value"; result size: "limit=N",
+            "skip=N", "sample=N", "truncate=N"; scoring: "score-logtfidf",
+            "score-logtf", "score-simple", "score-random", "score-zero"; evaluation:
+            "checked", "unchecked", "too-many-positions-error", "eager", "lazy",
+            "concurrent"; result format: "map". The native reference describes each
+            option.
         query : str | XqyExpression | None
-            Only include co-occurrences in fragments selected by the cts:query , and
-            compute frequencies from this set of included co-occurrences. The
-            co-occurrences do not need to match the query, but they must occur in
-            fragments selected by the query. The fragments are not filtered to ensure
-            they match the query, but instead selected in the same manner as
-            "unfiltered" cts:search operations. If a string is entered, the string is
-            treated as a cts:word-query of the specified string.
+            Restricts co-occurrences to fragments the query selects, and frequencies are
+            counted over those fragments only. Selection is unfiltered, so a pair need
+            only occur in a selected fragment.
         quality_weight : float | XqyExpression | None
-            A document quality weight to use when computing scores. The default is 1.0.
+            Multiplier applied to document quality in relevance scores; the server uses
+            1.0 when omitted.
         forest_ids : int | list[int] | XqyExpression | list[XqyExpression] | None
-            A sequence of IDs of forests to which the search will be constrained. An
-            empty sequence means to search all forests in the database. The default is
-            ().
+            Forest IDs that limit where the operation looks; empty or None means every
+            forest of the database.
         kwargs : dict
             Execution keywords: database, txid, output_type, timeout and namespaces.
 
@@ -15908,97 +11207,37 @@ class AsyncCtsService(_CtsConstructors):
     ) -> list[ValueHit]:
         """Execute ``cts:field-value-match`` via ``/v1/eval``.
 
-        Returns values from the specified field value lexicon(s) that match the
-        specified wildcard pattern.
+        Lists entries of the field value lexicon that match a pattern.
 
         Parameters
         ----------
         field_names : StringInput
             One or more field names.
         pattern : str | int | float | bool | XqyExpression
-            A pattern to match. The parameter type must match the lexicon type. String
-            parameters may include wildcard characters.
+            Pattern to match, of the same type as the lexicon; strings may use
+            wildcards.
         options : StringInput
-            Options. The default is (). Options include: "case-sensitive" A
-            case-sensitive match. "case-insensitive" A case-insensitive match.
-            "diacritic-sensitive" A diacritic-sensitive match. "diacritic-insensitive" A
-            diacritic-insensitive match. "ascending" Values should be returned in
-            ascending order. "descending" Values should be returned in descending order.
-            "any" Values from any fragment should be included. "document" Values from
-            document fragments should be included. "properties" Values from properties
-            fragments should be included. "locks" Values from locks fragments should be
-            included. "frequency-order" Values should be returned ordered by frequency.
-            "item-order" Values should be returned ordered by item. "fragment-frequency"
-            Frequency should be the number of fragments with an included value. This
-            option is used with cts:frequency . "item-frequency" Frequency should be the
-            number of occurrences of an included value. This option is used with
-            cts:frequency . "type= type " Use the lexicon with the type specified by
-            type (int, unsignedInt, long, unsignedLong, float, double, decimal,
-            dateTime, time, date, gYearMonth, gYear, gMonth, gDay, yearMonthDuration,
-            dayTimeDuration, string, or anyURI) "collation= URI " Use the range index
-            with the collation specified by URI . "timezone= TZ " Return timezone
-            sensitive values (dateTime, time, date, gYearMonth, gYear, gMonth, and gDay)
-            adjusted to the timezone specified by TZ . Example timezones: Z, -08:00,
-            +01:00. "limit= N " Return no more than N values. You should not use this
-            option with the "skip" option. Use "truncate" instead. "skip= N " Skip over
-            fragments selected by the cts:query to treat the Nth fragment as the first
-            fragment. Values from skipped fragments are not included. This option
-            affects the number of fragments selected by the cts:query to calculate
-            frequencies. Only applies when a $query parameter is specified. "sample= N "
-            Return only values from the first N fragments after skip selected by the
-            cts:query . This option does not affect the number of fragments selected by
-            the cts:query to calculate frequencies. Only applies when a $query parameter
-            is specified. "truncate= N " Include only values from the first N fragments
-            after skip selected by the cts:query . This option also affects the number
-            of fragments selected by the cts:query to calculate frequencies. Only
-            applies when a $query parameter is specified. "score-logtfidf" Compute
-            scores using the logtfidf method. Only applies when a $query parameter is
-            specified. "score-logtf" Compute scores using the logtf method. Only applies
-            when a $query parameter is specified. "score-simple" Compute scores using
-            the simple method. Only applies when a $query parameter is specified.
-            "score-random" Compute scores using the random method. Only applies when a
-            $query parameter is specified. "score-zero" Compute all scores as zero. Only
-            applies when a $query parameter is specified. "checked" Word positions
-            should be checked when resolving the query. "unchecked" Word positions
-            should not be checked when resolving the query. "too-many-positions-error"
-            If too much memory is needed to perform positions calculations to check
-            whether a document matches a query, return an XDMP-TOOMANYPOSITIONS error,
-            instead of accepting the document as a match. "eager" Perform most of the
-            work concurrently before returning the first item from the indexes, and only
-            some of the work sequentially while iterating through the rest of the items.
-            This usually takes the shortest time for a complete item-order result or for
-            any frequency-order result. "lazy" Perform only some the work concurrently
-            before returning the first item from the indexes, and most of the work
-            sequentially while iterating through the rest of the items. This usually
-            takes the shortest time for a small item-order partial result. "concurrent"
-            Perform the work concurrently in another thread. This is a hint to the query
-            optimizer to help parallelize the lexicon work, allowing the calling query
-            to continue performing other work while the lexicon processing occurs. This
-            is especially useful in cases where multiple lexicon calls occur in the same
-            query (for example, resolving many facets in a single query). "map" Return
-            results as a single map:map value instead of as an xs:anyAtomicType*
-            sequence . "coordinate-system= name " Use the lexicon that is configured
-            with the specified coordinate system. Allowed values: "wgs84",
-            "wgs84/double", "raw", "raw/double". Only applicable if the lexicon value
-            type is point or long-lat-point . "precision= value " Use the lexicon that
-            is configured with the specified precision. Allowed values: float and double
-            . Only applicable if the lexicon value type is point or long-lat-point .
-            This value takes precedence over the precision implicit in the coordinate
-            system name.
+            Native option strings; none by default. Options by purpose - matching
+            sensitivity: "<kind>-sensitive" or "<kind>-insensitive" for case and
+            diacritic; result order: "ascending", "descending", "frequency-order",
+            "item-order"; fragment kinds: "any", "document", "properties", "locks";
+            frequency counting: "fragment-frequency", "item-frequency"; index selection:
+            "type=type", "collation=URI", "timezone=TZ", "coordinate-system=name",
+            "precision=value"; result size: "limit=N", "skip=N", "sample=N",
+            "truncate=N"; scoring: "score-logtfidf", "score-logtf", "score-simple",
+            "score-random", "score-zero"; evaluation: "checked", "unchecked",
+            "too-many-positions-error", "eager", "lazy", "concurrent"; result format:
+            "map". The native reference describes each option.
         query : str | XqyExpression | None
-            Only include values in fragments selected by the cts:query , and compute
-            frequencies from this set of included values. The values do not need to
-            match the query, but they must occur in fragments selected by the query. The
-            fragments are not filtered to ensure they match the query, but instead
-            selected in the same manner as "unfiltered" cts:search operations. If a
-            string is entered, the string is treated as a cts:word-query of the
-            specified string.
+            Restricts the lexicon to fragments the query selects, and frequencies are
+            counted over those fragments only. Fragments are selected as in an
+            unfiltered search, so a value need only occur in a selected fragment.
         quality_weight : float | XqyExpression | None
-            A document quality weight to use when computing scores. The default is 1.0.
+            Multiplier applied to document quality in relevance scores; the server uses
+            1.0 when omitted.
         forest_ids : int | list[int] | XqyExpression | list[XqyExpression] | None
-            A sequence of IDs of forests to which the search will be constrained. An
-            empty sequence means to search all forests in the database. The default is
-            ().
+            Forest IDs that limit where the operation looks; empty or None means every
+            forest of the database.
         pos : Position | PositionRange | None
             One-based position, or an inclusive two-item [start, end] range.
             Positions accept positive integers or fn.last().
@@ -16060,99 +11299,36 @@ class AsyncCtsService(_CtsConstructors):
     ) -> list:
         """Execute ``cts:field-value-ranges`` via ``/v1/eval``.
 
-        Returns value ranges from the specified field value lexicon(s).
+        Groups the entries of the field value lexicon into buckets.
 
         Parameters
         ----------
         field_names : StringInput
-            One or more element QNames.
+            One or more field names.
         bounds : AtomicInput
-            A sequence of range bounds. The types must match the lexicon type. The
-            values must be in strictly ascending order, otherwise an exception is
-            thrown.
+            Bucket boundaries of the lexicon's type, strictly increasing (otherwise an
+            error is raised).
         options : StringInput
-            Options. The default is (). Options include: "ascending" Ranges should be
-            returned in ascending order. "descending" Ranges should be returned in
-            descending order. "empties" Include fully-bounded ranges whose frequency is
-            0. These ranges will have no minimum or maximum value. Only empty ranges
-            that have both their upper and lower bounds specified in the $bounds options
-            are returned; any empty ranges that are less than the first bound or greater
-            than the last bound are not returned. For example, if you specify 4 bounds
-            and there are no results for any of the bounds, 3 elements are returned (not
-            5 elements). "any" Values from any fragment should be included. "document"
-            Values from document fragments should be included. "properties" Values from
-            properties fragments should be included. "locks" Values from locks fragments
-            should be included. "frequency-order" Ranges should be returned ordered by
-            frequency. "item-order" Ranges should be returned ordered by item.
-            "fragment-frequency" Frequency should be the number of fragments with an
-            included value. This option is used with cts:frequency . "item-frequency"
-            Frequency should be the number of occurrences of an included value. This
-            option is used with cts:frequency . "type= type " Use the lexicon with the
-            type specified by type (int, unsignedInt, long, unsignedLong, float, double,
-            decimal, dateTime, time, date, gYearMonth, gYear, gMonth, gDay,
-            yearMonthDuration, dayTimeDuration, string, or anyURI) "collation= URI " Use
-            the lexicon with the collation specified by URI . "timezone= TZ " Return
-            timezone sensitive values (dateTime, time, date, gYearMonth, gYear, gMonth,
-            and gDay) adjusted to the timezone specified by TZ . Example timezones: Z,
-            -08:00, +01:00. "limit= N " Return no more than N ranges. You should not use
-            this option with the "skip" option. Use "truncate" instead. "skip= N " Skip
-            over fragments selected by the cts:query to treat the Nth fragment as the
-            first fragment. Values from skipped fragments are not included. This option
-            affects the number of fragments selected by the cts:query to calculate
-            frequencies. Only applies when a $query parameter is specified. "sample= N "
-            Return only ranges for buckets with at least one value from the first N
-            fragments after skip selected by the cts:query . This option does not affect
-            the number of fragments selected by the cts:query to calculate frequencies.
-            Only applies when a $query parameter is specified. "truncate= N " Include
-            only values from the first N fragments after skip selected by the cts:query
-            . This option also affects the number of fragments selected by the cts:query
-            to calculate frequencies. Only applies when a $query parameter is specified.
-            "score-logtfidf" Compute scores using the logtfidf method. Only applies when
-            a $query parameter is specified. "score-logtf" Compute scores using the
-            logtf method. Only applies when a $query parameter is specified.
-            "score-simple" Compute scores using the simple method. Only applies when a
-            $query parameter is specified. "score-random" Compute scores using the
-            random method. Only applies when a $query parameter is specified.
-            "score-zero" Compute all scores as zero. Only applies when a $query
-            parameter is specified. "checked" Word positions should be checked when
-            resolving the query. "unchecked" Word positions should not be checked when
-            resolving the query. "too-many-positions-error" If too much memory is needed
-            to perform positions calculations to check whether a document matches a
-            query, return an XDMP-TOOMANYPOSITIONS error, instead of accepting the
-            document as a match. "eager" Perform most of the work concurrently before
-            returning the first item from the indexes, and only some of the work
-            sequentially while iterating through the rest of the items. This usually
-            takes the shortest time for a complete item-order result or for any
-            frequency-order result. "lazy" Perform only some the work concurrently
-            before returning the first item from the indexes, and most of the work
-            sequentially while iterating through the rest of the items. This usually
-            takes the shortest time for a small item-order partial result. "concurrent"
-            Perform the work concurrently in another thread. This is a hint to the query
-            optimizer to help parallelize the lexicon work, allowing the calling query
-            to continue performing other work while the lexicon processing occurs. This
-            is especially useful in cases where multiple lexicon calls occur in the same
-            query (for example, resolving many facets in a single query).
-            "coordinate-system= name " Use the lexicon that is configured with the
-            specified coordinate system. Allowed values: "wgs84", "wgs84/double", "raw",
-            "raw/double". Only applicable if the lexicon value type is point or
-            long-lat-point . "precision= value " Use the lexicon that is configured with
-            the specified precision. Allowed values: float and double . Only applicable
-            if the lexicon value type is point or long-lat-point . This value takes
-            precedence over the precision implicit in the coordinate system name.
+            Native option strings; none by default. Options by purpose - result order:
+            "ascending", "descending", "frequency-order", "item-order"; bucket output:
+            "empties"; result size: "limit=N", "skip=N", "sample=N", "truncate=N";
+            fragment kinds: "any", "document", "properties", "locks"; frequency
+            counting: "fragment-frequency", "item-frequency"; index selection:
+            "type=type", "collation=URI", "timezone=TZ", "coordinate-system=name",
+            "precision=value"; scoring: "score-logtfidf", "score-logtf", "score-simple",
+            "score-random", "score-zero"; evaluation: "checked", "unchecked",
+            "too-many-positions-error", "eager", "lazy", "concurrent". The native
+            reference describes each option.
         query : str | XqyExpression | None
-            Only include values in fragments selected by the cts:query , and compute
-            frequencies from this set of included values. The values do not need to
-            match the query, but they must occur in fragments selected by the query. The
-            fragments are not filtered to ensure they match the query, but instead
-            selected in the same manner as "unfiltered" cts:search operations. If a
-            string is entered, the string is treated as a cts:word-query of the
-            specified string.
+            Restricts the lexicon to fragments the query selects, and frequencies are
+            counted over those fragments only. Fragments are selected as in an
+            unfiltered search, so a value need only occur in a selected fragment.
         quality_weight : float | XqyExpression | None
-            A document quality weight to use when computing scores. The default is 1.0.
+            Multiplier applied to document quality in relevance scores; the server uses
+            1.0 when omitted.
         forest_ids : int | list[int] | XqyExpression | list[XqyExpression] | None
-            A sequence of IDs of forests to which the search will be constrained. An
-            empty sequence means to search all forests in the database. The default is
-            ().
+            Forest IDs that limit where the operation looks; empty or None means every
+            forest of the database.
         kwargs : dict
             Execution keywords: database, txid, output_type, timeout and namespaces.
 
@@ -16203,88 +11379,35 @@ class AsyncCtsService(_CtsConstructors):
     ) -> list[ValueHit]:
         """Execute ``cts:field-values`` via ``/v1/eval``.
 
-        Returns values from the specified field value lexicon(s).
+        Lists the entries of the field value lexicon.
 
         Parameters
         ----------
         field_names : StringInput
             One or more field names.
         start : str | int | float | bool | XqyExpression | None
-            A starting value. The parameter type must match the lexicon type. If the
-            parameter value is not in the lexicon, then the values are returned
-            beginning with the next value.
+            First value to return, of the lexicon's type; when absent from the lexicon,
+            the result starts at the next value.
         options : StringInput
-            Options. The default is (). Options include: "ascending" Values should be
-            returned in ascending order. "descending" Values should be returned in
-            descending order. "any" Values from any fragment should be included.
-            "document" Values from document fragments should be included. "properties"
-            Values from properties fragments should be included. "locks" Values from
-            locks fragments should be included. "frequency-order" Values should be
-            returned ordered by frequency. "item-order" Values should be returned
-            ordered by item. "fragment-frequency" Frequency should be the number of
-            fragments with an included value. This option is used with cts:frequency .
-            "item-frequency" Frequency should be the number of occurrences of an
-            included value. This option is used with cts:frequency . "type= type " Use
-            the lexicon with the type specified by type (int, unsignedInt, long,
-            unsignedLong, float, double, decimal, dateTime, time, date, gYearMonth,
-            gYear, gMonth, gDay, yearMonthDuration, dayTimeDuration, string, or anyURI)
-            "collation= URI " Use the lexicon with the collation specified by URI .
-            "timezone= TZ " Return timezone sensitive values (dateTime, time, date,
-            gYearMonth, gYear, gMonth, and gDay) adjusted to the timezone specified by
-            TZ . Example timezones: Z, -08:00, +01:00. "limit= N " Return no more than N
-            words. You should not use this option with the "skip" option. Use "truncate"
-            instead. "skip= N " Skip over fragments selected by the cts:query to treat
-            the Nth fragment as the first fragment. Values from skipped fragments are
-            not included. This option affects the number of fragments selected by the
-            cts:query to calculate frequencies. Only applies when a $query parameter is
-            specified. "sample= N " Return only values from the first N fragments after
-            skip selected by the cts:query . This option does not affect the number of
-            fragments selected by the cts:query to calculate frequencies. Only applies
-            when a $query parameter is specified. "truncate= N " Include only values
-            from the first N fragments after skip selected by the cts:query . This
-            option also affects the number of fragments selected by the cts:query to
-            calculate frequencies. Only applies when a $query parameter is specified.
-            "score-logtfidf" Compute scores using the logtfidf method. Only applies when
-            a $query parameter is specified. "score-logtf" Compute scores using the
-            logtf method. Only applies when a $query parameter is specified.
-            "score-simple" Compute scores using the simple method. Only applies when a
-            $query parameter is specified. "score-random" Compute scores using the
-            random method. Only applies when a $query parameter is specified.
-            "score-zero" Compute all scores as zero. Only applies when a $query
-            parameter is specified. "checked" Word positions should be checked when
-            resolving the query. "unchecked" Word positions should not be checked when
-            resolving the query. "too-many-positions-error" If too much memory is needed
-            to perform positions calculations to check whether a document matches a
-            query, return an XDMP-TOOMANYPOSITIONS error, instead of accepting the
-            document as a match. "eager" Perform most of the work concurrently before
-            returning the first item from the indexes, and only some of the work
-            sequentially while iterating through the rest of the items. This usually
-            takes the shortest time for a complete item-order result or for any
-            frequency-order result. "lazy" Perform only some the work concurrently
-            before returning the first item from the indexes, and most of the work
-            sequentially while iterating through the rest of the items. This usually
-            takes the shortest time for a small item-order partial result. "concurrent"
-            Perform the work concurrently in another thread. This is a hint to the query
-            optimizer to help parallelize the lexicon work, allowing the calling query
-            to continue performing other work while the lexicon processing occurs. This
-            is especially useful in cases where multiple lexicon calls occur in the same
-            query (for example, resolving many facets in a single query). "map" Return
-            results as a single map:map value instead of as an xs:anyAtomicType*
-            sequence .
+            Native option strings; none by default. Options by purpose - result order:
+            "ascending", "descending", "frequency-order", "item-order"; fragment kinds:
+            "any", "document", "properties", "locks"; frequency counting:
+            "fragment-frequency", "item-frequency"; index selection: "type=type",
+            "collation=URI", "timezone=TZ"; result size: "limit=N", "skip=N",
+            "sample=N", "truncate=N"; scoring: "score-logtfidf", "score-logtf",
+            "score-simple", "score-random", "score-zero"; evaluation: "checked",
+            "unchecked", "too-many-positions-error", "eager", "lazy", "concurrent";
+            result format: "map". The native reference describes each option.
         query : str | XqyExpression | None
-            Only include values in fragments selected by the cts:query , and compute
-            frequencies from this set of included values. The values do not need to
-            match the query, but they must occur in fragments selected by the query. The
-            fragments are not filtered to ensure they match the query, but instead
-            selected in the same manner as "unfiltered" cts:search operations. If a
-            string is entered, the string is treated as a cts:word-query of the
-            specified string.
+            Restricts the lexicon to fragments the query selects, and frequencies are
+            counted over those fragments only. Fragments are selected as in an
+            unfiltered search, so a value need only occur in a selected fragment.
         quality_weight : float | XqyExpression | None
-            A document quality weight to use when computing scores. The default is 1.0.
+            Multiplier applied to document quality in relevance scores; the server uses
+            1.0 when omitted.
         forest_ids : int | list[int] | XqyExpression | list[XqyExpression] | None
-            A sequence of IDs of forests to which the search will be constrained. An
-            empty sequence means to search all forests in the database. The default is
-            ().
+            Forest IDs that limit where the operation looks; empty or None means every
+            forest of the database.
         pos : Position | PositionRange | None
             One-based position, or an inclusive two-item [start, end] range.
             Positions accept positive integers or fn.last().
@@ -16340,8 +11463,7 @@ class AsyncCtsService(_CtsConstructors):
     ) -> list[ValueHit]:
         """Execute ``cts:field-word-match`` via ``/v1/eval``.
 
-        Returns words from the specified field word lexicon(s) that match a
-        wildcard pattern.
+        Lists words of the field word lexicon that match a wildcard pattern.
 
         Parameters
         ----------
@@ -16350,55 +11472,24 @@ class AsyncCtsService(_CtsConstructors):
         pattern : str | XqyExpression
             Wildcard pattern to match.
         options : StringInput
-            Options. The default is (). Options include: "case-sensitive" A
-            case-sensitive match. "case-insensitive" A case-insensitive match.
-            "diacritic-sensitive" A diacritic-sensitive match. "diacritic-insensitive" A
-            diacritic-insensitive match. "ascending" Words should be returned in
-            ascending order. "descending" Words should be returned in descending order.
-            "any" Words from any fragment should be included. "document" Words from
-            document fragments should be included. "properties" Words from properties
-            fragments should be included. "locks" Words from locks fragments should be
-            included. "collation= URI " Use the lexicon with the collation specified by
-            URI . "limit= N " Return no more than N words. You should not use this
-            option with the "skip" option. Use "truncate" instead. "skip= N " Skip over
-            fragments selected by the cts:query to treat the Nth matching fragment as
-            the first fragment. Words from skipped fragments are not included. Only
-            applies when a $query parameter is specified. "sample= N " Return only words
-            from the first N fragments after skip selected by the cts:query . Only
-            applies when a $query parameter is specified. "truncate= N " Include only
-            words from the first N fragments after skip selected by the cts:query . Only
-            applies when a $query parameter is specified. "score-logtfidf" Compute
-            scores using the logtfidf method. Only applies when a $query parameter is
-            specified. "score-logtf" Compute scores using the logtf method. Only applies
-            when a $query parameter is specified. "score-simple" Compute scores using
-            the simple method. Only applies when a $query parameter is specified.
-            "score-random" Compute scores using the random method. Only applies when a
-            $query parameter is specified. "score-zero" Compute all scores as zero. Only
-            applies when a $query parameter is specified. "checked" Word positions
-            should be checked when resolving the query. "unchecked" Word positions
-            should not be checked when resolving the query. "too-many-positions-error"
-            If too much memory is needed to perform positions calculations to check
-            whether a document matches a query, return an XDMP-TOOMANYPOSITIONS error,
-            instead of accepting the document as a match. "concurrent" Perform the work
-            concurrently in another thread. This is a hint to the query optimizer to
-            help parallelize the lexicon work, allowing the calling query to continue
-            performing other work while the lexicon processing occurs. This is
-            especially useful in cases where multiple lexicon calls occur in the same
-            query (for example, resolving many facets in a single query). "map" Return
-            results as a single map:map value instead of as an xs:string* sequence .
+            Native option strings; none by default. Options by purpose - matching
+            sensitivity: "<kind>-sensitive" or "<kind>-insensitive" for case and
+            diacritic; result order: "ascending", "descending"; fragment kinds: "any",
+            "document", "properties", "locks"; index selection: "collation=URI"; result
+            size: "limit=N", "skip=N", "sample=N", "truncate=N"; scoring:
+            "score-logtfidf", "score-logtf", "score-simple", "score-random",
+            "score-zero"; evaluation: "checked", "unchecked",
+            "too-many-positions-error", "concurrent"; result format: "map". The native
+            reference describes each option.
         query : str | XqyExpression | None
-            Only include words in fragments selected by the cts:query . The words do not
-            need to match the query, but the words must occur in fragments selected by
-            the query. The fragments are not filtered to ensure they match the query,
-            but instead selected in the same manner as "unfiltered" cts:search
-            operations. If a string is entered, the string is treated as a
-            cts:word-query of the specified string.
+            Restricts words to fragments the query selects. Selection is unfiltered, so
+            a word need only occur in a selected fragment.
         quality_weight : float | XqyExpression | None
-            A document quality weight to use when computing scores. The default is 1.0.
+            Multiplier applied to document quality in relevance scores; the server uses
+            1.0 when omitted.
         forest_ids : int | list[int] | XqyExpression | list[XqyExpression] | None
-            A sequence of IDs of forests to which the search will be constrained. An
-            empty sequence means to search all forests in the database. The default is
-            ().
+            Forest IDs that limit where the operation looks; empty or None means every
+            forest of the database.
         pos : Position | PositionRange | None
             One-based position, or an inclusive two-item [start, end] range.
             Positions accept positive integers or fn.last().
@@ -16454,64 +11545,32 @@ class AsyncCtsService(_CtsConstructors):
     ) -> list[ValueHit]:
         """Execute ``cts:field-words`` via ``/v1/eval``.
 
-        Returns words from the specified field word lexicon.
+        Lists the words of the field word lexicon.
 
         Parameters
         ----------
         field_names : StringInput
             One or more field names.
         start : str | XqyExpression | None
-            A starting word. Returns only this word and any following words from the
-            lexicon. If the parameter is not in the lexicon, then it returns the words
-            beginning with the next word.
+            First word to return; when absent from the lexicon, the result starts at the
+            next word in lexicon order.
         options : StringInput
-            Options. The default is (). Options include: "ascending" Words should be
-            returned in ascending order. "descending" Words should be returned in
-            descending order. "any" Words from any fragment should be included.
-            "document" Words from document fragments should be included. "properties"
-            Words from properties fragments should be included. "locks" Words from locks
-            fragments should be included. "collation= URI " Use the lexicon with the
-            collation specified by URI . "limit= N " Return no more than N words. You
-            should not use this option with the "skip" option. Use "truncate" instead.
-            "skip= N " Skip over fragments selected by the cts:query to treat the Nth
-            fragment as the first fragment. Words from skipped fragments are not
-            included. Only applies when a $query parameter is specified. "sample= N "
-            Return only words from the first N fragments after skip selected by the
-            cts:query . Only applies when a $query parameter is specified. "truncate= N
-            " Include only words from the first N fragments after skip selected by the
-            cts:query . Only applies when a $query parameter is specified.
-            "score-logtfidf" Compute scores using the logtfidf method. Only applies when
-            a $query parameter is specified. "score-logtf" Compute scores using the
-            logtf method. Only applies when a $query parameter is specified.
-            "score-simple" Compute scores using the simple method. Only applies when a
-            $query parameter is specified. "score-random" Compute scores using the
-            random method. Only applies when a $query parameter is specified.
-            "score-zero" Compute all scores as zero. Only applies when a $query
-            parameter is specified. "checked" Word positions should be checked when
-            resolving the query. "unchecked" Word positions should not be checked when
-            resolving the query. "too-many-positions-error" If too much memory is needed
-            to perform positions calculations to check whether a document matches a
-            query, return an XDMP-TOOMANYPOSITIONS error, instead of accepting the
-            document as a match. "concurrent" Perform the work concurrently in another
-            thread. This is a hint to the query optimizer to help parallelize the
-            lexicon work, allowing the calling query to continue performing other work
-            while the lexicon processing occurs. This is especially useful in cases
-            where multiple lexicon calls occur in the same query (for example, resolving
-            many facets in a single query). "map" Return results as a single map:map
-            value instead of as an xs:string* sequence .
+            Native option strings; none by default. Options by purpose - result order:
+            "ascending", "descending"; fragment kinds: "any", "document", "properties",
+            "locks"; index selection: "collation=URI"; result size: "limit=N", "skip=N",
+            "sample=N", "truncate=N"; scoring: "score-logtfidf", "score-logtf",
+            "score-simple", "score-random", "score-zero"; evaluation: "checked",
+            "unchecked", "too-many-positions-error", "concurrent"; result format: "map".
+            The native reference describes each option.
         query : str | XqyExpression | None
-            Only include words in fragments selected by the cts:query . The words do not
-            need to match the query, but the words must occur in fragments selected by
-            the query. The fragments are not filtered to ensure they match the query,
-            but instead selected in the same manner as "unfiltered" cts:search
-            operations. If a string is entered, the string is treated as a
-            cts:word-query of the specified string.
+            Restricts words to fragments the query selects. Selection is unfiltered, so
+            a word need only occur in a selected fragment.
         quality_weight : float | XqyExpression | None
-            A document quality weight to use when computing scores. The default is 1.0.
+            Multiplier applied to document quality in relevance scores; the server uses
+            1.0 when omitted.
         forest_ids : int | list[int] | XqyExpression | list[XqyExpression] | None
-            A sequence of IDs of forests to which the search will be constrained. An
-            empty sequence means to search all forests in the database. The default is
-            ().
+            Forest IDs that limit where the operation looks; empty or None means every
+            forest of the database.
         pos : Position | PositionRange | None
             One-based position, or an inclusive two-item [start, end] range.
             Positions accept positive integers or fn.last().
@@ -16561,14 +11620,12 @@ class AsyncCtsService(_CtsConstructors):
     ) -> list:
         """Execute ``cts:fitness`` via ``/v1/eval``.
 
-        Returns the fitness of a node, or of the context node if no node is
-        provided.
+        Gives the fitness of the given node, defaulting to the context node.
 
         Parameters
         ----------
         node : XqyExpression | None
-            A node. Typically this is an item in the result sequence of a cts:search
-            operation.
+            Node to evaluate, usually a ``cts:search`` result item.
         kwargs : dict
             Execution keywords: database, txid, output_type, timeout and namespaces.
 
@@ -16605,15 +11662,13 @@ class AsyncCtsService(_CtsConstructors):
     ) -> list:
         """Execute ``cts:frequency`` via ``/v1/eval``.
 
-        Returns an integer representing the number of times in which a
-        particular value occurs in a value lexicon lookup.
+        Gives how often a value returned by a lexicon lookup occurs.
 
         Parameters
         ----------
         value : XqyExpression
-            A value from a lexicon lookup function. For example, a value returned by a
-            function such as cts:values , cts:words , cts:field-values ,
-            cts:field-word-match , or cts:geospatial-boxes .
+            Value returned by a lexicon function such as ``cts:values`` or
+            ``cts:words``.
         kwargs : dict
             Execution keywords: database, txid, output_type, timeout and namespaces.
 
@@ -16673,88 +11728,32 @@ class AsyncCtsService(_CtsConstructors):
         geo_indexes : XqyExpression | list[XqyExpression] | None
             A sequence of references to geospatial indexes.
         latitude_bounds : FloatInput
-            A sequence of latitude bounds. The values must be in strictly ascending
-            order, otherwise an exception is thrown.
+            Latitude bucket boundaries, strictly increasing (otherwise an error is
+            raised).
         longitude_bounds : FloatInput
-            A sequence of longitude bounds. The values must be in strictly ascending
-            order, otherwise an exception is thrown.
+            Longitude bucket boundaries, strictly increasing (otherwise an error is
+            raised).
         options : StringInput
-            Options. The default is (). Options include: "ascending" Boxes should be
-            returned in ascending order. "descending" Boxes should be returned in
-            descending order. "gridded" For each side that a bucket is bounded, return
-            the corresponding bound as the edge of the box, instead of the extremum from
-            the points in the bucket. "empties" Include fully-bounded ranges whose
-            frequency is 0. Only empty ranges that have both their upper and lower
-            bounds specified in the $bounds options are returned; any empty ranges that
-            are less than the first bound or greater than the last bound are not
-            returned. For example, if you specify 4 bounds and there are no results for
-            any of the bounds, 3 elements are returned (not 5 elements). "any" Points
-            from any fragment should be included. "document" Points from document
-            fragments should be included. "properties" Points from properties fragments
-            should be included. "locks" Points from locks fragments should be included.
-            "frequency-order" Boxes should be returned ordered by frequency.
-            "item-order" Boxes should be returned ordered by item. "fragment-frequency"
-            Frequency should be the number of fragments with an included point. This
-            option is used with cts:frequency . "item-frequency" Frequency should be the
-            number of occurrences of an included point. This option is used with
-            cts:frequency . "coordinate-system= name " Use the lexicon with the
-            coordinate system specified by name . Allowed values: "wgs84",
-            "wgs84/double", "etrs89", "etrs89/double", "raw", "raw/double". "precision=
-            value " Use the coordinate system at the given precision. Allowed values:
-            float and double . "limit= N " Return no more than N boxes. You should not
-            use this option with the "skip" option. Use "truncate" instead. "skip= N "
-            Skip over fragments selected by the query to treat the Nth matching fragment
-            as the first fragment. Points from skipped fragments are not included. This
-            option affects the number of fragments selected by the query to calculate
-            frequencies. Only applies when a $query parameter is specified. "sample= N "
-            Return only boxes for buckets with at least one point from the first N
-            fragments after skip selected by the query . This option does not affect the
-            number of fragments selected by the query to calculate frequencies. Only
-            applies when a $query parameter is specified. "truncate= N " Include only
-            points from the first N fragments after skip selected by the query . This
-            option affects the number of fragments selected by the query to calculate
-            frequencies. Only applies when a $query parameter is specified.
-            "type=long-lat-point" Specifies the format for the point in the data as
-            longitude first, latitude second. "type=point" Specifies the format for the
-            point in the data as latitude first, longitude second. This is the default
-            format. "score-logtfidf" Compute scores using the logtfidf method. Only
-            applies when a $query parameter is specified. "score-logtf" Compute scores
-            using the logtf method. Only applies when a $query parameter is specified.
-            "score-simple" Compute scores using the simple method. Only applies when a
-            $query parameter is specified. "score-random" Compute scores using the
-            random method. Only applies when a $query parameter is specified.
-            "score-zero" Compute all scores as zero. Only applies when a $query
-            parameter is specified. "checked" Word positions should be checked when
-            resolving the query. "unchecked" Word positions should not be checked when
-            resolving the query. "too-many-positions-error" If too much memory is needed
-            to perform positions calculations to check whether a document matches a
-            query, return an XDMP-TOOMANYPOSITIONS error, instead of accepting the
-            document as a match. "eager" Perform most of the work concurrently before
-            returning the first item from the indexes, and only some of the work
-            sequentially while iterating through the rest of the items. This usually
-            takes the shortest time for a complete item-order result or for any
-            frequency-order result. "lazy" Perform only some the work concurrently
-            before returning the first item from the indexes, and most of the work
-            sequentially while iterating through the rest of the items. This usually
-            takes the shortest time for a small item-order partial result. "concurrent"
-            Perform the work concurrently in another thread. This is a hint to the query
-            optimizer to help parallelize the lexicon work, allowing the calling query
-            to continue performing other work while the lexicon processing occurs. This
-            is especially useful in cases where multiple lexicon calls occur in the same
-            query (for example, resolving many facets in a single query). "map" Return
-            results as a single map:map value instead of as a cts:box* sequence .
+            Native option strings; none by default. Options by purpose - result order:
+            "ascending", "descending", "frequency-order", "item-order"; bucket output:
+            "gridded", "empties"; result size: "limit=N", "skip=N", "sample=N",
+            "truncate=N"; fragment kinds: "any", "document", "properties", "locks";
+            frequency counting: "fragment-frequency", "item-frequency"; index selection:
+            "coordinate-system=name", "precision=value", "type=long-lat-point",
+            "type=point"; scoring: "score-logtfidf", "score-logtf", "score-simple",
+            "score-random", "score-zero"; evaluation: "checked", "unchecked",
+            "too-many-positions-error", "eager", "lazy", "concurrent", "map". The native
+            reference describes each option.
         query : str | XqyExpression | None
-            Only include points in fragments selected by this query, and compute
-            frequencies from this set of included points. The points do not need to
-            match the query, but they must occur in fragments selected by the query. The
-            fragments are not filtered to ensure they match the query, but instead
-            selected in the same manner as "unfiltered" cts:search operations.
+            Restricts points to fragments the query selects, and frequencies are counted
+            over those fragments only. Selection is unfiltered, so a point need only
+            occur in a selected fragment.
         quality_weight : float | XqyExpression | None
-            A document quality weight to use when computing scores. The default is 1.0.
+            Multiplier applied to document quality in relevance scores; the server uses
+            1.0 when omitted.
         forest_ids : int | list[int] | XqyExpression | list[XqyExpression] | None
-            A sequence of IDs of forests to which the search will be constrained. An
-            empty sequence means to search all forests in the database. The default is
-            ().
+            Forest IDs that limit where the operation looks; empty or None means every
+            forest of the database.
         pos : Position | PositionRange | None
             One-based position, or an inclusive two-item [start, end] range.
             Positions accept positive integers or fn.last().
@@ -16819,141 +11818,46 @@ class AsyncCtsService(_CtsConstructors):
         Parameters
         ----------
         geo_element_name_1 : str | XqyExpression
-            A QName identifying the first lexicon. This must reference a geospatial
-            lexicon. If it is an element child or JSON property child geospatial
-            lexicon, pass the child QName in the child-1-name-1 parameter. For an
-            element, element attribute, or JSON property child pair geospatial lexicon,
-            pass the child QNames in child-1-name-1 and child-1-name-2 .
+            QName of the first lexicon, which must be geospatial. For child-based
+            lexicons give the child QName(s) in ``child_1_name_*``.
         geo_element_name_2 : str | XqyExpression
-            A QName identifying the first lexicon. This must reference a geospatial
-            lexicon. If it is an element child or JSON property child geospatial
-            lexicon, pass the child QName in the child-2-name-1 parameter. For an
-            element, element attribute, or JSON property child pair geospatial lexicon,
-            pass the child QNames in child-2-name-1 and child-2-name-2 .
+            QName of the second lexicon, which must be geospatial. For child-based
+            lexicons give the child QName(s) in ``child_2_name_*``.
         child_1_name_1 : str | XqyExpression | None
-            An element, element attribute QName or JSON property name identifying the
-            child of geo-element-name-1 that holds either the lat and longitude
-            coordinates (element child geospatial lexicon) or the latitude coordinate
-            (element/attribute/JSON property child pair geospatial lexicon). Use an
-            empty sequence if geo-element-name-1 identifies an element or JSON property
-            geospatial lexicon.
+            Child of ``geo_element_name_1`` holding the whole point (child lexicon) or
+            the latitude (child pair lexicon); empty otherwise.
         child_1_name_2 : str | XqyExpression | None
-            An element, element attribute QName or JSON property name identifying the
-            child of geo-element-name-1 that holds the longitude coordinate when working
-            with an element/attribute/JSON property child pair geospatial lexicon. Use
-            empty sequence for an element or JSON property geospatial lexicon or element
-            or JSON property child geospatial lexicon.
+            Longitude child of ``geo_element_name_1`` for a child pair lexicon; empty
+            otherwise.
         child_2_name_1 : str | XqyExpression | None
-            An element, element attribute QName or JSON property name identifying the
-            child of geo-element-name-2 that holds either the lat and longitude
-            coordinates (element child geospatial lexicon) or the latitude coordinate
-            (element/attribute/JSON property child pair geospatial lexicon). Use an
-            empty sequence if geo-element-name-2 identifies an element or JSON property
-            geospatial lexicon.
+            Child of ``geo_element_name_2`` holding the whole point (child lexicon) or
+            the latitude (child pair lexicon); empty otherwise.
         child_2_name_2 : str | XqyExpression | None
-            An element, element attribute QName or JSON property name identifying the
-            child of geo-element-name-2 that holds the longitude coordinate when working
-            with an element/attribute/JSON property child pair geospatial lexicon. Use
-            empty sequence for an element or JSON property geospatial lexicon or element
-            or JSON property child geospatial lexicon.
+            Longitude child of ``geo_element_name_2`` for a child pair lexicon; empty
+            otherwise.
         options : StringInput
-            Options. The default is (). The following options are available:
-            "geospatial-format= format " For both geospatial lexicons, use the kind of
-            geospatial lexicon specified by format (element, element-child,
-            element-pair, or element-attribute-pair). If neither of the child QNames is
-            specified, the default is "element"; if only the first of the child QNames
-            is specified, the default is "element-child:; if both child QNames are
-            specified, the default is "element-pair". If the selection is not compatible
-            with the number of geospatial QNames specified, an error is raised.
-            "geospatial-format-1= format " For the first geospatial lexicon, use the
-            kind of geospatial lexicon specified by format (element, element-child,
-            element-pair, or element-attribute-pair). If neither of the child QNames is
-            specified, the default is "element"; if only the first of the child QNames
-            is specified, the default is "element-child:; if both child QNames are
-            specified, the default is "element-pair". If the selection is not compatible
-            with the number of geospatial QNames specified, an error is raised.
-            "geospatial-format-2= format " For the second geospatial lexicons, use the
-            kind of geospatial lexicon specified by format (element, element-child,
-            element-pair, or element-attribute-pair). If neither of the child QNames is
-            specified, the default is "element"; if only the first of the child QNames
-            is specified, the default is "element-child:; if both child QNames are
-            specified, the default is "element-pair". If the selection is not compatible
-            with the number of geospatial QNames specified, an error is raised.
-            "ascending" Co-occurrences should be returned in ascending order.
-            "descending" Co-occurrences should be returned in descending order. "any"
-            Co-occurrences from any fragment should be included. "document"
-            Co-occurrences from document fragments should be included. "properties"
-            Co-occurrences from properties fragments should be included. "locks"
-            Co-occurrences from locks fragments should be included. "frequency-order"
-            Co-occurrences should be returned ordered by frequency. "item-order"
-            Co-occurrences should be returned ordered by item. "fragment-frequency"
-            Frequency should be the number of fragments with an included co-occurrences.
-            This option is used with cts:frequency . "item-frequency" Frequency should
-            be the number of occurrences of an included co-occurrence. This option is
-            used with cts:frequency . "coordinate-system= name " For both geospatial
-            lexicons, use the coordinate system specified by name . Allowed values:
-            "wgs84", "wgs84/double", "etrs89", "etrs89/double", "raw", "raw/double".
-            "coordinate-system-1= string " For the first geospatial lexicon, use the
-            coordinate system specified by name . "coordinate-system-2= string " For the
-            second geospatial lexicons, use the coordinate system specified by name .
-            "ordered" Include co-occurrences only when the value from the first lexicon
-            appears before the value from the second lexicon. Requires that word
-            positions be enabled for both lexicons. "reversed" Consider the second
-            lexicon as the first and vice versa. "proximity= N " Include co-occurrences
-            only when the values appear within N words of each other. Requires that word
-            positions be enabled for both lexicons. "limit= N " Return no more than N
-            co-occurrences. You should not use this option with the "skip" option. Use
-            "truncate" instead. "skip= N " Skip over fragments selected by the query to
-            treat the Nth matching fragment as the first fragment. Co-occurrences from
-            skipped fragments are not included. This option affects the number of
-            fragments selected by the query to calculate frequencies. Only applies when
-            a $query parameter is specified. "sample= N " Return only co-occurrences
-            from the first N fragments after skip selected by the query . This option
-            does not affect the number of fragments selected by the query to calculate
-            frequencies. Only applies when a $query parameter is specified. "truncate= N
-            " Include only co-occurrences from the first N fragments after skip selected
-            by the query . This option affects the number of fragments selected by the
-            query to calculate frequencies. Only applies when a $query parameter is
-            specified. "score-logtfidf" Compute scores using the logtfidf method. Only
-            applies when a $query parameter is specified. "score-logtf" Compute scores
-            using the logtf method. Only applies when a $query parameter is specified.
-            "score-simple" Compute scores using the simple method. Only applies when a
-            $query parameter is specified. "score-random" Compute scores using the
-            random method. Only applies when a $query parameter is specified.
-            "score-zero" Compute all scores as zero. Only applies when a $query
-            parameter is specified. "checked" Word positions should be checked when
-            resolving the query. "unchecked" Word positions should not be checked when
-            resolving the query. "too-many-positions-error" If too much memory is needed
-            to perform positions calculations to check whether a document matches a
-            query, return an XDMP-TOOMANYPOSITIONS error, instead of accepting the
-            document as a match. "eager" Perform most of the work concurrently before
-            returning the first item from the indexes, and only some of the work
-            sequentially while iterating through the rest of the items. This usually
-            takes the shortest time for a complete item-order result or for any
-            frequency-order result. "lazy" Perform only some the work concurrently
-            before returning the first item from the indexes, and most of the work
-            sequentially while iterating through the rest of the items. This usually
-            takes the shortest time for a small item-order partial result. "concurrent"
-            Perform the work concurrently in another thread. This is a hint to the query
-            optimizer to help parallelize the lexicon work, allowing the calling query
-            to continue performing other work while the lexicon processing occurs. This
-            is especially useful in cases where multiple lexicon calls occur in the same
-            query (for example, resolving many facets in a single query). "map" Return
-            results as a single map:map value instead of as a
-            element(cts:co-occurrence)* sequence .
+            Native option strings; none by default. Options by purpose - index
+            selection: "geospatial-format=format", "geospatial-format-1=format",
+            "geospatial-format-2=format", "coordinate-system=name",
+            "coordinate-system-1=string", "coordinate-system-2=string"; result order:
+            "ascending", "descending", "frequency-order", "item-order"; co-occurrence:
+            "ordered", "reversed", "proximity=N"; fragment kinds: "any", "document",
+            "properties", "locks"; frequency counting: "fragment-frequency",
+            "item-frequency"; result size: "limit=N", "skip=N", "sample=N",
+            "truncate=N"; scoring: "score-logtfidf", "score-logtf", "score-simple",
+            "score-random", "score-zero"; evaluation: "checked", "unchecked",
+            "too-many-positions-error", "eager", "lazy", "concurrent", "map". The native
+            reference describes each option.
         query : str | XqyExpression | None
-            Only include co-occurrences in fragments selected by this query, and compute
-            frequencies from this set of included co-occurrences. The co-occurrences do
-            not need to match the query, but they must occur in fragments selected by
-            the query. The fragments are not filtered to ensure they match the query,
-            but instead selected in the same manner as "unfiltered" cts:search
-            operations.
+            Restricts co-occurrences to fragments the query selects, and frequencies are
+            counted over those fragments only. Selection is unfiltered, so a pair need
+            only occur in a selected fragment.
         quality_weight : float | XqyExpression | None
-            A document quality weight to use when computing scores. The default is 1.0.
+            Multiplier applied to document quality in relevance scores; the server uses
+            1.0 when omitted.
         forest_ids : int | list[int] | XqyExpression | list[XqyExpression] | None
-            A sequence of IDs of forests to which the search will be constrained. An
-            empty sequence means to search all forests in the database. The default is
-            ().
+            Forest IDs that limit where the operation looks; empty or None means every
+            forest of the database.
         kwargs : dict
             Execution keywords: database, txid, output_type, timeout and namespaces.
 
@@ -17003,21 +11907,18 @@ class AsyncCtsService(_CtsConstructors):
     ) -> list:
         """Execute ``cts:highlight`` via ``/v1/eval``.
 
-        Returns a copy of the node, replacing any text matching the query with
-        the specified expression.
+        Copies the node, substituting the result of an expression for each text match of
+        the query.
 
         Parameters
         ----------
         node : XqyExpression
-            A node to highlight. The node must be either a document node or an element
-            node; it cannot be a text node.
+            Document or element node to process (text nodes are not accepted).
         query : str | XqyExpression
-            A query specifying the text to highlight. If a string is entered, the string
-            is treated as a cts:word-query of the specified string.
+            Query whose text matches are processed; a plain string acts as a word query.
         expr : XqyExpression | list[XqyExpression] | None
-            An expression with which to replace each match. You can use the variables
-            $cts:text , $cts:node , $cts:queries , $cts:start , and $cts:action
-            (described below) in the expression.
+            Replacement expression evaluated per match; it can refer to the ``$cts:*``
+            match variables (text, node, queries, start, action).
         kwargs : dict
             Execution keywords: database, txid, output_type, timeout and namespaces.
 
@@ -17061,8 +11962,7 @@ class AsyncCtsService(_CtsConstructors):
     ) -> list[ValueHit]:
         """Execute ``cts:json-property-word-match`` via ``/v1/eval``.
 
-        Returns words from the specified JSON property word lexicon(s) that
-        match a wildcard pattern.
+        Lists words of the JSON property word lexicon that match a wildcard pattern.
 
         Parameters
         ----------
@@ -17071,55 +11971,24 @@ class AsyncCtsService(_CtsConstructors):
         pattern : str | XqyExpression | None
             Wildcard pattern to match.
         options : StringInput
-            Options. The default is (). Options include: "case-sensitive" A
-            case-sensitive match. "case-insensitive" A case-insensitive match.
-            "diacritic-sensitive" A diacritic-sensitive match. "diacritic-insensitive" A
-            diacritic-insensitive match. "ascending" Words should be returned in
-            ascending order. "descending" Words should be returned in descending order.
-            "any" Words from any fragment should be included. "document" Words from
-            document fragments should be included. "properties" Words from properties
-            fragments should be included. "locks" Words from locks fragments should be
-            included. "collation= URI " Use the lexicon with the collation specified by
-            URI . "limit= N " Return no more than N words. You should not use this
-            option with the "skip" option. Use "truncate" instead. "skip= N " Skip over
-            fragments selected by the cts:query to treat the Nth fragment as the first
-            fragment. Words from skipped fragments are not included. Only applies when a
-            $query parameter is specified. "sample= N " Return only words from the first
-            N fragments after skip selected by the cts:query . Only applies when a
-            $query parameter is specified. "truncate= N " Include only words from the
-            first N fragments after skip selected by the cts:query . Only applies when a
-            $query parameter is specified. "score-logtfidf" Compute scores using the
-            logtfidf method. Only applies when a $query parameter is specified.
-            "score-logtf" Compute scores using the logtf method. Only applies when a
-            $query parameter is specified. "score-simple" Compute scores using the
-            simple method. Only applies when a $query parameter is specified.
-            "score-random" Compute scores using the random method. Only applies when a
-            $query parameter is specified. "score-zero" Compute all scores as zero. Only
-            applies when a $query parameter is specified. "checked" Word positions
-            should be checked when resolving the query. "unchecked" Word positions
-            should not be checked when resolving the query. "too-many-positions-error"
-            If too much memory is needed to perform positions calculations to check
-            whether a document matches a query, return an XDMP-TOOMANYPOSITIONS error,
-            instead of accepting the document as a match. "concurrent" Perform the work
-            concurrently in another thread. This is a hint to the query optimizer to
-            help parallelize the lexicon work, allowing the calling query to continue
-            performing other work while the lexicon processing occurs. This is
-            especially useful in cases where multiple lexicon calls occur in the same
-            query (for example, resolving many facets in a single query). "map" Return
-            results as a single map:map value instead of as an xs:string* sequence .
+            Native option strings; none by default. Options by purpose - matching
+            sensitivity: "<kind>-sensitive" or "<kind>-insensitive" for case and
+            diacritic; result order: "ascending", "descending"; fragment kinds: "any",
+            "document", "properties", "locks"; index selection: "collation=URI"; result
+            size: "limit=N", "skip=N", "sample=N", "truncate=N"; scoring:
+            "score-logtfidf", "score-logtf", "score-simple", "score-random",
+            "score-zero"; evaluation: "checked", "unchecked",
+            "too-many-positions-error", "concurrent", "map". The native reference
+            describes each option.
         query : str | XqyExpression | None
-            Only include words in fragments selected by the cts:query . The words do not
-            need to match the query, but the words must occur in fragments selected by
-            the query. The fragments are not filtered to ensure they match the query,
-            but instead selected in the same manner as "unfiltered" cts:search
-            operations. If a string is entered, the string is treated as a
-            cts:word-query of the specified string.
+            Restricts words to fragments the query selects. Selection is unfiltered, so
+            a word need only occur in a selected fragment.
         quality_weight : float | XqyExpression | None
-            A document quality weight to use when computing scores. The default is 1.0.
+            Multiplier applied to document quality in relevance scores; the server uses
+            1.0 when omitted.
         forest_ids : int | list[int] | XqyExpression | list[XqyExpression] | None
-            A sequence of IDs of forests to which the search will be constrained. An
-            empty sequence means to search all forests in the database. The default is
-            ().
+            Forest IDs that limit where the operation looks; empty or None means every
+            forest of the database.
         pos : Position | PositionRange | None
             One-based position, or an inclusive two-item [start, end] range.
             Positions accept positive integers or fn.last().
@@ -17175,64 +12044,32 @@ class AsyncCtsService(_CtsConstructors):
     ) -> list[ValueHit]:
         """Execute ``cts:json-property-words`` via ``/v1/eval``.
 
-        Returns words from the specified JSON property word lexicon.
+        Lists the words of the JSON property word lexicon.
 
         Parameters
         ----------
         property_names : StringInput
             One or more property names.
         start : str | XqyExpression | None
-            A starting word. Returns only this word and any following words from the
-            lexicon. If the parameter is not in the lexicon, then it returns the words
-            beginning with the next word.
+            First word to return; when absent from the lexicon, the result starts at the
+            next word in lexicon order.
         options : StringInput
-            Options. The default is (). Options include: "ascending" Words should be
-            returned in ascending order. "descending" Words should be returned in
-            descending order. "any" Words from any fragment should be included.
-            "document" Words from document fragments should be included. "properties"
-            Words from properties fragments should be included. "locks" Words from locks
-            fragments should be included. "collation= URI " Use the lexicon with the
-            collation specified by URI . "limit= N " Return no more than N words. You
-            should not use this option with the "skip" option. Use "truncate" instead.
-            "skip= N " Skip over fragments selected by the cts:query to treat the Nth
-            fragment as the first fragment. Words from skipped fragments are not
-            included. Only applies when a $query parameter is specified. "sample= N "
-            Return only words from the first N fragments after skip selected by the
-            cts:query . Only applies when a $query parameter is specified. "truncate= N
-            " Include only words from the first N fragments after skip selected by the
-            cts:query . Only applies when a $query parameter is specified.
-            "score-logtfidf" Compute scores using the logtfidf method. Only applies when
-            a $query parameter is specified. "score-logtf" Compute scores using the
-            logtf method. Only applies when a $query parameter is specified.
-            "score-simple" Compute scores using the simple method. Only applies when a
-            $query parameter is specified. "score-random" Compute scores using the
-            random method. Only applies when a $query parameter is specified.
-            "score-zero" Compute all scores as zero. Only applies when a $query
-            parameter is specified. "checked" Word positions should be checked when
-            resolving the query. "unchecked" Word positions should not be checked when
-            resolving the query. "too-many-positions-error" If too much memory is needed
-            to perform positions calculations to check whether a document matches a
-            query, return an XDMP-TOOMANYPOSITIONS error, instead of accepting the
-            document as a match. "concurrent" Perform the work concurrently in another
-            thread. This is a hint to the query optimizer to help parallelize the
-            lexicon work, allowing the calling query to continue performing other work
-            while the lexicon processing occurs. This is especially useful in cases
-            where multiple lexicon calls occur in the same query (for example, resolving
-            many facets in a single query). "map" Return results as a single map:map
-            value instead of as an xs:string* sequence .
+            Native option strings; none by default. Options by purpose - result order:
+            "ascending", "descending"; fragment kinds: "any", "document", "properties",
+            "locks"; index selection: "collation=URI"; result size: "limit=N", "skip=N",
+            "sample=N", "truncate=N"; scoring: "score-logtfidf", "score-logtf",
+            "score-simple", "score-random", "score-zero"; evaluation: "checked",
+            "unchecked", "too-many-positions-error", "concurrent", "map". The native
+            reference describes each option.
         query : str | XqyExpression | None
-            Only include words in fragments selected by the cts:query . The words do not
-            need to match the query, but the words must occur in fragments selected by
-            the query. The fragments are not filtered to ensure they match the query,
-            but instead selected in the same manner as "unfiltered" cts:search
-            operations. If a string is entered, the string is treated as a
-            cts:word-query of the specified string.
+            Restricts words to fragments the query selects. Selection is unfiltered, so
+            a word need only occur in a selected fragment.
         quality_weight : float | XqyExpression | None
-            A document quality weight to use when computing scores. The default is 1.0.
+            Multiplier applied to document quality in relevance scores; the server uses
+            1.0 when omitted.
         forest_ids : int | list[int] | XqyExpression | list[XqyExpression] | None
-            A sequence of IDs of forests to which the search will be constrained. An
-            empty sequence means to search all forests in the database. The default is
-            ().
+            Forest IDs that limit where the operation looks; empty or None means every
+            forest of the database.
         pos : Position | PositionRange | None
             One-based position, or an inclusive two-item [start, end] range.
             Positions accept positive integers or fn.last().
@@ -17290,15 +12127,15 @@ class AsyncCtsService(_CtsConstructors):
         Parameters
         ----------
         values : XqyExpression | list[XqyExpression] | None
-            References to two range indexes. The types of the range indexes must be
-            numeric. If the size of this sequence is not 2, the function returns the
-            empty sequence.
+            Exactly two numeric range index references; any other count yields an empty
+            result.
         options : StringInput
-            Same as the "options" parameter in cts:aggregate .
+            Aggregate options, as for ``cts:aggregate``.
         query : str | XqyExpression | None
-            Same as the "query" parameter in cts:aggregate .
+            Restricts the input values to fragments the query selects, as for
+            ``cts:aggregate``.
         forest_ids : int | list[int] | XqyExpression | list[XqyExpression] | None
-            Same as the "forest-ids" parameter in cts:aggregate .
+            Forest IDs that limit where the operation looks, as for ``cts:aggregate``.
         kwargs : dict
             Execution keywords: database, txid, output_type, timeout and namespaces.
 
@@ -17346,59 +12183,30 @@ class AsyncCtsService(_CtsConstructors):
     ) -> list:
         """Execute ``cts:match-regions`` via ``/v1/eval``.
 
-        Find regions in documents that have a spatial relationship to one or
-        more caller-supplied regions.
+        Locates regions in documents that relate spatially to the given regions.
 
         Parameters
         ----------
         range_indexes : XqyExpression | list[XqyExpression] | None
-            References to range indexes that store the string serialization of regions
-            to match against.
+            Range indexes holding serialized regions to compare.
         operation : str | XqyExpression
-            The operation to test. Must be one of the following: contains , covered-by ,
-            covers , crosses , disjoint , equals , intersects , overlaps , touches ,
-            within . See the Usage Notes for details.
+            Spatial relationship to test: contains, covered-by, covers, crosses,
+            disjoint, equals, intersects, overlaps, touches or within.
         regions : XqyExpression | list[XqyExpression] | None
-            One or more cts:region values to test against. A region matches if it
-            matches against any of these regions.
+            Regions to compare with; a relationship with any one is enough.
         options : StringInput
-            String options you can use to control the operation. The following options
-            are supported: "coordinate-system= value " Use the given coordinate system.
-            Valid values are wgs84 , wgs84/double , etrs89 , etrs89/double , raw and
-            raw/double . Defaults to the governing coordinating system. "precision=
-            value " Use the coordinate system at the given precision. Allowed values:
-            float and double . Defaults to the precision of the governing coordinate
-            system. "units= value " Compute distances and radii of circles using the
-            given units. Allowed values: miles (default), km , feet , and meters .
-            "strings" Return results as strings instead of as cts:region values. "any"
-            Co-occurrences from any fragment should be included. "document"
-            Co-occurrences from document fragments should be included. "properties"
-            Co-occurrences from properties fragments should be included. "locks"
-            Co-occurrences from locks fragments should be included. "fragment-frequency"
-            Frequency should be the number of fragments with an included co-occurrence.
-            This option is used with cts:frequency . "item-frequency" Frequency should
-            be the number of occurrences of an included co-occurrence. This option is
-            used with cts:frequency . "checked" Word positions should be checked when
-            resolving the query. "unchecked" Word positions should not be checked when
-            resolving the query. "too-many-positions-error" If too much memory is needed
-            to perform positions calculations to check whether a document matches a
-            query, return an XDMP-TOOMANYPOSITIONS error, instead of accepting the
-            document as a match. "concurrent" Perform the work concurrently in another
-            thread. This is a hint to the query optimizer to help parallelize the
-            lexicon work, allowing the calling query to continue performing other work
-            while the lexicon processing occurs. This is especially useful in cases
-            where multiple lexicon calls occur in the same query (for example, resolving
-            many facets in a single query).
+            Native option strings. Options by purpose - index selection:
+            "coordinate-system=value", "precision=value"; distance units: "units=value";
+            result format: "strings"; fragment kinds: "any", "document", "properties",
+            "locks"; frequency counting: "fragment-frequency", "item-frequency";
+            evaluation: "checked", "unchecked", "too-many-positions-error",
+            "concurrent". The native reference describes each option.
         query : str | XqyExpression | None
-            Limit the region comparison to documents that match this query. Also,
-            compute frequencies from the set of included regions. The values do not need
-            to match the query, but they must occur in fragments selected by the query.
-            The fragments are not filtered to ensure they match the query. Instead, they
-            are selected in the same manner as "unfiltered" cts:search operations.
+            Restricts the comparison to fragments the query selects, which also scope
+            the frequencies. Selection is unfiltered.
         forest_ids : int | list[int] | XqyExpression | list[XqyExpression] | None
-            A sequence of IDs of forests to which the search should be constrained. An
-            empty sequence means search all forests in the database. The default is an
-            empty sequence.
+            Forest IDs that limit where the operation looks; empty or None means every
+            forest of the database.
         kwargs : dict
             Execution keywords: database, txid, output_type, timeout and namespaces.
 
@@ -17453,11 +12261,12 @@ class AsyncCtsService(_CtsConstructors):
         range_index : XqyExpression
             Reference to a range index.
         options : StringInput
-            Same as the "options" parameter in cts:aggregate .
+            Aggregate options, as for ``cts:aggregate``.
         query : str | XqyExpression | None
-            Same as the "query" parameter in cts:aggregate .
+            Restricts the input values to fragments the query selects, as for
+            ``cts:aggregate``.
         forest_ids : int | list[int] | XqyExpression | list[XqyExpression] | None
-            Same as the "forest-ids" parameter in cts:aggregate .
+            Forest IDs that limit where the operation looks, as for ``cts:aggregate``.
         kwargs : dict
             Execution keywords: database, txid, output_type, timeout and namespaces.
 
@@ -17504,7 +12313,7 @@ class AsyncCtsService(_CtsConstructors):
         Parameters
         ----------
         arg : FloatInput
-            The sequence of values. The values should be the result of a lexicon lookup.
+            Values to evaluate, normally obtained from a lexicon lookup.
         kwargs : dict
             Execution keywords: database, txid, output_type, timeout and namespaces.
 
@@ -17552,11 +12361,12 @@ class AsyncCtsService(_CtsConstructors):
         range_index : XqyExpression
             Reference to a range index.
         options : StringInput
-            Same as the "options" parameter in cts:aggregate .
+            Aggregate options, as for ``cts:aggregate``.
         query : str | XqyExpression | None
-            Same as the "query" parameter in cts:aggregate .
+            Restricts the input values to fragments the query selects, as for
+            ``cts:aggregate``.
         forest_ids : int | list[int] | XqyExpression | list[XqyExpression] | None
-            Same as the "forest-ids" parameter in cts:aggregate .
+            Forest IDs that limit where the operation looks, as for ``cts:aggregate``.
         kwargs : dict
             Execution keywords: database, txid, output_type, timeout and namespaces.
 
@@ -17650,8 +12460,7 @@ class AsyncCtsService(_CtsConstructors):
     ) -> list:
         """Execute ``cts:percent-rank`` via ``/v1/eval``.
 
-        Returns the rank of a value in a data set as a percentage of the data
-        set.
+        Gives a value's rank within a data set as a percentage.
 
         Parameters
         ----------
@@ -17660,13 +12469,9 @@ class AsyncCtsService(_CtsConstructors):
         value : str | int | float | bool | XqyExpression
             The value to be "ranked".
         options : StringInput
-            Options. The default is (). Options include: "ascending"(default) Rank the
-            value as if the sequence was sorted in ascending order. "descending" Rank
-            the value as if the sequence was sorted in descending order. "collation= URI
-            " Applies only when $arg is of the xs:string type. If no specified, the
-            default collation is used. "coordinate-system= name " Applies only when $arg
-            is of the cts:point type. If no specified, the default coordinate system is
-            used.
+            Native option strings; none by default. Options by purpose - result order:
+            "ascending" (default), "descending"; index selection: "collation=URI",
+            "coordinate-system=name". The native reference describes each option.
         kwargs : dict
             Execution keywords: database, txid, output_type, timeout and namespaces.
 
@@ -17704,12 +12509,12 @@ class AsyncCtsService(_CtsConstructors):
     ) -> list:
         """Execute ``cts:percentile`` via ``/v1/eval``.
 
-        Returns a sequence of percentile(s) given a sequence of percentage(s).
+        Computes the value at each requested percentage of the data set.
 
         Parameters
         ----------
         arg : FloatInput
-            The sequence of values. The values should be the result of a lexicon lookup.
+            Values to evaluate, normally obtained from a lexicon lookup.
         p : FloatInput
             The sequence of percentage(s).
         kwargs : dict
@@ -17801,14 +12606,12 @@ class AsyncCtsService(_CtsConstructors):
     ) -> list:
         """Execute ``cts:quality`` via ``/v1/eval``.
 
-        Returns the quality of a node, or of the context node if no node is
-        provided.
+        Gives the quality of the given node, defaulting to the context node.
 
         Parameters
         ----------
         node : XqyExpression | None
-            A node. Typically this is an item in the result sequence of a cts:search
-            operation.
+            Node to evaluate, usually a ``cts:search`` result item.
         kwargs : dict
             Execution keywords: database, txid, output_type, timeout and namespaces.
 
@@ -17855,7 +12658,7 @@ class AsyncCtsService(_CtsConstructors):
     ) -> list:
         """Execute ``cts:rank`` via ``/v1/eval``.
 
-        Returns the rank of a value in a data set.
+        Gives a value's position within a data set.
 
         Parameters
         ----------
@@ -17864,13 +12667,9 @@ class AsyncCtsService(_CtsConstructors):
         value : str | int | float | bool | XqyExpression
             The value to be "ranked".
         options : StringInput
-            Options. The default is (). Options include: "ascending"(default) Rank the
-            value as if the sequence was sorted in ascending order. "descending" Rank
-            the value as if the sequence was sorted in descending order. "collation= URI
-            " Applies only when $arg is of the xs:string type. If no specified, the
-            default collation is used. "coordinate-system= name " Applies only when $arg
-            is of the cts:point type. If no specified, the default coordinate system is
-            used.
+            Native option strings; none by default. Options by purpose - result order:
+            "ascending" (default), "descending"; index selection: "collation=URI",
+            "coordinate-system=name". The native reference describes each option.
         kwargs : dict
             Execution keywords: database, txid, output_type, timeout and namespaces.
 
@@ -17956,12 +12755,10 @@ class AsyncCtsService(_CtsConstructors):
         Parameters
         ----------
         node : XqyExpression | None
-            A node. Typically this is an item in the result sequence of a cts:search
-            operation. If this parameter is omitted, the context node is used.
+            Node to evaluate, usually a ``cts:search`` result item; defaults to the
+            context node.
         output_kind : str | XqyExpression | None
-            The output kind. It can be either "element" or "object". With "element", the
-            built-in returns an XML element. With "object", the built-in returns a
-            map:map. The default is "element".
+            Result shape: "element" (default, XML) or "object" (map).
         kwargs : dict
             Execution keywords: database, txid, output_type, timeout and namespaces.
 
@@ -17999,16 +12796,14 @@ class AsyncCtsService(_CtsConstructors):
     ) -> list:
         """Execute ``cts:remainder`` via ``/v1/eval``.
 
-        Returns an estimated search result size for a node, or of the context
-        node if no node is provided.
+        Estimates how many results remain from the given node (default: context node)
+        onward.
 
         Parameters
         ----------
         node : XqyExpression | None
-            A node. Typically this is an item in the result sequence of a cts:search
-            operation. If you specify the first item from a cts:search expression, then
-            cts:remainder will return an estimate of the number of fragments that match
-            that expression.
+            Node to evaluate, usually a ``cts:search`` result; for the first result the
+            estimate covers the whole search.
         kwargs : dict
             Execution keywords: database, txid, output_type, timeout and namespaces.
 
@@ -18046,14 +12841,12 @@ class AsyncCtsService(_CtsConstructors):
     ) -> list:
         """Execute ``cts:score`` via ``/v1/eval``.
 
-        Returns the score of a node, or of the context node if no node is
-        provided.
+        Gives the score of the given node, defaulting to the context node.
 
         Parameters
         ----------
         node : XqyExpression | None
-            A node. Typically this is an item in the result sequence of a cts:search
-            operation.
+            Node to evaluate, usually a ``cts:search`` result item.
         kwargs : dict
             Execution keywords: database, txid, output_type, timeout and namespaces.
 
@@ -18094,19 +12887,19 @@ class AsyncCtsService(_CtsConstructors):
     ) -> list:
         """Execute ``cts:stddev`` via ``/v1/eval``.
 
-        Returns a frequency-weighted sample standard deviation given a value
-        lexicon.
+        Computes the frequency-weighted sample standard deviation of a value lexicon.
 
         Parameters
         ----------
         range_index : XqyExpression
-            Reference to a range index. The type of the range index must be numeric.
+            Reference to a numeric range index.
         options : StringInput
-            Same as the "options" parameter in cts:aggregate .
+            Aggregate options, as for ``cts:aggregate``.
         query : str | XqyExpression | None
-            Same as the "query" parameter in cts:aggregate .
+            Restricts the input values to fragments the query selects, as for
+            ``cts:aggregate``.
         forest_ids : int | list[int] | XqyExpression | list[XqyExpression] | None
-            Same as the "forest-ids" parameter in cts:aggregate .
+            Forest IDs that limit where the operation looks, as for ``cts:aggregate``.
         kwargs : dict
             Execution keywords: database, txid, output_type, timeout and namespaces.
 
@@ -18152,19 +12945,20 @@ class AsyncCtsService(_CtsConstructors):
     ) -> list:
         """Execute ``cts:stddev-p`` via ``/v1/eval``.
 
-        Returns a frequency-weighted standard deviation of the population given
-        a value lexicon.
+        Computes the frequency-weighted standard deviation of the population of a value
+        lexicon.
 
         Parameters
         ----------
         range_index : XqyExpression
-            Reference to a range index. The type of the range index must be numeric.
+            Reference to a numeric range index.
         options : StringInput
-            Same as the "options" parameter in cts:aggregate .
+            Aggregate options, as for ``cts:aggregate``.
         query : str | XqyExpression | None
-            Same as the "query" parameter in cts:aggregate .
+            Restricts the input values to fragments the query selects, as for
+            ``cts:aggregate``.
         forest_ids : int | list[int] | XqyExpression | list[XqyExpression] | None
-            Same as the "forest-ids" parameter in cts:aggregate .
+            Forest IDs that limit where the operation looks, as for ``cts:aggregate``.
         kwargs : dict
             Execution keywords: database, txid, output_type, timeout and namespaces.
 
@@ -18216,11 +13010,10 @@ class AsyncCtsService(_CtsConstructors):
         text : str | XqyExpression
             A word or phrase to stem.
         language : str | XqyExpression | None
-            A language to use for stemming. If not supplied, it uses the database
-            default language.
+            Stemming language; the database default when omitted.
         part_of_speech : str | XqyExpression | None
-            A part of speech to use for stemming. The default is the unspecified part of
-            speech. This parameter is for testing custom stemmers.
+            Part of speech for stemming, unspecified by default; meant for testing
+            custom stemmers.
         kwargs : dict
             Execution keywords: database, txid, output_type, timeout and namespaces.
 
@@ -18272,11 +13065,12 @@ class AsyncCtsService(_CtsConstructors):
         range_index : XqyExpression
             Reference to a range index.
         options : StringInput
-            Same as the "options" parameter in cts:aggregate .
+            Aggregate options, as for ``cts:aggregate``.
         query : str | XqyExpression | None
-            Same as the "query" parameter in cts:aggregate .
+            Restricts the input values to fragments the query selects, as for
+            ``cts:aggregate``.
         forest_ids : int | list[int] | XqyExpression | list[XqyExpression] | None
-            Same as the "forest-ids" parameter in cts:aggregate .
+            Forest IDs that limit where the operation looks, as for ``cts:aggregate``.
         kwargs : dict
             Execution keywords: database, txid, output_type, timeout and namespaces.
 
@@ -18321,23 +13115,18 @@ class AsyncCtsService(_CtsConstructors):
     ) -> list:
         """Execute ``cts:thresholds`` via ``/v1/eval``.
 
-        Compute precision, recall, the F measure, and thresholds for the classes
-        computed by the classifier, by comparing with the labels for the same
-        set.
+        Evaluates classifier output against known labels, giving precision, recall, F
+        measure and suggested thresholds per class.
 
         Parameters
         ----------
         computed_labels : XqyExpression | list[XqyExpression] | None
-            A sequence of element nodes containing the labels from classification (the
-            output from cts:classify ) for a set of documents.
+            Label elements produced by ``cts:classify`` for the evaluation documents.
         known_labels : XqyExpression | list[XqyExpression] | None
-            A sequence of element nodes containing the known labels for the same set of
-            documents.
+            Correct label elements for the same documents.
         recall_weight : float | XqyExpression | None
-            The factor to use in the calculation of the F measure. The number should be
-            non-negative. A value of 0 means F is just precision and a value of +INF
-            means F is just recall. The default is 1, which gives the harmonic mean
-            between precision and recall.
+            Non-negative weight of recall in the F measure: 0 gives precision only, +INF
+            recall only, 1 (default) the harmonic mean.
         kwargs : dict
             Execution keywords: database, txid, output_type, timeout and namespaces.
 
@@ -18388,12 +13177,9 @@ class AsyncCtsService(_CtsConstructors):
         text : str | XqyExpression
             A word or phrase to tokenize.
         language : str | XqyExpression | None
-            A language to use for tokenization. If not supplied, it uses the database
-            default language.
+            Tokenization language; the database default when omitted.
         field : str | XqyExpression | None
-            A field to use for tokenization. If the field has custom tokenization rules,
-            they will be used. If no field is supplied or the field has no custom
-            tokenization rules, the default tokenization rules are used.
+            Field whose custom tokenizer overrides apply; default rules otherwise.
         kwargs : dict
             Execution keywords: database, txid, output_type, timeout and namespaces.
 
@@ -18433,94 +13219,23 @@ class AsyncCtsService(_CtsConstructors):
     ) -> list:
         """Execute ``cts:train`` via ``/v1/eval``.
 
-        Produces a set of classifiers from a list of labeled training documents.
+        Trains classifiers from labeled example nodes.
 
         Parameters
         ----------
         training_nodes : XqyExpression | list[XqyExpression] | None
-            The sequence of training nodes. These are nodes that represent members of
-            the classes.
+            Example nodes representing class members.
         labels : XqyExpression | list[XqyExpression] | None
-            A sequence of labels for the training nodes, in the order corresponding to
-            the training nodes.
+            Labels for the training nodes, in the same order.
         options : XqyExpression | None
-            Options with which to customize this operation. You can specify options as
-            either an XML element in the "cts:train" namespace, or as a map:map . The
-            options names below are XML element localnames. When using a map, replace
-            the hyphens with camel casing. For example, "an-option" becomes "anOption"
-            when used as a map:map key. The following is a sample options node :
-            <options xmlns="cts:train"> <classifier-type>supports</classifier-type>
-            <kernel>geodesic</kernel> </options> This function supports the following
-            options: < classifier-type > A string defining the kind of classifier to
-            produce, either weights or supports . The default is weights . < kernel > A
-            string defining which function to use for comparing documents. The default
-            is sqrt . Normalization (the values that end in -normalized ) brings
-            document vectors into the unit sphere, which may improve the mathematical
-            properties of the calculations. Possible values are: simple Model documents
-            as 1 or 0 for presence or absence of each term. simple-normalized Like
-            simple , but normalized by the square root of the document length. sqrt
-            Model documents using the square root of the term frequencies.
-            sqrt-normalized Like sqrt , but normalized by the sum of the term
-            frequencies. linear-normalized Model documents as the term frequencies
-            normalized by the square root of the sum of the squares of the term
-            frequencies. gaussian Compare documents using the Gaussian of the term
-            frequencies. Requires a classifier-type of supports . geodesic Compare
-            documents using the Riemann geodesic distance over term frequencies.
-            Requires a classifier-type of supports . < max-terms > An integer defining
-            the maximum number of terms to use to represent each document. If a positive
-            number M is given, then the M most discriminating terms are used; other
-            terms are dropped. The default is 0 (unlimited), but for larger documents a
-            value in 500 to 1000 range will produce much better results. < max-support >
-            A double specifying the maximum influence a single training node can have.
-            This parameter has a strong influence on performance. The default value of
-            1.0 should work well in most cases. Larger values means greater sensitivity
-            and may improve accuracy on small datasets, but give longer running times.
-            Smaller values mean less sensitivity and better resistance to mis-classified
-            documents, and shorter running times. < min-weight > A double specifying the
-            minimum weight a term can have and still be considered for inclusion in the
-            term vector. This parameter only applies to the term weight form of the
-            classifier. Smaller values mean longer term vectors and as a consequence
-            longer running times and greater memory consumption during classification,
-            but may also improve accuracy. The initial value may be adjusted downwards
-            during training if a class would otherwise have no terms in its output
-            vector. The default is is 0.01. < tolerance > How close the final solutions
-            to the constraint equations must be. Smaller values lead to a greater number
-            of iterations and longer running times. Larger values lead to less precise
-            classification. The default is 0.01. < epsilon > How close a value must be
-            to 0 to be counted as equal to 0. Since double arithmetic is not precise,
-            setting this value to exactly 0 will likely lead to non-convergence of the
-            algorithm. Smaller values lead to a greater number of iterations and longer
-            running times. Larger values lead to less precise classification. The
-            initial value may be adjusted downwards during execution if it is too large
-            to be useful. In general the higher the dimensionality (larger documents,
-            larger limits on the number of terms), the smaller this should be. The
-            default is 0.01. < max-iterations > The maximum number of iterations of the
-            constraint satisfaction algorithm to run. The algorithm usually converges
-            very quickly, so this parameter usually has no effect unless it is set very
-            low. The default is 500. <thresholds> A definition of the thresholds to use
-            in classification. This is a complex element with one or more <threshold>
-            children. You can specify both a default value and per-class values (as
-            computed from cts:thresholds ). The default value will apply to any classes
-            for which a per-class value is not specified. For example: <options
-            xmlns="cts:train"> <thresholds> <threshold>-1.0</threshold> <threshold
-            class="Example 1">-2.42</threshold> </thresholds> </options> For the initial
-            tuning phase of training your data, leave the value of this parameter at its
-            default value which is a very large negative number (-1.0e30). This will
-            allow you to accurately compute the threshold values when you run
-            cts:thresholds on the initial training data. Then you can use the calculated
-            threshold values when you run the secondary pass through the second part of
-            your training data. < use-db-config > A boolean value indicating whether to
-            use the current DB configuration for determining which terms to use. The
-            default is false , which means that only the indexing options in the options
-            node will be used for calculating the classifier. The options element also
-            includes indexing options in the http://marklogic.com/xdmp/database
-            namespace. These control which terms to use. Note that the use of certain
-            options, such as fast-case-sensitive-searches , will not impact final
-            results unless the term vector size is limited with the max-terms option.
-            Other options, such as phrase-throughs , will only generate terms if some
-            other option is also enabled (in this case fast-phrase-searches ). The
-            database options are the same as the database options shown for
-            cts:distinctive-terms .
+            Training settings, as a ``cts:train`` namespace element or a map (camelCase
+            keys). They cover the classifier form (``weights`` or ``supports``), the
+            kernel used to compare documents, per-document term limit, maximum support
+            per training node, minimum term weight, solver tolerance, epsilon and
+            iteration limit, class thresholds (see ``cts:thresholds``), and whether the
+            database index configuration chooses the terms. Indexing options in the
+            ``http://marklogic.com/xdmp/database`` namespace select the terms, as for
+            ``cts:distinctive-terms``.
         kwargs : dict
             Execution keywords: database, txid, output_type, timeout and namespaces.
 
@@ -18577,9 +13292,8 @@ class AsyncCtsService(_CtsConstructors):
         values : AtomicInput
             The values to look up.
         forest_ids : int | list[int] | XqyExpression | list[XqyExpression] | None
-            A sequence of IDs of forests to which the search will be constrained. An
-            empty sequence means to search all forests in the database. The default is
-            ().
+            Forest IDs that limit where the operation looks; empty or None means every
+            forest of the database.
         kwargs : dict
             Execution keywords: database, txid, output_type, timeout and namespaces.
 
@@ -18652,71 +13366,33 @@ class AsyncCtsService(_CtsConstructors):
         Parameters
         ----------
         subject : AtomicInput
-            The subjects to look up. When multiple values are specified, the query
-            matches if any value matches. When the empty sequence is specified, then
-            triples with any subject are matched.
+            Subjects to match; any one is enough, and an empty sequence matches every
+            value.
         predicate : AtomicInput
-            The predicates to look up. When multiple values are specified, the query
-            matches if any value matches. When the empty sequence is specified, then
-            triples with any subject are matched.
+            Predicates to match; any one is enough, and an empty sequence matches every
+            value.
         object : AtomicInput
-            The objects to look up. When multiple values are specified, the query
-            matches if any value matches. When the empty sequence is specified, then
-            triples with any subject are matched.
+            Objects to match; any one is enough, and an empty sequence matches every
+            value.
         operator : StringInput
-            If a single string is provided it is treated as the operator for the $object
-            values. If a sequence of three strings are provided, they give the operators
-            for $subject, $predicate and $object in turn. The default operator is "=".
-            Operators include: "sameTerm" Match triple index values which are the same
-            RDF term as $value. This compares aspects of values that are ignored in XML
-            Schema comparison semantics, like timezone and derived type of $value. "<"
-            Match range index values less than $value. "<=" Match range index values
-            less than or equal to $value. ">" Match range index values greater than
-            $value. ">=" Match range index values greater than or equal to $value. "="
-            Match range index values equal to $value. "!=" Match range index values not
-            equal to $value.
+            One operator applied to the objects, or three operators for subjects,
+            predicates and objects in turn; "=" when omitted. Accepted operators:
+            "sameTerm", "<", "<=", ">", ">=", "=", "!=". The native reference defines
+            each comparison.
         options : StringInput
-            Options. The default is (). Options include: "order-pso" Return results
-            ordered by predicate, then subject, then object. "order-sop" Return results
-            ordered by subject, then object, then predicate. "order-ops" Return results
-            ordered by object, then predicate, then subject. "quads" Return quads that
-            include values for the named graph that the triples are in. Requires the
-            collection lexicon enabled. "any" Values from any fragment should be
-            included. "document" Values from document fragments should be included.
-            "properties" Values from properties fragments should be included. "locks"
-            Values from locks fragments should be included. "fragment-frequency"
-            Frequency should be the number of fragments with an included value. This
-            option is used with cts:frequency . "item-frequency" Frequency should be the
-            number of occurrences of an included value. This option is used with
-            cts:frequency . "checked" Word positions should be checked when resolving
-            the query. "unchecked" Word positions should not be checked when resolving
-            the query. "too-many-positions-error" If too much memory is needed to
-            perform positions calculations to check whether a document matches a query,
-            return an XDMP-TOOMANYPOSITIONS error, instead of accepting the document as
-            a match. "eager" Perform work concurrently whilst returning triples from the
-            index - buffering some results into memory. This usually takes the shortest
-            time when returning a complete result. "lazy" Perform only some the work
-            concurrently before returning the first triple from the index, and most of
-            the work sequentially while iterating through the rest of the triples. This
-            usually takes the shortest time when returning a partial result.
-            "concurrent" Perform the work concurrently in another thread. This is a hint
-            to the query optimizer to help parallelize the lexicon work, allowing the
-            calling query to continue performing other work while the lexicon processing
-            occurs. This is especially useful in cases where multiple lexicon calls
-            occur in the same query (for example, resolving many facets in a single
-            query).
+            Native option strings; none by default. Options by purpose - result order:
+            "order-pso", "order-sop", "order-ops"; result format: "quads"; fragment
+            kinds: "any", "document", "properties", "locks"; frequency counting:
+            "fragment-frequency", "item-frequency"; evaluation: "checked", "unchecked",
+            "too-many-positions-error", "eager", "lazy", "concurrent". The native
+            reference describes each option.
         query : str | XqyExpression | None
-            Only include values in fragments selected by the cts:query , and compute
-            frequencies from this set of included values. The values do not need to
-            match the query, but they must occur in fragments selected by the query. The
-            fragments are not filtered to ensure they match the query, but instead
-            selected in the same manner as "unfiltered" cts:search operations. If a
-            string is entered, the string is treated as a cts:word-query of the
-            specified string.
+            Restricts the lexicon to fragments the query selects, and frequencies are
+            counted over those fragments only. Selection is unfiltered, as in an
+            unfiltered search, so a value need only occur in a selected fragment.
         forest_ids : int | list[int] | XqyExpression | list[XqyExpression] | None
-            A sequence of IDs of forests to which the search will be constrained. An
-            empty sequence means to search all forests in the database. The default is
-            ().
+            Forest IDs that limit where the operation looks; empty or None means every
+            forest of the database.
         kwargs : dict
             Execution keywords: database, txid, output_type, timeout and namespaces.
 
@@ -18796,74 +13472,31 @@ class AsyncCtsService(_CtsConstructors):
     ) -> list[str] | list[bytes]:
         """Execute ``cts:uri-match`` via ``/v1/eval``.
 
-        Returns values from the URI lexicon that match the specified wildcard
-        pattern.
+        Lists entries of the URI lexicon that match a pattern.
 
         Parameters
         ----------
         pattern : str | XqyExpression
             Wildcard pattern to match.
         options : StringInput
-            Options. The default is (). Options include: "case-sensitive" A
-            case-sensitive match. "case-insensitive" A case-insensitive match.
-            "diacritic-sensitive" A diacritic-sensitive match. "diacritic-insensitive" A
-            diacritic-insensitive match. "ascending" URIs should be returned in
-            ascending order. "descending" URIs should be returned in descending order.
-            "any" URIs from any fragment should be included. "document" URIs from
-            document fragments should be included. "properties" URIs from properties
-            fragments should be included. "locks" URIs from locks fragments should be
-            included. "frequency-order" URIs should be returned ordered by frequency.
-            "item-order" URIs should be returned ordered by item. "limit= N " Return no
-            more than N URIs. You should not use this option with the "skip" option. Use
-            "truncate" instead. "skip= N " Skip over fragments selected by the cts:query
-            to treat the Nth fragment as the first fragment. URIs from skipped fragments
-            are not included. This option affects the number of fragments selected by
-            the cts:query to calculate frequencies. Only applies when a $query parameter
-            is specified. "sample= N " Return only URIs from the first N fragments after
-            skip selected by the cts:query . This option does not affect the number of
-            fragments selected by the cts:query to calculate frequencies. Only applies
-            when a $query parameter is specified. "truncate= N " Include only URIs from
-            the first N fragments after skip selected by the cts:query . This option
-            also affects the number of fragments selected by the cts:query to calculate
-            frequencies. Only applies when a $query parameter is specified.
-            "score-logtfidf" Compute scores using the logtfidf method. Only applies when
-            a $query parameter is specified. "score-logtf" Compute scores using the
-            logtf method. Only applies when a $query parameter is specified.
-            "score-simple" Compute scores using the simple method. Only applies when a
-            $query parameter is specified. "score-random" Compute scores using the
-            random method. Only applies when a $query parameter is specified.
-            "score-zero" Compute all scores as zero. Only applies when a $query
-            parameter is specified. "checked" Word positions should be checked when
-            resolving the query. "unchecked" Word positions should not be checked when
-            resolving the query. "too-many-positions-error" If too much memory is needed
-            to perform positions calculations to check whether a document matches a
-            query, return an XDMP-TOOMANYPOSITIONS error, instead of accepting the
-            document as a match. "eager" Perform most of the work concurrently before
-            returning the first item from the indexes, and only some of the work
-            sequentially while iterating through the rest of the items. This usually
-            takes the shortest time for a complete item-order result or for any
-            frequency-order result. "lazy" Perform only some the work concurrently
-            before returning the first item from the indexes, and most of the work
-            sequentially while iterating through the rest of the items. This usually
-            takes the shortest time for a small item-order partial result. "concurrent"
-            Perform the work concurrently in another thread. This is a hint to the query
-            optimizer to help parallelize the lexicon work, allowing the calling query
-            to continue performing other work while the lexicon processing occurs. This
-            is especially useful in cases where multiple lexicon calls occur in the same
-            query (for example, resolving many facets in a single query). "map" Return
-            results as a single map:map value instead of as an xs:string* sequence .
+            Native option strings; none by default. Options by purpose - matching
+            sensitivity: "<kind>-sensitive" or "<kind>-insensitive" for case and
+            diacritic; result order: "ascending", "descending", "frequency-order",
+            "item-order"; fragment kinds: "any", "document", "properties", "locks";
+            result size: "limit=N", "skip=N", "sample=N", "truncate=N"; scoring:
+            "score-logtfidf", "score-logtf", "score-simple", "score-random",
+            "score-zero"; evaluation: "checked", "unchecked",
+            "too-many-positions-error", "eager", "lazy", "concurrent", "map". The native
+            reference describes each option.
         query : str | XqyExpression | None
-            Only include URIs from fragments selected by the cts:query , and compute
-            frequencies from this set of included URIs. The fragments are not filtered
-            to ensure they match the query, but instead selected in the same manner as
-            "unfiltered" cts:search operations. If a string is entered, the string is
-            treated as a cts:word-query of the specified string.
+            Restricts the result to fragments the query selects, and frequencies are
+            counted over those fragments only. Selection is unfiltered.
         quality_weight : float | XqyExpression | None
-            A document quality weight to use when computing scores. The default is 1.0.
+            Multiplier applied to document quality in relevance scores; the server uses
+            1.0 when omitted.
         forest_ids : int | list[int] | XqyExpression | list[XqyExpression] | None
-            A sequence of IDs of forests to which the search will be constrained. An
-            empty sequence means to search all forests in the database. The default is
-            ().
+            Forest IDs that limit where the operation looks; empty or None means every
+            forest of the database.
         pos : Position | PositionRange | None
             One-based position, or an inclusive two-item [start, end] range.
             Positions accept positive integers or fn.last().
@@ -18920,17 +13553,16 @@ class AsyncCtsService(_CtsConstructors):
     ) -> list:
         """Execute ``cts:valid-document-patch-path`` via ``/v1/eval``.
 
-        Parses path expressions and resolves namespaces using the $map
-        parameter.
+        Checks whether a path is usable in a document patch, resolving prefixes from the
+        optional namespace map.
 
         Parameters
         ----------
         string : str | XqyExpression
             The path to be tested as a string.
         map : XqyExpression | None
-            A map of namespace bindings. The keys should be namespace prefixes and the
-            values should be namespace URIs. These namespace bindings will be added to
-            the in-scope namespace bindings in the evaluation of the path.
+            Map from namespace prefix to namespace URI, added to the in-scope bindings
+            used for the path.
         kwargs : dict
             Execution keywords: database, txid, output_type, timeout and namespaces.
 
@@ -18969,17 +13601,16 @@ class AsyncCtsService(_CtsConstructors):
     ) -> list:
         """Execute ``cts:valid-extract-path`` via ``/v1/eval``.
 
-        Parses path expressions and resolves namespaces using the $map
-        parameter.
+        Checks whether a path is usable for extracting document data, resolving prefixes
+        from the optional namespace map.
 
         Parameters
         ----------
         string : str | XqyExpression
             The path to be tested as a string.
         map : XqyExpression | None
-            A map of namespace bindings. The keys should be namespace prefixes and the
-            values should be namespace URIs. These namespace bindings will be added to
-            the in-scope namespace bindings in the evaluation of the path.
+            Map from namespace prefix to namespace URI, added to the in-scope bindings
+            used for the path.
         kwargs : dict
             Execution keywords: database, txid, output_type, timeout and namespaces.
 
@@ -19017,8 +13648,8 @@ class AsyncCtsService(_CtsConstructors):
     ) -> list:
         """Execute ``cts:valid-index-path`` via ``/v1/eval``.
 
-        Parses path expressions and resolves namespaces based on the server run-
-        time environment.
+        Checks whether a path is valid for a path index, resolving prefixes from the
+        server environment.
 
         Parameters
         ----------
@@ -19064,17 +13695,16 @@ class AsyncCtsService(_CtsConstructors):
     ) -> list:
         """Execute ``cts:valid-optic-path`` via ``/v1/eval``.
 
-        Parses path expressions and resolves namespaces using the $map
-        parameter.
+        Checks whether a path is usable in an Optic expression, resolving prefixes from
+        the optional namespace map.
 
         Parameters
         ----------
         string : str | XqyExpression
             The path to be tested as a string.
         map : XqyExpression | None
-            A map of namespace bindings. The keys should be namespace prefixes and the
-            values should be namespace URIs. These namespace bindings will be added to
-            the in-scope namespace bindings in the evaluation of the path.
+            Map from namespace prefix to namespace URI, added to the in-scope bindings
+            used for the path.
         kwargs : dict
             Execution keywords: database, txid, output_type, timeout and namespaces.
 
@@ -19113,17 +13743,16 @@ class AsyncCtsService(_CtsConstructors):
     ) -> list:
         """Execute ``cts:valid-tde-context`` via ``/v1/eval``.
 
-        Parses path expressions and resolves namespaces using the $map
-        parameter.
+        Checks whether a path is usable as a TDE template context, resolving prefixes
+        from the optional namespace map.
 
         Parameters
         ----------
         string : str | XqyExpression
             The path to be tested as a string.
         map : XqyExpression | None
-            A map of namespace bindings. The keys should be namespace prefixes and the
-            values should be namespace URIs. These namespace bindings will be added to
-            the in-scope namespace bindings in the evaluation of the path.
+            Map from namespace prefix to namespace URI, added to the in-scope bindings
+            used for the path.
         kwargs : dict
             Execution keywords: database, txid, output_type, timeout and namespaces.
 
@@ -19166,8 +13795,7 @@ class AsyncCtsService(_CtsConstructors):
     ) -> list:
         """Execute ``cts:value-co-occurrences`` via ``/v1/eval``.
 
-        Returns value co-occurrences (that is, pairs of values, both of which
-        appear in the same fragment) from the specified value lexicon(s).
+        Lists pairs of value lexicon entries found together in one fragment.
 
         Parameters
         ----------
@@ -19176,81 +13804,25 @@ class AsyncCtsService(_CtsConstructors):
         range_index_2 : XqyExpression
             A reference to a range index.
         options : StringInput
-            Options. The default is (). Options include: "ascending" Co-occurrences
-            should be returned in ascending order. "descending" Co-occurrences should be
-            returned in descending order. "any" Co-occurrences from any fragment should
-            be included. "document" Co-occurrences from document fragments should be
-            included. "properties" Co-occurrences from properties fragments should be
-            included. "locks" Co-occurrences from locks fragments should be included.
-            "frequency-order" Co-occurrences should be returned ordered by frequency.
-            "item-order" Co-occurrences should be returned ordered by item.
-            "fragment-frequency" Frequency should be the number of fragments with an
-            included co-occurrences. This option is used with cts:frequency .
-            "item-frequency" Frequency should be the number of occurrences of an
-            included co-occurrence. This option is used with cts:frequency . "timezone=
-            TZ " Return timezone sensitive values (dateTime, time, date, gYearMonth,
-            gYear, gMonth, and gDay) adjusted to the timezone specified by TZ . Example
-            timezones: Z, -08:00, +01:00. "ordered" Include co-occurrences only when the
-            value from the first lexicon appears before the value from the second
-            lexicon. Requires that word positions be enabled for both lexicons.
-            "proximity= N " Include co-occurrences only when the values appear within N
-            words of each other. Requires that word positions be enabled for both
-            lexicons. "limit= N " Return no more than N co-occurrences. You should not
-            use this option with the "skip" option. Use "truncate" instead. "skip= N "
-            Skip over fragments selected by the cts:query to treat the Nth fragment as
-            the first fragment. Co-occurrences from skipped fragments are not included.
-            This option affects the number of fragments selected by the cts:query to
-            calculate frequencies. Only applies when a $query parameter is specified.
-            "sample= N " Return only co-occurrences from the first N fragments after
-            skip selected by the cts:query . This option does not affect the number of
-            fragments selected by the cts:query to calculate frequencies. Only applies
-            when a $query parameter is specified. Return only co-occurrences from the
-            first N fragments after skip selected by the cts:query , bit do not affect
-            frequencies. Only applies when a $query parameter is specified. "truncate= N
-            " Include only co-occurrences from the first N fragments after skip selected
-            by the cts:query . This option also affects the number of fragments selected
-            by the cts:query to calculate frequencies. Only applies when a $query
-            parameter is specified. "score-logtfidf" Compute scores using the logtfidf
-            method. Only applies when a $query parameter is specified. "score-logtf"
-            Compute scores using the logtf method. Only applies when a $query parameter
-            is specified. "score-simple" Compute scores using the simple method. Only
-            applies when a $query parameter is specified. "score-random" Compute scores
-            using the random method. Only applies when a $query parameter is specified.
-            "score-zero" Compute all scores as zero. Only applies when a $query
-            parameter is specified. "checked" Word positions should be checked when
-            resolving the query. "unchecked" Word positions should not be checked when
-            resolving the query. "too-many-positions-error" If too much memory is needed
-            to perform positions calculations to check whether a document matches a
-            query, return an XDMP-TOOMANYPOSITIONS error, instead of accepting the
-            document as a match. "eager" Perform most of the work concurrently before
-            returning the first item from the indexes, and only some of the work
-            sequentially while iterating through the rest of the items. This usually
-            takes the shortest time for a complete item-order result or for any
-            frequency-order result. "lazy" Perform only some the work concurrently
-            before returning the first item from the indexes, and most of the work
-            sequentially while iterating through the rest of the items. This usually
-            takes the shortest time for a small item-order partial result. "concurrent"
-            Perform the work concurrently in another thread. This is a hint to the query
-            optimizer to help parallelize the lexicon work, allowing the calling query
-            to continue performing other work while the lexicon processing occurs. This
-            is especially useful in cases where multiple lexicon calls occur in the same
-            query (for example, resolving many facets in a single query). "map" Return
-            results as a single map:map value instead of as an
-            element(cts:co-occurrence)* sequence .
+            Native option strings; none by default. Options by purpose - result order:
+            "ascending", "descending", "frequency-order", "item-order"; co-occurrence:
+            "ordered", "proximity=N"; fragment kinds: "any", "document", "properties",
+            "locks"; frequency counting: "fragment-frequency", "item-frequency"; index
+            selection: "timezone=TZ"; result size: "limit=N", "skip=N", "sample=N",
+            "truncate=N"; scoring: "score-logtfidf", "score-logtf", "score-simple",
+            "score-random", "score-zero"; evaluation: "checked", "unchecked",
+            "too-many-positions-error", "eager", "lazy", "concurrent", "map". The native
+            reference describes each option.
         query : str | XqyExpression | None
-            Only include co-occurrences in fragments selected by the cts:query , and
-            compute frequencies from this set of included co-occurrences. The
-            co-occurrences do not need to match the query, but they must occur in
-            fragments selected by the query. The fragments are not filtered to ensure
-            they match the query, but instead selected in the same manner as
-            "unfiltered" cts:search operations. If a string is entered, the string is
-            treated as a cts:word-query of the specified string.
+            Restricts co-occurrences to fragments the query selects, and frequencies are
+            counted over those fragments only. Selection is unfiltered, so a pair need
+            only occur in a selected fragment.
         quality_weight : float | XqyExpression | None
-            A document quality weight to use when computing scores. The default is 1.0.
+            Multiplier applied to document quality in relevance scores; the server uses
+            1.0 when omitted.
         forest_ids : int | list[int] | XqyExpression | list[XqyExpression] | None
-            A sequence of IDs of forests to which the search will be constrained. An
-            empty sequence means to search all forests in the database. The default is
-            ().
+            Forest IDs that limit where the operation looks; empty or None means every
+            forest of the database.
         kwargs : dict
             Execution keywords: database, txid, output_type, timeout and namespaces.
 
@@ -19301,86 +13873,36 @@ class AsyncCtsService(_CtsConstructors):
     ) -> list[ValueHit]:
         """Execute ``cts:value-match`` via ``/v1/eval``.
 
-        Returns values from the specified value lexicon(s) that match the
-        specified wildcard pattern.
+        Lists entries of the value lexicon that match a pattern.
 
         Parameters
         ----------
         range_indexes : XqyExpression | list[XqyExpression] | None
             A sequence of references to range indexes.
         pattern : str | int | float | bool | XqyExpression
-            A pattern to match. The parameter type must match the lexicon type. String
-            parameters may include wildcard characters.
+            Pattern to match, of the same type as the lexicon; strings may use
+            wildcards.
         options : StringInput
-            Options. The default is (). Options include: "case-sensitive" A
-            case-sensitive match. "case-insensitive" A case-insensitive match.
-            "diacritic-sensitive" A diacritic-sensitive match. "diacritic-insensitive" A
-            diacritic-insensitive match. "ascending" Values should be returned in
-            ascending order. "descending" Values should be returned in descending order.
-            "any" Values from any fragment should be included. "document" Values from
-            document fragments should be included. "properties" Values from properties
-            fragments should be included. "locks" Values from locks fragments should be
-            included. "frequency-order" Values should be returned ordered by frequency.
-            "item-order" Values should be returned ordered by item. "fragment-frequency"
-            Frequency should be the number of fragments with an included value. This
-            option is used with cts:frequency . "item-frequency" Frequency should be the
-            number of occurrences of an included value. This option is used with
-            cts:frequency . "timezone= TZ " Return timezone sensitive values (dateTime,
-            time, date, gYearMonth, gYear, gMonth, and gDay) adjusted to the timezone
-            specified by TZ . Example timezones: Z, -08:00, +01:00. "limit= N " Return
-            no more than N values. You should not use this option with the "skip"
-            option. Use "truncate" instead. "skip= N " Skip over fragments selected by
-            the cts:query to treat the Nth fragment as the first fragment. Values from
-            skipped fragments are not included. This option affects the number of
-            fragments selected by the cts:query to calculate frequencies. Only applies
-            when a $query parameter is specified. "sample= N " Return only values from
-            the first N fragments after skip selected by the cts:query . This option
-            does not affect the number of fragments selected by the cts:query to
-            calculate frequencies. Only applies when a $query parameter is specified.
-            "truncate= N " Include only values from the first N fragments after skip
-            selected by the cts:query . This option also affects the number of fragments
-            selected by the cts:query to calculate frequencies. Only applies when a
-            $query parameter is specified. "score-logtfidf" Compute scores using the
-            logtfidf method. Only applies when a $query parameter is specified.
-            "score-logtf" Compute scores using the logtf method. Only applies when a
-            $query parameter is specified. "score-simple" Compute scores using the
-            simple method. Only applies when a $query parameter is specified.
-            "score-random" Compute scores using the random method. Only applies when a
-            $query parameter is specified. "score-zero" Compute all scores as zero. Only
-            applies when a $query parameter is specified. "checked" Word positions
-            should be checked when resolving the query. "unchecked" Word positions
-            should not be checked when resolving the query. "too-many-positions-error"
-            If too much memory is needed to perform positions calculations to check
-            whether a document matches a query, return an XDMP-TOOMANYPOSITIONS error,
-            instead of accepting the document as a match. "eager" Perform most of the
-            work concurrently before returning the first item from the indexes, and only
-            some of the work sequentially while iterating through the rest of the items.
-            This usually takes the shortest time for a complete item-order result or for
-            any frequency-order result. "lazy" Perform only some the work concurrently
-            before returning the first item from the indexes, and most of the work
-            sequentially while iterating through the rest of the items. This usually
-            takes the shortest time for a small item-order partial result. "concurrent"
-            Perform the work concurrently in another thread. This is a hint to the query
-            optimizer to help parallelize the lexicon work, allowing the calling query
-            to continue performing other work while the lexicon processing occurs. This
-            is especially useful in cases where multiple lexicon calls occur in the same
-            query (for example, resolving many facets in a single query). "map" Return
-            results as a single map:map value instead of as an xs:anyAtomicType*
-            sequence .
+            Native option strings; none by default. Options by purpose - matching
+            sensitivity: "<kind>-sensitive" or "<kind>-insensitive" for case and
+            diacritic; result order: "ascending", "descending", "frequency-order",
+            "item-order"; fragment kinds: "any", "document", "properties", "locks";
+            frequency counting: "fragment-frequency", "item-frequency"; index selection:
+            "timezone=TZ"; result size: "limit=N", "skip=N", "sample=N", "truncate=N";
+            scoring: "score-logtfidf", "score-logtf", "score-simple", "score-random",
+            "score-zero"; evaluation: "checked", "unchecked",
+            "too-many-positions-error", "eager", "lazy", "concurrent", "map". The native
+            reference describes each option.
         query : str | XqyExpression | None
-            Only include values in fragments selected by the cts:query , and compute
-            frequencies from this set of included values. The values do not need to
-            match the query, but they must occur in fragments selected by the query. The
-            fragments are not filtered to ensure they match the query, but instead
-            selected in the same manner as "unfiltered" cts:search operations. If a
-            string is entered, the string is treated as a cts:word-query of the
-            specified string.
+            Restricts the lexicon to fragments the query selects, and frequencies are
+            counted over those fragments only. Selection is unfiltered, as in an
+            unfiltered search, so a value need only occur in a selected fragment.
         quality_weight : float | XqyExpression | None
-            A document quality weight to use when computing scores. The default is 1.0.
+            Multiplier applied to document quality in relevance scores; the server uses
+            1.0 when omitted.
         forest_ids : int | list[int] | XqyExpression | list[XqyExpression] | None
-            A sequence of IDs of forests to which the search will be constrained. An
-            empty sequence means to search all forests in the database. The default is
-            ().
+            Forest IDs that limit where the operation looks; empty or None means every
+            forest of the database.
         pos : Position | PositionRange | None
             One-based position, or an inclusive two-item [start, end] range.
             Positions accept positive integers or fn.last().
@@ -19442,88 +13964,35 @@ class AsyncCtsService(_CtsConstructors):
     ) -> list:
         """Execute ``cts:value-ranges`` via ``/v1/eval``.
 
-        Returns value ranges from the specified value lexicon(s).
+        Groups the entries of the value lexicon into buckets.
 
         Parameters
         ----------
         range_indexes : XqyExpression | list[XqyExpression] | None
             A sequence of references to range indexes.
         bounds : AtomicInput
-            A sequence of range bounds. The types must match the lexicon type. The
-            values must be in strictly ascending order, otherwise an exception is
-            thrown.
+            Bucket boundaries of the lexicon's type, strictly increasing (otherwise an
+            error is raised).
         options : StringInput
-            Options. The default is (). Options include: "ascending" Ranges should be
-            returned in ascending order. "descending" Ranges should be returned in
-            descending order. "empties" Include fully-bounded ranges whose frequency is
-            0. These ranges will have no minimum or maximum value. Only empty ranges
-            that have both their upper and lower bounds specified in the $bounds options
-            are returned; any empty ranges that are less than the first bound or greater
-            than the last bound are not returned. For example, if you specify 4 bounds
-            and there are no results for any of the bounds, 3 elements are returned (not
-            5 elements). "any" Values from any fragment should be included. "document"
-            Values from document fragments should be included. "properties" Values from
-            properties fragments should be included. "locks" Values from locks fragments
-            should be included. "frequency-order" Ranges should be returned ordered by
-            frequency. "item-order" Ranges should be returned ordered by item.
-            "fragment-frequency" Frequency should be the number of fragments with an
-            included value. This option is used with cts:frequency . "item-frequency"
-            Frequency should be the number of occurrences of an included value. This
-            option is used with cts:frequency . "timezone= TZ " Return timezone
-            sensitive values (dateTime, time, date, gYearMonth, gYear, gMonth, and gDay)
-            adjusted to the timezone specified by TZ . Example timezones: Z, -08:00,
-            +01:00. "limit= N " Return no more than N ranges. You should not use this
-            option with the "skip" option. Use "truncate" instead. "skip= N " Skip over
-            fragments selected by the cts:query to treat the Nth fragment as the first
-            fragment. Values from skipped fragments are not included. This option
-            affects the number of fragments selected by the cts:query to calculate
-            frequencies. Only applies when a $query parameter is specified. "sample= N "
-            Return only ranges for buckets with at least one value from the first N
-            fragments after skip selected by the cts:query . This option does not affect
-            the number of fragments selected by the cts:query to calculate frequencies.
-            Only applies when a $query parameter is specified. "truncate= N " Include
-            only values from the first N fragments after skip selected by the cts:query
-            . This option also affects the number of fragments selected by the cts:query
-            to calculate frequencies. Only applies when a $query parameter is specified.
-            "score-logtfidf" Compute scores using the logtfidf method. Only applies when
-            a $query parameter is specified. "score-logtf" Compute scores using the
-            logtf method. Only applies when a $query parameter is specified.
-            "score-simple" Compute scores using the simple method. Only applies when a
-            $query parameter is specified. "score-random" Compute scores using the
-            random method. Only applies when a $query parameter is specified.
-            "score-zero" Compute all scores as zero. Only applies when a $query
-            parameter is specified. "checked" Word positions should be checked when
-            resolving the query. "unchecked" Word positions should not be checked when
-            resolving the query. "too-many-positions-error" If too much memory is needed
-            to perform positions calculations to check whether a document matches a
-            query, return an XDMP-TOOMANYPOSITIONS error, instead of accepting the
-            document as a match. "eager" Perform most of the work concurrently before
-            returning the first item from the indexes, and only some of the work
-            sequentially while iterating through the rest of the items. This usually
-            takes the shortest time for a complete item-order result or for any
-            frequency-order result. "lazy" Perform only some the work concurrently
-            before returning the first item from the indexes, and most of the work
-            sequentially while iterating through the rest of the items. This usually
-            takes the shortest time for a small item-order partial result. "concurrent"
-            Perform the work concurrently in another thread. This is a hint to the query
-            optimizer to help parallelize the lexicon work, allowing the calling query
-            to continue performing other work while the lexicon processing occurs. This
-            is especially useful in cases where multiple lexicon calls occur in the same
-            query (for example, resolving many facets in a single query).
+            Native option strings; none by default. Options by purpose - result order:
+            "ascending", "descending", "frequency-order", "item-order"; bucket output:
+            "empties"; result size: "limit=N", "skip=N", "sample=N", "truncate=N";
+            fragment kinds: "any", "document", "properties", "locks"; frequency
+            counting: "fragment-frequency", "item-frequency"; index selection:
+            "timezone=TZ"; scoring: "score-logtfidf", "score-logtf", "score-simple",
+            "score-random", "score-zero"; evaluation: "checked", "unchecked",
+            "too-many-positions-error", "eager", "lazy", "concurrent". The native
+            reference describes each option.
         query : str | XqyExpression | None
-            Only include values in fragments selected by the cts:query , and compute
-            frequencies from this set of included values. The values do not need to
-            match the query, but they must occur in fragments selected by the query. The
-            fragments are not filtered to ensure they match the query, but instead
-            selected in the same manner as "unfiltered" cts:search operations. If a
-            string is entered, the string is treated as a cts:word-query of the
-            specified string.
+            Restricts the lexicon to fragments the query selects, and frequencies are
+            counted over those fragments only. Selection is unfiltered, as in an
+            unfiltered search, so a value need only occur in a selected fragment.
         quality_weight : float | XqyExpression | None
-            A document quality weight to use when computing scores. The default is 1.0.
+            Multiplier applied to document quality in relevance scores; the server uses
+            1.0 when omitted.
         forest_ids : int | list[int] | XqyExpression | list[XqyExpression] | None
-            A sequence of IDs of forests to which the search will be constrained. An
-            empty sequence means to search all forests in the database. The default is
-            ().
+            Forest IDs that limit where the operation looks; empty or None means every
+            forest of the database.
         kwargs : dict
             Execution keywords: database, txid, output_type, timeout and namespaces.
 
@@ -19572,85 +14041,32 @@ class AsyncCtsService(_CtsConstructors):
     ) -> list:
         """Execute ``cts:value-tuples`` via ``/v1/eval``.
 
-        Returns value co-occurrence tuples (that is, tuples of values, each of
-        which appear in the same fragment) from the specified value lexicons.
+        Lists tuples of entries, one per lexicon, that occur together in one fragment.
 
         Parameters
         ----------
         range_indexes : XqyExpression | list[XqyExpression] | None
             A sequence of references to range indexes.
         options : StringInput
-            Options. The default is (). Options include: "ascending" Co-occurrences
-            should be returned in ascending order. "descending" Co-occurrences should be
-            returned in descending order. "any" Co-occurrences from any fragment should
-            be included. "document" Co-occurrences from document fragments should be
-            included. "properties" Co-occurrences from properties fragments should be
-            included. "locks" Co-occurrences from locks fragments should be included.
-            "frequency-order" Co-occurrences should be returned ordered by frequency.
-            "item-order" Co-occurrences should be returned ordered by item.
-            "fragment-frequency" Frequency should be the number of fragments with an
-            included co-occurrences. This option is used with cts:frequency .
-            "item-frequency" Frequency should be the number of occurrences of an
-            included co-occurrence. This option is used with cts:frequency . "timezone=
-            TZ " Return timezone sensitive values (dateTime, time, date, gYearMonth,
-            gYear, gMonth, and gDay) adjusted to the timezone specified by TZ . Example
-            timezones: Z, -08:00, +01:00. "ordered" Include co-occurrences only when the
-            value from the first lexicon appears before the value from the second
-            lexicon. Requires that word positions be enabled for both lexicons.
-            "proximity= N " Include co-occurrences only when the values appear within N
-            words of each other. Requires that word positions be enabled for both
-            lexicons. "limit= N " Return no more than N tuples. You should not use this
-            option with the "skip" option. Use "truncate" instead. "skip= N " Skip over
-            fragments selected by the cts:query to treat the Nth fragment as the first
-            fragment. Co-occurrences from skipped fragments are not included. This
-            option affects the number of fragments selected by the cts:query to
-            calculate frequencies. Only applies when a $query parameter is specified.
-            "sample= N " Return only co-occurrences from the first N fragments after
-            skip selected by the cts:query . This option does not affect the number of
-            fragments selected by the cts:query to calculate frequencies. Only applies
-            when a $query parameter is specified. "truncate= N " Include only
-            co-occurrences from the first N fragments after skip selected by the
-            cts:query . This option also affects the number of fragments selected by the
-            cts:query to calculate frequencies. Only applies when a $query parameter is
-            specified. "score-logtfidf" Compute scores using the logtfidf method. Only
-            applies when a $query parameter is specified. "score-logtf" Compute scores
-            using the logtf method. Only applies when a $query parameter is specified.
-            "score-simple" Compute scores using the simple method. Only applies when a
-            $query parameter is specified. "score-random" Compute scores using the
-            random method. Only applies when a $query parameter is specified.
-            "score-zero" Compute all scores as zero. Only applies when a $query
-            parameter is specified. "checked" Word positions should be checked when
-            resolving the query. "unchecked" Word positions should not be checked when
-            resolving the query. "too-many-positions-error" If too much memory is needed
-            to perform positions calculations to check whether a document matches a
-            query, return an XDMP-TOOMANYPOSITIONS error, instead of accepting the
-            document as a match. "eager" Perform most of the work concurrently before
-            returning the first item from the indexes, and only some of the work
-            sequentially while iterating through the rest of the items. This usually
-            takes the shortest time for a complete item-order result or for any
-            frequency-order result. "lazy" Perform only some the work concurrently
-            before returning the first item from the indexes, and most of the work
-            sequentially while iterating through the rest of the items. This usually
-            takes the shortest time for a small item-order partial result. "concurrent"
-            Perform the work concurrently in another thread. This is a hint to the query
-            optimizer to help parallelize the lexicon work, allowing the calling query
-            to continue performing other work while the lexicon processing occurs. This
-            is especially useful in cases where multiple lexicon calls occur in the same
-            query (for example, resolving many facets in a single query).
+            Native option strings; none by default. Options by purpose - result order:
+            "ascending", "descending", "frequency-order", "item-order"; co-occurrence:
+            "ordered", "proximity=N"; fragment kinds: "any", "document", "properties",
+            "locks"; frequency counting: "fragment-frequency", "item-frequency"; index
+            selection: "timezone=TZ"; result size: "limit=N", "skip=N", "sample=N",
+            "truncate=N"; scoring: "score-logtfidf", "score-logtf", "score-simple",
+            "score-random", "score-zero"; evaluation: "checked", "unchecked",
+            "too-many-positions-error", "eager", "lazy", "concurrent". The native
+            reference describes each option.
         query : str | XqyExpression | None
-            Only include co-occurrences in fragments selected by the cts:query , and
-            compute frequencies from this set of included co-occurrences. The
-            co-occurrences do not need to match the query, but they must occur in
-            fragments selected by the query. The fragments are not filtered to ensure
-            they match the query, but instead selected in the same manner as
-            "unfiltered" cts:search operations. If a string is entered, the string is
-            treated as a cts:word-query of the specified string.
+            Restricts tuples to fragments the query selects, and frequencies are counted
+            over those fragments only. Selection is unfiltered, so a tuple need only
+            occur in a selected fragment.
         quality_weight : float | XqyExpression | None
-            A document quality weight to use when computing scores. The default is 1.0.
+            Multiplier applied to document quality in relevance scores; the server uses
+            1.0 when omitted.
         forest_ids : int | list[int] | XqyExpression | list[XqyExpression] | None
-            A sequence of IDs of forests to which the search will be constrained. An
-            empty sequence means to search all forests in the database. The default is
-            ().
+            Forest IDs that limit where the operation looks; empty or None means every
+            forest of the database.
         kwargs : dict
             Execution keywords: database, txid, output_type, timeout and namespaces.
 
@@ -19697,18 +14113,19 @@ class AsyncCtsService(_CtsConstructors):
     ) -> list:
         """Execute ``cts:variance`` via ``/v1/eval``.
 
-        Returns a frequency-weighted sample variance given a value lexicon.
+        Computes the frequency-weighted sample variance of a value lexicon.
 
         Parameters
         ----------
         range_index : XqyExpression
-            Reference to a range index. The type of the range index must be numeric.
+            Reference to a numeric range index.
         options : StringInput
-            Same as the "options" parameter in cts:aggregate .
+            Aggregate options, as for ``cts:aggregate``.
         query : str | XqyExpression | None
-            Same as the "query" parameter in cts:aggregate .
+            Restricts the input values to fragments the query selects, as for
+            ``cts:aggregate``.
         forest_ids : int | list[int] | XqyExpression | list[XqyExpression] | None
-            Same as the "forest-ids" parameter in cts:aggregate .
+            Forest IDs that limit where the operation looks, as for ``cts:aggregate``.
         kwargs : dict
             Execution keywords: database, txid, output_type, timeout and namespaces.
 
@@ -19754,19 +14171,19 @@ class AsyncCtsService(_CtsConstructors):
     ) -> list:
         """Execute ``cts:variance-p`` via ``/v1/eval``.
 
-        Returns a frequency-weighted variance of the population given a value
-        lexicon.
+        Computes the frequency-weighted variance of the population of a value lexicon.
 
         Parameters
         ----------
         range_index : XqyExpression
-            Reference to a range index. The type of the range index must be numeric.
+            Reference to a numeric range index.
         options : StringInput
-            Same as the "options" parameter in cts:aggregate .
+            Aggregate options, as for ``cts:aggregate``.
         query : str | XqyExpression | None
-            Same as the "query" parameter in cts:aggregate .
+            Restricts the input values to fragments the query selects, as for
+            ``cts:aggregate``.
         forest_ids : int | list[int] | XqyExpression | list[XqyExpression] | None
-            Same as the "forest-ids" parameter in cts:aggregate .
+            Forest IDs that limit where the operation looks, as for ``cts:aggregate``.
         kwargs : dict
             Execution keywords: database, txid, output_type, timeout and namespaces.
 
@@ -19810,21 +14227,17 @@ class AsyncCtsService(_CtsConstructors):
     ) -> list:
         """Execute ``cts:walk`` via ``/v1/eval``.
 
-        Walks a node, evaluating an expression with any text matching a query.
+        Visits each text match of a query in a node and evaluates an expression for it.
 
         Parameters
         ----------
         node : XqyExpression
-            A node to walk. The node must be either a document node or an element node;
-            it cannot be a text node.
+            Document or element node to process (text nodes are not accepted).
         query : str | XqyExpression
-            A query specifying the text on which to evaluate the expression. If a string
-            is entered, the string is treated as a cts:word-query of the specified
-            string.
+            Query whose text matches are processed; a plain string acts as a word query.
         expr : XqyExpression | list[XqyExpression] | None
-            An expression to evaluate with matching text. You can use the variables
-            $cts:text , $cts:node , $cts:queries , $cts:start , and $cts:action
-            (described below) in the expression.
+            Expression evaluated per text match; it can refer to the ``$cts:*`` match
+            variables (text, node, queries, start, action).
         kwargs : dict
             Execution keywords: database, txid, output_type, timeout and namespaces.
 
@@ -19874,55 +14287,24 @@ class AsyncCtsService(_CtsConstructors):
         pattern : str | XqyExpression
             A wildcard pattern to match.
         options : StringInput
-            Options. The default is (). Options include: "case-sensitive" A
-            case-sensitive match. "case-insensitive" A case-insensitive match.
-            "diacritic-sensitive" A diacritic-sensitive match. "diacritic-insensitive" A
-            diacritic-insensitive match. "ascending" Words should be returned in
-            ascending order. "descending" Words should be returned in descending order.
-            "any" Words from any fragment should be included. "document" Words from
-            document fragments should be included. "properties" Words from properties
-            fragments should be included. "locks" Words from locks fragments should be
-            included. "collation= URI " Use the lexicon with the collation specified by
-            URI . "limit= N " Return no more than N words. You should not use this
-            option with the "skip" option. Use "truncate" instead. "skip= N " Skip over
-            fragments selected by the cts:query to treat the Nth fragment as the first
-            fragment. Words from skipped fragments are not included. Only applies when a
-            $query parameter is specified. "sample= N " Return only words from the first
-            N fragments after skip selected by the cts:query . Only applies when a
-            $query parameter is specified. "truncate= N " Include only words from the
-            first N fragments after skip selected by the cts:query . Only applies when a
-            $query parameter is specified. "score-logtfidf" Compute scores using the
-            logtfidf method. Only applies when a $query parameter is specified.
-            "score-logtf" Compute scores using the logtf method. Only applies when a
-            $query parameter is specified. "score-simple" Compute scores using the
-            simple method. Only applies when a $query parameter is specified.
-            "score-random" Compute scores using the random method. Only applies when a
-            $query parameter is specified. "score-zero" Compute all scores as zero. Only
-            applies when a $query parameter is specified. "checked" Word positions
-            should be checked when resolving the query. "unchecked" Word positions
-            should not be checked when resolving the query. "too-many-positions-error"
-            If too much memory is needed to perform positions calculations to check
-            whether a document matches a query, return an XDMP-TOOMANYPOSITIONS error,
-            instead of accepting the document as a match. "concurrent" Perform the work
-            concurrently in another thread. This is a hint to the query optimizer to
-            help parallelize the lexicon work, allowing the calling query to continue
-            performing other work while the lexicon processing occurs. This is
-            especially useful in cases where multiple lexicon calls occur in the same
-            query (for example, resolving many facets in a single query). "map" Return
-            results as a single map:map value instead of as an xs:string* sequence .
+            Native option strings; none by default. Options by purpose - matching
+            sensitivity: "<kind>-sensitive" or "<kind>-insensitive" for case and
+            diacritic; result order: "ascending", "descending"; fragment kinds: "any",
+            "document", "properties", "locks"; index selection: "collation=URI"; result
+            size: "limit=N", "skip=N", "sample=N", "truncate=N"; scoring:
+            "score-logtfidf", "score-logtf", "score-simple", "score-random",
+            "score-zero"; evaluation: "checked", "unchecked",
+            "too-many-positions-error", "concurrent", "map". The native reference
+            describes each option.
         query : str | XqyExpression | None
-            Only include words in fragments selected by the cts:query . The words do not
-            need to match the query, but the words must occur in fragments selected by
-            the query. The fragments are not filtered to ensure they match the query,
-            but instead selected in the same manner as "unfiltered" cts:search
-            operations. If a string is entered, the string is treated as a
-            cts:word-query of the specified string.
+            Restricts words to fragments the query selects. Selection is unfiltered, so
+            a word need only occur in a selected fragment.
         quality_weight : float | XqyExpression | None
-            A document quality weight to use when computing scores. The default is 1.0.
+            Multiplier applied to document quality in relevance scores; the server uses
+            1.0 when omitted.
         forest_ids : int | list[int] | XqyExpression | list[XqyExpression] | None
-            A sequence of IDs of forests to which the search will be constrained. An
-            empty sequence means to search all forests in the database. The default is
-            ().
+            Forest IDs that limit where the operation looks; empty or None means every
+            forest of the database.
         pos : Position | PositionRange | None
             One-based position, or an inclusive two-item [start, end] range.
             Positions accept positive integers or fn.last().
@@ -19981,57 +14363,25 @@ class AsyncCtsService(_CtsConstructors):
         Parameters
         ----------
         start : str | XqyExpression | None
-            A starting word. Returns only this word and any following words from the
-            lexicon. If the parameter is not in the lexicon, then it returns the words
-            beginning with the next word.
+            First word to return; when absent from the lexicon, the result starts at the
+            next word in lexicon order.
         options : StringInput
-            Options. The default is (). Options include: "ascending" Words should be
-            returned in ascending order. "descending" Words should be returned in
-            descending order. "any" Words from any fragment should be included.
-            "document" Words from document fragments should be included. "properties"
-            Words from properties fragments should be included. "locks" Words from locks
-            fragments should be included. "collation= URI " Use the lexicon with the
-            collation specified by URI . "limit= N " Return no more than N words. You
-            should not use this option with the "skip" option. Use "truncate" instead.
-            "skip= N " Skip over fragments selected by the cts:query to treat the Nth
-            fragment as the first fragment. Words from skipped fragments are not
-            included. Only applies when a $query parameter is specified. "sample= N "
-            Return only words from the first N fragments after skip selected by the
-            cts:query . Only applies when a $query parameter is specified. "truncate= N
-            " Include only words from the first N fragments after skip selected by the
-            cts:query . Only applies when a $query parameter is specified.
-            "score-logtfidf" Compute scores using the logtfidf method. Only applies when
-            a $query parameter is specified. "score-logtf" Compute scores using the
-            logtf method. Only applies when a $query parameter is specified.
-            "score-simple" Compute scores using the simple method. Only applies when a
-            $query parameter is specified. "score-random" Compute scores using the
-            random method. Only applies when a $query parameter is specified.
-            "score-zero" Compute all scores as zero. Only applies when a $query
-            parameter is specified. "checked" Word positions should be checked when
-            resolving the query. "unchecked" Word positions should not be checked when
-            resolving the query. "too-many-positions-error" If too much memory is needed
-            to perform positions calculations to check whether a document matches a
-            query, return an XDMP-TOOMANYPOSITIONS error, instead of accepting the
-            document as a match. "concurrent" Perform the work concurrently in another
-            thread. This is a hint to the query optimizer to help parallelize the
-            lexicon work, allowing the calling query to continue performing other work
-            while the lexicon processing occurs. This is especially useful in cases
-            where multiple lexicon calls occur in the same query (for example, resolving
-            many facets in a single query). "map" Return results as a single map:map
-            value instead of as an xs:string* sequence .
+            Native option strings; none by default. Options by purpose - result order:
+            "ascending", "descending"; fragment kinds: "any", "document", "properties",
+            "locks"; index selection: "collation=URI"; result size: "limit=N", "skip=N",
+            "sample=N", "truncate=N"; scoring: "score-logtfidf", "score-logtf",
+            "score-simple", "score-random", "score-zero"; evaluation: "checked",
+            "unchecked", "too-many-positions-error", "concurrent", "map". The native
+            reference describes each option.
         query : str | XqyExpression | None
-            Only include words in fragments selected by the cts:query . The words do not
-            need to match the query, but the words must occur in fragments selected by
-            the query. The fragments are not filtered to ensure they match the query,
-            but instead selected in the same manner as "unfiltered" cts:search
-            operations. If a string is entered, the string is treated as a
-            cts:word-query of the specified string.
+            Restricts words to fragments the query selects. Selection is unfiltered, so
+            a word need only occur in a selected fragment.
         quality_weight : float | XqyExpression | None
-            A document quality weight to use when computing scores. The default is 1.0.
+            Multiplier applied to document quality in relevance scores; the server uses
+            1.0 when omitted.
         forest_ids : int | list[int] | XqyExpression | list[XqyExpression] | None
-            A sequence of IDs of forests to which the search will be constrained. An
-            empty sequence means to search all forests in the database. The default is
-            ().
+            Forest IDs that limit where the operation looks; empty or None means every
+            forest of the database.
         pos : Position | PositionRange | None
             One-based position, or an inclusive two-item [start, end] range.
             Positions accept positive integers or fn.last().

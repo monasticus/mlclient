@@ -195,9 +195,8 @@ class AdminApi:
             licensee properties. Without a body the server is initialized without
             installing a license.
         data_format : str | None
-            The expected format of the data in the response body.
-            Allowed values: json or xml. If present, this parameter overrides
-            the Accept header.
+            Response format, ``json`` or ``xml``; takes precedence over the Accept
+            header.
         timeout : httpx.Timeout | float | None, default unset
             A per-request timeout for this call. Unset uses the client's
             configured timeout; None disables every HTTP timeout; a number sets
@@ -245,9 +244,8 @@ class AdminApi:
             admin-password properties are required; wallet-password (defaults to
             the admin password) and realm are optional.
         data_format : str | None
-            The format of the data in the response body.
-            Allowed values: json or xml. If present, this parameter overrides
-            the Accept header.
+            Response format, ``json`` or ``xml``; takes precedence over the Accept
+            header.
         timeout : httpx.Timeout | float | None, default unset
             A per-request timeout for this call. Unset uses the client's
             configured timeout; None disables every HTTP timeout; a number sets
@@ -295,19 +293,16 @@ class AdminApi:
         Parameters
         ----------
         server_config : str | None
-            The server configuration of a new host to be joined to this cluster.
-            Its value should be the output of a previous call to
-            GET /admin/v1/server-config. Sent as form data in the request body.
-            You must include either this parameter or the cluster_config
-            parameter, but not both.
+            The joining host's configuration as returned by GET /admin/v1/server-config,
+            sent as form data. Exactly one of server_config and cluster_config is
+            required.
         group : str | None
             The group of the new host. Required with the server_config parameter,
             not permitted otherwise.
         zone : str | None
-            Optional text describing the location of the new host, such as the
-            name of an Amazon EC2 Availability Zone. Used by the Tiered Storage
-            API to configure local disk failover. Permitted only with the
-            server_config parameter.
+            Free-text location of the new host (for example a cloud availability zone),
+            used for local disk failover. Permitted only with the server_config
+            parameter.
         cluster_config : bytes | None
             The cluster configuration in ZIP format, as returned by a previous
             request with the server_config parameter. Sent to the joining host
@@ -363,10 +358,9 @@ class AdminApi:
         Parameters
         ----------
         remote_host : str | None
-            Request a host in a cluster to remove the host referenced by this
-            parameter. To request a host to remove itself, omit this parameter.
-            The hostname must be resolvable on the host that receives the
-            request. The remote host can be in any group in the cluster.
+            Name of another host (in any group) that the receiving host should drop; it
+            must resolve on the receiving host. When omitted, the receiving host removes
+            itself.
         timeout : httpx.Timeout | float | None, default unset
             A per-request timeout for this call. Unset uses the client's
             configured timeout; None disables every HTTP timeout; a number sets
@@ -555,9 +549,8 @@ class AsyncAdminApi:
             licensee properties. Without a body the server is initialized without
             installing a license.
         data_format : str | None
-            The expected format of the data in the response body.
-            Allowed values: json or xml. If present, this parameter overrides
-            the Accept header.
+            Response format, ``json`` or ``xml``; takes precedence over the Accept
+            header.
         timeout : httpx.Timeout | float | None, default unset
             A per-request timeout for this call. Unset uses the client's
             configured timeout; None disables every HTTP timeout; a number sets
@@ -605,9 +598,8 @@ class AsyncAdminApi:
             admin-password properties are required; wallet-password (defaults to
             the admin password) and realm are optional.
         data_format : str | None
-            The format of the data in the response body.
-            Allowed values: json or xml. If present, this parameter overrides
-            the Accept header.
+            Response format, ``json`` or ``xml``; takes precedence over the Accept
+            header.
         timeout : httpx.Timeout | float | None, default unset
             A per-request timeout for this call. Unset uses the client's
             configured timeout; None disables every HTTP timeout; a number sets
@@ -655,19 +647,16 @@ class AsyncAdminApi:
         Parameters
         ----------
         server_config : str | None
-            The server configuration of a new host to be joined to this cluster.
-            Its value should be the output of a previous call to
-            GET /admin/v1/server-config. Sent as form data in the request body.
-            You must include either this parameter or the cluster_config
-            parameter, but not both.
+            The joining host's configuration as returned by GET /admin/v1/server-config,
+            sent as form data. Exactly one of server_config and cluster_config is
+            required.
         group : str | None
             The group of the new host. Required with the server_config parameter,
             not permitted otherwise.
         zone : str | None
-            Optional text describing the location of the new host, such as the
-            name of an Amazon EC2 Availability Zone. Used by the Tiered Storage
-            API to configure local disk failover. Permitted only with the
-            server_config parameter.
+            Free-text location of the new host (for example a cloud availability zone),
+            used for local disk failover. Permitted only with the server_config
+            parameter.
         cluster_config : bytes | None
             The cluster configuration in ZIP format, as returned by a previous
             request with the server_config parameter. Sent to the joining host
@@ -723,10 +712,9 @@ class AsyncAdminApi:
         Parameters
         ----------
         remote_host : str | None
-            Request a host in a cluster to remove the host referenced by this
-            parameter. To request a host to remove itself, omit this parameter.
-            The hostname must be resolvable on the host that receives the
-            request. The remote host can be in any group in the cluster.
+            Name of another host (in any group) that the receiving host should drop; it
+            must resolve on the receiving host. When omitted, the receiving host removes
+            itself.
         timeout : httpx.Timeout | float | None, default unset
             A per-request timeout for this call. Unset uses the client's
             configured timeout; None disables every HTTP timeout; a number sets

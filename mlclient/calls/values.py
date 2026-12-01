@@ -27,8 +27,7 @@ class ValuesGetCall(ApiCall):
     An ApiCall implementation representing a single GET request
     to the /v1/values endpoint.
 
-    Retrieve a list of lexicon configurations available for use with
-    GET /v1/values/{name}.
+    Lists the values and tuples definitions that GET /v1/values/{name} can use.
     Documentation of the REST Resource API: https://docs.marklogic.com/REST/GET/v1/values
     """
 
@@ -53,12 +52,11 @@ class ValuesGetCall(ApiCall):
         Parameters
         ----------
         database : str
-            Perform this operation on the named content database instead
-            of the default content database associated with the REST API instance.
-            Using an alternative database requires the "eval-in" privilege.
+            Content database to use instead of the REST server's default; requires the
+            ``eval-in`` privilege.
         data_format : str
-            The format of the returned data. Can be either json or xml (default).
-            This parameter overrides the Accept header if both are present.
+            Response format, ``json`` or ``xml`` (default; None is rejected); it also
+            sets the Accept header.
         options : str
             The query options for which to list available lexicon configurations.
         """
@@ -239,9 +237,8 @@ class ValueGetCall(_ValueCall):
     An ApiCall implementation representing a single GET request
     to the /v1/values/{name} endpoint.
 
-    Query the values in a lexicon or range index, or find co-occurrences
-    of values in multiple range indexes. Optionally apply an aggregate function
-    to the values or co-occurrences.
+    Reads lexicon or range index values, or co-occurrences across several range
+    indexes, optionally aggregated.
     Documentation of the REST Resource API: https://docs.marklogic.com/REST/GET/v1/values/[name]
     """
 
@@ -278,63 +275,55 @@ class ValueGetCall(_ValueCall):
         q : str
             A string query.
         structured_query : str
-            A serialized structured query or cts:query. This query constrains
-            the returned values to those occurring in documents that match the query.
+            Serialized structured query or cts:query; only values from documents it
+            matches are returned.
         options : str
-            The name of query options previously created via a PUT or POST
-            request to the /v1/config/query service.
+            Name of persistent query options installed through /v1/config/query.
         database : str
-            Perform this operation on the named content database instead
-            of the default content database associated with the REST API instance.
-            Using an alternative database requires the "eval-in" privilege.
+            Content database to use instead of the REST server's default; requires the
+            ``eval-in`` privilege.
         view : str
-            The view of the query results to return in the response.
-            Accepted values: values, aggregate, all. Default: all.
+            Parts of the response to include: values, aggregate or all (the server
+            default).
         data_format : str
-            The format of the returned data. Can be either json or xml (default).
-            This parameter overrides the Accept header if both are present.
+            Response format, ``json`` or ``xml`` (default; None is rejected); it also
+            sets the Accept header.
         collection : str | list
-            Filter results to include only matches in the named collection.
-            Multiple collections are OR related.
+            Collection name(s) the matches must belong to; several names match any of
+            them.
         directory : str
-            Filter results to include only matches from documents in the
-            specified database directory.
+            Database directory the matching documents must be in.
         direction : str
-            The sort order of returned results. Accepted values: ascending or
-            descending. The default direction depends on the sort order defined
-            in the options.
+            ``ascending`` or ``descending``; without it the order defined in the query
+            options applies.
         frequency : str
-            The method of calculating frequency. Accepted values: item (default)
-            or fragment.
+            How frequencies are counted: ``item`` (default) or ``fragment``.
         limit : int
-            The maximum number of values or tuples to retrieve from the lexicon.
-            Default: No limit.
+            Upper bound on the values or tuples read from the lexicon; unbounded when
+            omitted.
         start : int
-            The index of the first result to return from the subset defined
-            by limit. Results are numbered beginning with 1. Default: 1.
+            One-based position, within the limited subset, of the first result to
+            return (server default 1).
         page_length : int
-            The number of values to return within the subset of values defined
-            by limit, beginning with the value selected by start.
-            Default: Return all selected values.
+            Number of values to return from the limited subset, counted from start; all
+            of them when omitted.
         aggregate : str
-            The name of a built-in or user-defined aggregate function to run
-            against the lexicon. A user-defined function requires aggregate_path.
+            Aggregate function to apply to the lexicon values, built in or user defined;
+            a user-defined one also needs aggregate_path.
         aggregate_path : str
-            The path to the native plugin library containing the implementation
-            of the function named by the aggregate function.
+            Path of the native plugin library that implements the user-defined
+            aggregate.
         transform : str
-            Names a search result transformation previously installed via
-            the /transforms service.
+            Name of an installed transform applied to the response.
         transform_params : dict
-            A transform parameter names and values. For example, { "myparam": 1 }.
+            Transform parameter names and values, passed to the named transform.
         timestamp : str
-            A timestamp returned in the ML-Effective-Timestamp header of a previous
-            request, to fetch results at a fixed point-in-time.
+            Point-in-time to read at, typically the ML-Effective-Timestamp value of an
+            earlier response.
         txid : str
-            The transaction identifier of the multi-statement transaction in which
-            to service this request.
+            Identifier of an open multi-statement transaction to run the request in.
         forest_name : str | list
-            The name of forest(s) to which results should be limited.
+            Forest name(s) to restrict the results to.
         """
         self._validate_params(name, view, data_format, direction, frequency)
         super().__init__(
@@ -376,10 +365,8 @@ class ValuePostCall(_ValueCall):
     An ApiCall implementation representing a single POST request
     to the /v1/values/{name} endpoint.
 
-    Query the values in a lexicon or range index, or find co-occurrences
-    of values in multiple range indexes. Optionally apply an aggregate function
-    to the values or co-occurrences. Query and query options are passed in
-    the POST body.
+    Reads lexicon or range index values, or co-occurrences across several range
+    indexes, optionally aggregated. The body supplies the query and query options.
     Documentation of the REST Resource API: https://docs.marklogic.com/REST/POST/v1/values/[name]
     """
 
@@ -417,62 +404,54 @@ class ValuePostCall(_ValueCall):
         body : str | dict
             A query and/or query options, usually a combined query, in XML or JSON.
         q : str
-            A string query. This query is AND'd with the query(s) in the request
-            body.
+            String query, combined with the body query using AND.
         options : str
-            The name of query options previously created via a PUT or POST
-            request to the /v1/config/query service.
+            Name of persistent query options installed through /v1/config/query.
         database : str
-            Perform this operation on the named content database instead
-            of the default content database associated with the REST API instance.
-            Using an alternative database requires the "eval-in" privilege.
+            Content database to use instead of the REST server's default; requires the
+            ``eval-in`` privilege.
         view : str
-            The view of the query results to return in the response.
-            Accepted values: values, aggregate, all. Default: all.
+            Parts of the response to include: values, aggregate or all (the server
+            default).
         data_format : str
-            The format of the returned data. Can be either json or xml (default).
-            This parameter overrides the Accept header if both are present.
+            Response format, ``json`` or ``xml`` (default; None is rejected); it also
+            sets the Accept header.
         txid : str
-            The transaction identifier of the multi-statement transaction in which
-            to service this request.
+            Identifier of an open multi-statement transaction to run the request in.
         collection : str | list
-            Filter results to include only matches in the named collection.
-            Multiple collections are OR related.
+            Collection name(s) the matches must belong to; several names match any of
+            them.
         direction : str
-            The sort order of returned results. Accepted values: ascending or
-            descending.
+            ``ascending`` or ``descending``; without it the order defined in the query
+            options applies.
         directory : str
-            Filter results to include only matches from documents in the
-            specified database directory.
+            Database directory the matching documents must be in.
         frequency : str
-            The method of calculating frequency. Accepted values: item (default)
-            or fragment.
+            How frequencies are counted: ``item`` (default) or ``fragment``.
         limit : int
-            The maximum number of values or tuples to retrieve from the lexicon.
-            Default: No limit.
+            Upper bound on the values or tuples read from the lexicon; unbounded when
+            omitted.
         start : int
-            The index of the first result to return from the subset defined
-            by limit. Results are numbered beginning with 1. Default: 1.
+            One-based position, within the limited subset, of the first result to
+            return (server default 1).
         page_length : int
-            The number of values to return within the subset of values defined
-            by limit, beginning with the value selected by start.
-            Default: Return all selected values.
+            Number of values to return from the limited subset, counted from start; all
+            of them when omitted.
         aggregate : str
-            The name of a built-in or user-defined aggregate function to run
-            against the lexicon. A user-defined function requires aggregate_path.
+            Aggregate function to apply to the lexicon values, built in or user defined;
+            a user-defined one also needs aggregate_path.
         aggregate_path : str
-            The path to the native plugin library containing the implementation
-            of the function named by the aggregate function.
+            Path of the native plugin library that implements the user-defined
+            aggregate.
         transform : str
-            Names a search result transformation previously installed via
-            the /transforms service.
+            Name of an installed transform applied to the response.
         transform_params : dict
-            A transform parameter names and values. For example, { "myparam": 1 }.
+            Transform parameter names and values, passed to the named transform.
         timestamp : str
-            A timestamp returned in the ML-Effective-Timestamp header of a previous
-            request, to fetch results at a fixed point-in-time.
+            Point-in-time to read at, typically the ML-Effective-Timestamp value of an
+            earlier response.
         forest_name : str | list
-            The name of forest(s) to which results should be limited.
+            Forest name(s) to restrict the results to.
         """
         self._validate_params(name, view, data_format, direction, frequency)
         body, content_type = call_utils.request_body_with_content_type(

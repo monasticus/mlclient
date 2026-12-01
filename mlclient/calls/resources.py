@@ -186,12 +186,9 @@ class ResourceGetCall(_ResourceCall):
             present for extension arguments. No prefixing or value conversion
             is performed by this layer.
         database : str | None
-            Perform this operation on the named content database
-            instead of the default content database associated with the REST API
-            instance. The database can be identified by name or by database id.
+            Content database name or ID to use instead of the REST server's default.
         txid : str | None
-            The transaction identifier of the multi-statement transaction
-            in which to service this request.
+            Identifier of an open multi-statement transaction to run the request in.
         accept : str | None
             The literal Accept header, sent unchanged. None sends no header.
 
@@ -216,8 +213,7 @@ class ResourcePostCall(_ResourceCall):
     An ApiCall implementation representing a single POST request
     to the /v1/resources/{name} endpoint.
 
-    Applies an extension-specific operation to a resource implemented by
-    a resource service extension.
+    Calls the POST handler of an installed resource service extension.
     Documentation of the REST Resource API: https://docs.marklogic.com/REST/POST/v1/resources/[name]
     """
 
@@ -247,16 +243,13 @@ class ResourcePostCall(_ResourceCall):
             an explicit content_type; use the service for JSON serialization.
             Without a body the extension still runs.
         content_type : str | None
-            The type of the request body. The accepted values are service
-            dependent. No type is inferred. ``multipart/mixed`` with a boundary
+            Media type of the request body; which types work depends on the extension.
+            No type is inferred. ``multipart/mixed`` with a boundary
             sends several documents.
         database : str | None
-            Perform this operation on the named content database
-            instead of the default content database associated with the REST API
-            instance. The database can be identified by name or by database id.
+            Content database name or ID to use instead of the REST server's default.
         txid : str | None
-            The transaction identifier of the multi-statement transaction
-            in which to service this request.
+            Identifier of an open multi-statement transaction to run the request in.
         accept : str | None
             The literal Accept header, sent unchanged. None sends no header.
 
@@ -312,16 +305,13 @@ class ResourcePutCall(_ResourceCall):
             Pre-encoded request body, sent unchanged. A non-None body requires
             an explicit content_type; use the service for JSON serialization.
         content_type : str | None
-            The type of the request body. The accepted values are service
-            dependent. No type is inferred. ``multipart/mixed`` with a boundary
+            Media type of the request body; which types work depends on the extension.
+            No type is inferred. ``multipart/mixed`` with a boundary
             sends several documents.
         database : str | None
-            Perform this operation on the named content database
-            instead of the default content database associated with the REST API
-            instance. The database can be identified by name or by database id.
+            Content database name or ID to use instead of the REST server's default.
         txid : str | None
-            The transaction identifier of the multi-statement transaction
-            in which to service this request.
+            Identifier of an open multi-statement transaction to run the request in.
         accept : str | None
             The literal Accept header, sent unchanged. None sends no header.
 
@@ -372,12 +362,9 @@ class ResourceDeleteCall(_ResourceCall):
             present for extension arguments. No prefixing or value conversion
             is performed by this layer.
         database : str | None
-            Perform this operation on the named content database
-            instead of the default content database associated with the REST API
-            instance. The database can be identified by name or by database id.
+            Content database name or ID to use instead of the REST server's default.
         txid : str | None
-            The transaction identifier of the multi-statement transaction
-            in which to service this request.
+            Identifier of an open multi-statement transaction to run the request in.
         accept : str | None
             The literal Accept header, sent unchanged. None sends no header.
 

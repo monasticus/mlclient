@@ -34,29 +34,23 @@ class EvalApi:
         txid: str | None = None,
         timeout: httpx.Timeout | float | UnsetType | None = UNSET,
     ) -> Response:
-        """Evaluate an ad-hoc query expressed using XQuery or server-side JavaScript.
+        """Run an ad-hoc XQuery or server-side JavaScript snippet.
 
         Documentation: https://docs.marklogic.com/REST/POST/v1/eval
 
         Parameters
         ----------
         xquery : str
-            The query to evaluate, expressed using XQuery.
-            You must include either this parameter or the javascript parameter,
-            but not both.
+            XQuery code to run. Exactly one of xquery and javascript is required.
         javascript : str
-            The query to evaluate, expressed using server-side JavaScript.
-            You must include either this parameter or the xquery parameter,
-            but not both.
+            Server-side JavaScript code to run. Exactly one of xquery and javascript is
+            required.
         variables : dict
-            External variables to pass to the query during evaluation
+            External variable values bound in the code
         database : str
-            Perform this operation on the named content database
-            instead of the default content database associated with the REST API
-            instance. The database can be identified by name or by database id.
+            Content database name or ID to use instead of the REST server's default.
         txid : str
-            The transaction identifier of the multi-statement transaction
-            in which to service this request.
+            Identifier of an open multi-statement transaction to run the request in.
         timeout : httpx.Timeout | float | None, default unset
             A per-request timeout for this call. Unset uses the client's
             configured timeout; None disables every HTTP timeout; a number sets
@@ -102,29 +96,23 @@ class AsyncEvalApi:
         txid: str | None = None,
         timeout: httpx.Timeout | float | UnsetType | None = UNSET,
     ) -> Response:
-        """Evaluate an ad-hoc query expressed using XQuery or server-side JavaScript.
+        """Run an ad-hoc XQuery or server-side JavaScript snippet.
 
         Documentation: https://docs.marklogic.com/REST/POST/v1/eval
 
         Parameters
         ----------
         xquery : str
-            The query to evaluate, expressed using XQuery.
-            You must include either this parameter or the javascript parameter,
-            but not both.
+            XQuery code to run. Exactly one of xquery and javascript is required.
         javascript : str
-            The query to evaluate, expressed using server-side JavaScript.
-            You must include either this parameter or the xquery parameter,
-            but not both.
+            Server-side JavaScript code to run. Exactly one of xquery and javascript is
+            required.
         variables : dict
-            External variables to pass to the query during evaluation
+            External variable values bound in the code
         database : str
-            Perform this operation on the named content database
-            instead of the default content database associated with the REST API
-            instance. The database can be identified by name or by database id.
+            Content database name or ID to use instead of the REST server's default.
         txid : str
-            The transaction identifier of the multi-statement transaction
-            in which to service this request.
+            Identifier of an open multi-statement transaction to run the request in.
         timeout : httpx.Timeout | float | None, default unset
             A per-request timeout for this call. Unset uses the client's
             configured timeout; None disables every HTTP timeout; a number sets

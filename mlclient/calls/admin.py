@@ -34,22 +34,12 @@ class TimestampGetCall(ApiCall):
     An ApiCall implementation representing a single GET request
     to the /admin/v1/timestamp endpoint.
 
-    Verify that MarkLogic Server is up and accepting requests. If MarkLogic
-    Server is available, this request returns response code 200 (OK) and the
-    response body contains a plain text timestamp that can be used with the
-    timestamp returned by asynchronous admin and manage requests to confirm that
-    a restart occurred and has completed.
+    A running server answers 200 with its last start time as plain text.
+    Comparing the value read before and after an operation that restarts the
+    server tells whether the restart has finished; restarting Management API
+    requests point to this endpoint for that purpose.
 
     This request must be directed to the Admin Interface on port 8001.
-
-    Management REST API requests that cause a restart usually return a reference
-    to this service in the response Location header and/or the data in the
-    response body. You can use this reference to test whether the restart has
-    successfully completed.
-
-    To test for a restart, call GET /admin/v1/timestamp prior to the operation
-    that can cause a restart, then call it again afterwards, and compare the two
-    timestamps.
 
     Documentation of the REST Resource API:
     https://docs.marklogic.com/REST/GET/admin/v1/timestamp
@@ -70,9 +60,7 @@ class TimestampHeadCall(ApiCall):
     An ApiCall implementation representing a single HEAD request
     to the /admin/v1/timestamp endpoint.
 
-    Verify that MarkLogic Server is up and accepting requests. If MarkLogic
-    Server is available, this request returns response code 200 (OK) without
-    a response body.
+    A running server answers 200 with an empty body.
 
     This request must be directed to the Admin Interface on port 8001.
 
@@ -99,18 +87,11 @@ class ServerConfigGetCall(ApiCall):
     An ApiCall implementation representing a single GET request
     to the /admin/v1/server-config endpoint.
 
-    Retrieve MarkLogic Server configuration information, suitable for use in
-    joining a cluster. Upon success, MarkLogic Server returns status code
-    200 (OK) and the response body contains the requested information,
-    expressed as XML. If license key installation and basic initialization have
-    not yet been done, the response payload will include a timestamp, but all
-    other elements will be empty.
+    Returns the host's configuration as XML, the input a cluster expects from a
+    host that wants to join it (see POST /admin/v1/cluster-config). On a host
+    that has not been initialized yet, only the timestamp is filled in.
 
     This request must be directed to the Admin Interface on port 8001.
-
-    This method is intended for use in the context of other REST Management API
-    methods during cluster configuration, such as using the data returned by
-    this request as input to a POST request to /admin/v1/cluster-config.
 
     Documentation of the REST Resource API:
     https://docs.marklogic.com/REST/GET/admin/v1/server-config
@@ -131,9 +112,8 @@ class InitPostCall(ApiCall):
     An ApiCall implementation representing a single POST request
     to the /admin/v1/init endpoint.
 
-    Initializes MarkLogic Server. Optional parameters below. You can: install or
-    update a license key, and install or update a license key for a previously
-    initialized instance of MarkLogic Server.
+    Initializes a new server, optionally with a license key; on a server that is
+    already initialized it installs or replaces the license key.
 
     This request must be directed to the Admin Interface on port 8001.
 
@@ -166,9 +146,8 @@ class InitPostCall(ApiCall):
             licensee properties. Without a body the server is initialized without
             installing a license.
         data_format : str | None
-            The expected format of the data in the response body.
-            Allowed values: json or xml. If present, this parameter overrides
-            the Accept header.
+            Response format, ``json`` or ``xml``; takes precedence over the Accept
+            header.
         """
         self._validate_params(data_format)
         if body is None:
@@ -212,8 +191,7 @@ class InstanceAdminPostCall(ApiCall):
     An ApiCall implementation representing a single POST request
     to the /admin/v1/instance-admin endpoint.
 
-    Install the admin username and password, and initialize the security
-    database and objects.
+    Creates the admin user and sets up the security database.
 
     This request must be directed to the Admin Interface on port 8001.
 
@@ -247,9 +225,8 @@ class InstanceAdminPostCall(ApiCall):
             admin-password properties are required; wallet-password (defaults to
             the admin password) and realm are optional.
         data_format : str | None
-            The format of the data in the response body.
-            Allowed values: json or xml. If present, this parameter overrides
-            the Accept header.
+            Response format, ``json`` or ``xml``; takes precedence over the Accept
+            header.
         """
         self._validate_params(data_format)
         body, content_type = call_utils.request_body_with_content_type(
@@ -290,8 +267,7 @@ class ClusterConfigPostCall(ApiCall):
     An ApiCall implementation representing a single POST request
     to the /admin/v1/cluster-config endpoint.
 
-    Provide host or cluster configuration information suitable for adding a new
-    host to an existing cluster.
+    Exchanges the configuration needed to add a new host to an existing cluster.
 
     This request must be directed to the Admin Interface on port 8001.
 
@@ -328,18 +304,15 @@ class ClusterConfigPostCall(ApiCall):
         Parameters
         ----------
         server_config : str | None
-            The server configuration of a new host to be joined to this cluster.
-            Its value should be the output of a previous call to
-            GET /admin/v1/server-config. Sent as form data in the request body.
-            You must include either this parameter or the cluster_config
-            parameter, but not both.
+            The joining host's configuration as returned by
+            GET /admin/v1/server-config, sent as form data. Exactly one of
+            server_config and cluster_config is required.
         group : str | None
             The group of the new host. Required with the server_config parameter,
             not permitted otherwise.
         zone : str | None
-            Optional text describing the location of the new host, such as the
-            name of an Amazon EC2 Availability Zone. Used by the Tiered Storage
-            API to configure local disk failover. Permitted only with the
+            Free-text location of the new host (for example a cloud availability
+            zone), used for local disk failover. Permitted only with the
             server_config parameter.
         cluster_config : bytes | None
             The cluster configuration in ZIP format, as returned by a previous
@@ -431,9 +404,8 @@ class HostConfigDeleteCall(ApiCall):
     An ApiCall implementation representing a single DELETE request
     to the /admin/v1/host-config endpoint.
 
-    Remove a host's configuration from the cluster configuration, dropping the
-    host from the cluster. The remote-host parameter is required if you are
-    removing a host from a different group.
+    Removes a host from the cluster configuration. Removing a host of another
+    group requires remote-host.
 
     This request must be directed to the Admin Interface on port 8001.
 
@@ -462,10 +434,9 @@ class HostConfigDeleteCall(ApiCall):
         Parameters
         ----------
         remote_host : str | None
-            Request a host in a cluster to remove the host referenced by this
-            parameter. To request a host to remove itself, omit this parameter.
-            The hostname must be resolvable on the host that receives the
-            request. The remote host can be in any group in the cluster.
+            Name of another host (in any group) that the receiving host should
+            drop; it must resolve on the receiving host. When omitted, the
+            receiving host removes itself.
         """
         super().__init__(method=constants.METHOD_DELETE)
         self.add_param(self._REMOTE_HOST_PARAM, remote_host)

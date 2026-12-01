@@ -35,7 +35,7 @@ class GroupsGetCall(ApiCall):
     An ApiCall implementation representing a single GET request
     to the /manage/v2/groups endpoint.
 
-    This resource address returns a summary of the groups in the cluster.
+    Lists the cluster's groups.
     Documentation of the REST Resource API: https://docs.marklogic.com/REST/GET/manage/v2/groups
     """
 
@@ -59,8 +59,8 @@ class GroupsGetCall(ApiCall):
         Parameters
         ----------
         data_format : str
-            The format of the returned data. Can be either html, json, or xml (default).
-            This value overrides the Accept header if both are present.
+            Response format, ``html``, ``json`` or ``xml`` (default, also for None); it
+            also sets the Accept header.
         view : str
             A specific view of the returned data. Can be schema, describe,
             or default. The schema view requires XML format.
@@ -129,7 +129,7 @@ class GroupsPostCall(ApiCall):
     An ApiCall implementation representing a single POST request
     to the /manage/v2/groups endpoint.
 
-    This resource address creates a new group in the cluster.
+    Adds a group to the cluster.
     Documentation of the REST Resource API: https://docs.marklogic.com/REST/POST/manage/v2/groups
     """
 
@@ -179,8 +179,7 @@ class GroupGetCall(ApiCall):
     An ApiCall implementation representing a single GET request
     to the /manage/v2/groups/{id|name} endpoint.
 
-    This resource address returns configuration information for the specified
-    group. The group can be identified either by ID or name.
+    Reads the configuration of one group, given by id or name.
     Documentation of the REST Resource API:
     https://docs.marklogic.com/REST/GET/manage/v2/groups/[id-or-name]
     """
@@ -216,8 +215,8 @@ class GroupGetCall(ApiCall):
         group : str
             A group identifier. The group can be identified either by ID or name.
         data_format : str
-            The format of the returned data. Can be either html, json, or xml (default).
-            This value overrides the Accept header if both are present.
+            Response format, ``html``, ``json`` or ``xml`` (default, also for None); it
+            also sets the Accept header.
         view : str
             A specific view of the returned data. Can be properties-schema,
             describe, config, counts, edit, status, or default. The edit view
@@ -288,8 +287,7 @@ class GroupPostCall(ApiCall):
     An ApiCall implementation representing a single POST request
     to the /manage/v2/groups/{id|name} endpoint.
 
-    This resource address can be used to restart or shutdown a group in the
-    cluster. The group can be identified either by ID or name.
+    Restarts or shuts down one group, given by id or name.
     Documentation of the REST Resource API:
     https://docs.marklogic.com/REST/POST/manage/v2/groups/[id-or-name]
     """
@@ -344,8 +342,7 @@ class GroupDeleteCall(ApiCall):
     An ApiCall implementation representing a single DELETE request
     to the /manage/v2/groups/{id|name} endpoint.
 
-    This resource address deletes the specified group from the cluster.
-    The group can be identified either by ID or name.
+    Removes one group, given by id or name, from the cluster.
     Documentation of the REST Resource API:
     https://docs.marklogic.com/REST/DELETE/manage/v2/groups/[id-or-name]
     """
@@ -388,8 +385,7 @@ class GroupPropertiesGetCall(ApiCall):
     An ApiCall implementation representing a single GET request
     to the /manage/v2/groups/{id|name}/properties endpoint.
 
-    This resource address returns the current state of modifiable properties
-    of the specified group.
+    Reads the editable properties of one group.
     Documentation of the REST Resource API:
     https://docs.marklogic.com/REST/GET/manage/v2/groups/[id-or-name]/properties
     """
@@ -414,8 +410,8 @@ class GroupPropertiesGetCall(ApiCall):
         group : str
             A group identifier. The group can be identified either by ID or name.
         data_format : str
-            The format of the returned data. Can be html, json or xml (default).
-            This parameter overrides the Accept header if both are present.
+            Response format, ``html``, ``json`` or ``xml`` (default, also for None); it
+            also sets the Accept header.
         """
         data_format = data_format if data_format is not None else "xml"
         self._validate_params(data_format)

@@ -43,47 +43,36 @@ class DocumentsApi:
         txid: str | None = None,
         timeout: httpx.Timeout | float | UnsetType | None = UNSET,
     ) -> Response:
-        """Retrieve document content and/or metadata from the database.
+        """Read document content, metadata or both.
 
         Documentation: https://docs.marklogic.com/REST/GET/v1/documents
 
         Parameters
         ----------
         uri : str | list
-            One or more URIs for documents in the database.
-            If you specify multiple URIs, the Accept header must be multipart/mixed.
+            Document URI(s) to read; several URIs or categories are requested as a
+            multipart/mixed response.
         database : str
-            Perform this operation on the named content database instead
-            of the default content database associated with the REST API instance.
-            Using an alternative database requires the "eval-in" privilege.
+            Content database to use instead of the REST server's default; requires the
+            ``eval-in`` privilege.
         category : str | list
-            The category of data to fetch about the requested document.
-            Category can be specified multiple times to retrieve any combination
-            of content and metadata. Valid categories: content (default), metadata,
-            metadata-values, collections, permissions, properties, and quality.
-            Use metadata to request all categories except content.
+            What to read: content (default), metadata (every category except content),
+            metadata-values, collections, permissions, properties or quality; several
+            may be combined.
         data_format : str
-            The expected format of metadata returned in the response.
-            Accepted values: xml or json.
-            This parameter does not affect document content.
-            For metadata, this parameter overrides the MIME type in the Accept header,
-            except when the Accept header is multipart/mixed.
+            Response format. Metadata reads accept xml or json; content-only reads
+            also accept text and binary. Stored content is never converted. For
+            metadata it wins over the Accept header unless that header is
+            multipart/mixed. None leaves the format to the server.
         timestamp : str
-            A timestamp returned in the ML-Effective-Timestamp header of a previous
-            request. Use this parameter to fetch documents based on the contents
-            of the database at a fixed point-in-time.
+            Point-in-time to read at, typically the ML-Effective-Timestamp value of an
+            earlier response. Cannot be combined with txid.
         transform : str
-            Names a content transformation previously installed via
-            the /config/transforms service. The service applies the transformation
-            to all documents prior to constructing the response.
+            Name of an installed transform run on every returned document.
         transform_params : dict
-            A transform parameter names and values. For example, { "myparam": 1 }.
-            Transform parameters are passed to the transform named in the transform
-            parameter.
+            Transform parameter names and values, passed to the named transform.
         txid : str
-            The transaction identifier of the multi-statement transaction in which
-            to service this request. Use the /transactions service to create and manage
-            multi-statement transactions.
+            Identifier of an open multi-statement transaction to run the request in.
         timeout : httpx.Timeout | float | None, default unset
             A per-request timeout for this call. Unset uses the client's
             configured timeout; None disables every HTTP timeout; a number sets
@@ -134,26 +123,20 @@ class DocumentsApi:
         Parameters
         ----------
         uri : str
-            The URI of a document in the database. MarkLogic accepts a single URI
-            per request.
+            URI of the document; only one is allowed.
         database : str
-            Perform this operation on the named content database instead
-            of the default content database associated with the REST API instance.
-            Using an alternative database requires the "eval-in" privilege.
+            Content database to use instead of the REST server's default; requires the
+            ``eval-in`` privilege.
         category : str | list
-            The category of data for which to generate headers. Category can be
-            specified multiple times to request any combination of content
-            and metadata. Valid categories: content (default), metadata,
-            metadata-values, collections, permissions, properties, and quality.
-            Use metadata to request all categories except content.
+            What the headers describe: content (default), metadata (every category
+            except content), metadata-values, collections, permissions, properties or
+            quality; several may be combined.
         data_format : str
             The format of metadata whose headers are generated: xml or json.
             Content-only requests also accept text and binary without converting
             the stored content or changing its Content-Type.
         txid : str
-            The transaction identifier of the multi-statement transaction in which
-            to service this request. Use the /transactions service to create and manage
-            multi-statement transactions.
+            Identifier of an open multi-statement transaction to run the request in.
         timeout : httpx.Timeout | float | None, default unset
             A per-request timeout for this call. Unset uses the client's
             configured timeout; None disables every HTTP timeout; a number sets
@@ -206,29 +189,20 @@ class DocumentsApi:
         body_parts : list[DocumentsBodyPart]
             A list of multipart request body parts
         database : str
-            Perform this operation on the named content database instead
-            of the default content database associated with the REST API instance.
-            Using an alternative database requires the "eval-in" privilege.
+            Content database to use instead of the REST server's default; requires the
+            ``eval-in`` privilege.
         transform : str
-            Names a content transformation previously installed via
-            the /config/transforms service. Transforms are applied only to content
-            parts: the transform is applied to the content of a part prior to
-            updating or inserting the document.
+            Name of an installed transform run on each content part before it is stored;
+            metadata parts are not transformed.
         transform_params : dict
-            A transform parameter names and values. For example, { "myparam": 1 }.
-            Transform parameters are passed to the transform named in the transform
-            parameter.
+            Transform parameter names and values, passed to the named transform.
         txid : str
-            The transaction identifier of the multi-statement transaction in which
-            to service this request. Use the /transactions service to create and manage
-            multi-statement transactions.
+            Identifier of an open multi-statement transaction to run the request in.
         temporal_collection : str
-            Specify the name of a temporal collection into which the documents are
-            to be inserted.
+            Temporal collection the documents are written to.
         system_time : str
-            Set the system start time for the insertion or update.
-            This time will override the system time set by MarkLogic.
-            Ignored if temporal-collection is not included in the request.
+            System start time to record instead of the server's clock; used only
+            together with temporal_collection.
         timeout : httpx.Timeout | float | None, default unset
             A per-request timeout for this call. Unset uses the client's
             configured timeout; None disables every HTTP timeout; a number sets
@@ -278,35 +252,26 @@ class DocumentsApi:
         Parameters
         ----------
         uri : str | list
-            The URI of a document to delete or for which to remove metadata.
-            You can specify multiple documents.
+            Document URI(s) whose content or metadata to remove.
         database : str
-            Perform this operation on the named content database instead
-            of the default content database associated with the REST API instance.
-            Using an alternative database requires the "eval-in" privilege.
+            Content database to use instead of the REST server's default; requires the
+            ``eval-in`` privilege.
         category : str | list
-            The category of data to remove/reset.
-            Category may be specified multiple times to remove or reset
-            any combination of content and metadata.
-            Valid categories: content (default), metadata, metadata-values,
-            collections, permissions, properties, and quality.
-            Use metadata to reset all metadata.
+            What to delete or reset: content (default) deletes the document, metadata
+            resets all metadata, and metadata-values, collections, permissions,
+            properties or quality reset one part; several may be combined.
         txid : str
-            The transaction identifier of the multi-statement transaction in which
-            to service this request. Use the /transactions service to create and manage
-            multi-statement transactions.
+            Identifier of an open multi-statement transaction to run the request in.
         temporal_collection : str
-            Specify the name of a temporal collection that contains the document(s)
-            to be deleted. Applies to all documents when deleting more than one.
+            Temporal collection holding the documents to delete. Applies to all
+            documents when deleting more than one.
         system_time : str
-            Set the system start time for the insertion or update.
-            This time will override the system time set by MarkLogic.
-            Ignored if temporal-collection is not included in the request.
+            System start time to record instead of the server's clock; used only
+            together with temporal_collection.
             Applies to all documents when deleting more than one.
         wipe_temporal : bool
-            Remove all versions of a temporal document rather than performing
-            a temporal delete. You can only use this parameter when you also specify
-            a temporal-collection parameter.
+            Whether to erase every version of a temporal document instead of a regular
+            temporal delete; requires temporal_collection.
         timeout : httpx.Timeout | float | None, default unset
             A per-request timeout for this call. Unset uses the client's
             configured timeout; None disables every HTTP timeout; a number sets
@@ -358,47 +323,36 @@ class AsyncDocumentsApi:
         txid: str | None = None,
         timeout: httpx.Timeout | float | UnsetType | None = UNSET,
     ) -> Response:
-        """Retrieve document content and/or metadata from the database.
+        """Read document content, metadata or both.
 
         Documentation: https://docs.marklogic.com/REST/GET/v1/documents
 
         Parameters
         ----------
         uri : str | list
-            One or more URIs for documents in the database.
-            If you specify multiple URIs, the Accept header must be multipart/mixed.
+            Document URI(s) to read; several URIs or categories are requested as a
+            multipart/mixed response.
         database : str
-            Perform this operation on the named content database instead
-            of the default content database associated with the REST API instance.
-            Using an alternative database requires the "eval-in" privilege.
+            Content database to use instead of the REST server's default; requires the
+            ``eval-in`` privilege.
         category : str | list
-            The category of data to fetch about the requested document.
-            Category can be specified multiple times to retrieve any combination
-            of content and metadata. Valid categories: content (default), metadata,
-            metadata-values, collections, permissions, properties, and quality.
-            Use metadata to request all categories except content.
+            What to read: content (default), metadata (every category except content),
+            metadata-values, collections, permissions, properties or quality; several
+            may be combined.
         data_format : str
-            The expected format of metadata returned in the response.
-            Accepted values: xml or json.
-            This parameter does not affect document content.
-            For metadata, this parameter overrides the MIME type in the Accept header,
-            except when the Accept header is multipart/mixed.
+            Response format. Metadata reads accept xml or json; content-only reads
+            also accept text and binary. Stored content is never converted. For
+            metadata it wins over the Accept header unless that header is
+            multipart/mixed. None leaves the format to the server.
         timestamp : str
-            A timestamp returned in the ML-Effective-Timestamp header of a previous
-            request. Use this parameter to fetch documents based on the contents
-            of the database at a fixed point-in-time.
+            Point-in-time to read at, typically the ML-Effective-Timestamp value of an
+            earlier response. Cannot be combined with txid.
         transform : str
-            Names a content transformation previously installed via
-            the /config/transforms service. The service applies the transformation
-            to all documents prior to constructing the response.
+            Name of an installed transform run on every returned document.
         transform_params : dict
-            A transform parameter names and values. For example, { "myparam": 1 }.
-            Transform parameters are passed to the transform named in the transform
-            parameter.
+            Transform parameter names and values, passed to the named transform.
         txid : str
-            The transaction identifier of the multi-statement transaction in which
-            to service this request. Use the /transactions service to create and manage
-            multi-statement transactions.
+            Identifier of an open multi-statement transaction to run the request in.
         timeout : httpx.Timeout | float | None, default unset
             A per-request timeout for this call. Unset uses the client's
             configured timeout; None disables every HTTP timeout; a number sets
@@ -449,26 +403,20 @@ class AsyncDocumentsApi:
         Parameters
         ----------
         uri : str
-            The URI of a document in the database. MarkLogic accepts a single URI
-            per request.
+            URI of the document; only one is allowed.
         database : str
-            Perform this operation on the named content database instead
-            of the default content database associated with the REST API instance.
-            Using an alternative database requires the "eval-in" privilege.
+            Content database to use instead of the REST server's default; requires the
+            ``eval-in`` privilege.
         category : str | list
-            The category of data for which to generate headers. Category can be
-            specified multiple times to request any combination of content
-            and metadata. Valid categories: content (default), metadata,
-            metadata-values, collections, permissions, properties, and quality.
-            Use metadata to request all categories except content.
+            What the headers describe: content (default), metadata (every category
+            except content), metadata-values, collections, permissions, properties or
+            quality; several may be combined.
         data_format : str
             The format of metadata whose headers are generated: xml or json.
             Content-only requests also accept text and binary without converting
             the stored content or changing its Content-Type.
         txid : str
-            The transaction identifier of the multi-statement transaction in which
-            to service this request. Use the /transactions service to create and manage
-            multi-statement transactions.
+            Identifier of an open multi-statement transaction to run the request in.
         timeout : httpx.Timeout | float | None, default unset
             A per-request timeout for this call. Unset uses the client's
             configured timeout; None disables every HTTP timeout; a number sets
@@ -521,29 +469,20 @@ class AsyncDocumentsApi:
         body_parts : list[DocumentsBodyPart]
             A list of multipart request body parts
         database : str
-            Perform this operation on the named content database instead
-            of the default content database associated with the REST API instance.
-            Using an alternative database requires the "eval-in" privilege.
+            Content database to use instead of the REST server's default; requires the
+            ``eval-in`` privilege.
         transform : str
-            Names a content transformation previously installed via
-            the /config/transforms service. Transforms are applied only to content
-            parts: the transform is applied to the content of a part prior to
-            updating or inserting the document.
+            Name of an installed transform run on each content part before it is stored;
+            metadata parts are not transformed.
         transform_params : dict
-            A transform parameter names and values. For example, { "myparam": 1 }.
-            Transform parameters are passed to the transform named in the transform
-            parameter.
+            Transform parameter names and values, passed to the named transform.
         txid : str
-            The transaction identifier of the multi-statement transaction in which
-            to service this request. Use the /transactions service to create and manage
-            multi-statement transactions.
+            Identifier of an open multi-statement transaction to run the request in.
         temporal_collection : str
-            Specify the name of a temporal collection into which the documents are
-            to be inserted.
+            Temporal collection the documents are written to.
         system_time : str
-            Set the system start time for the insertion or update.
-            This time will override the system time set by MarkLogic.
-            Ignored if temporal-collection is not included in the request.
+            System start time to record instead of the server's clock; used only
+            together with temporal_collection.
         timeout : httpx.Timeout | float | None, default unset
             A per-request timeout for this call. Unset uses the client's
             configured timeout; None disables every HTTP timeout; a number sets
@@ -593,35 +532,26 @@ class AsyncDocumentsApi:
         Parameters
         ----------
         uri : str | list
-            The URI of a document to delete or for which to remove metadata.
-            You can specify multiple documents.
+            Document URI(s) whose content or metadata to remove.
         database : str
-            Perform this operation on the named content database instead
-            of the default content database associated with the REST API instance.
-            Using an alternative database requires the "eval-in" privilege.
+            Content database to use instead of the REST server's default; requires the
+            ``eval-in`` privilege.
         category : str | list
-            The category of data to remove/reset.
-            Category may be specified multiple times to remove or reset
-            any combination of content and metadata.
-            Valid categories: content (default), metadata, metadata-values,
-            collections, permissions, properties, and quality.
-            Use metadata to reset all metadata.
+            What to delete or reset: content (default) deletes the document, metadata
+            resets all metadata, and metadata-values, collections, permissions,
+            properties or quality reset one part; several may be combined.
         txid : str
-            The transaction identifier of the multi-statement transaction in which
-            to service this request. Use the /transactions service to create and manage
-            multi-statement transactions.
+            Identifier of an open multi-statement transaction to run the request in.
         temporal_collection : str
-            Specify the name of a temporal collection that contains the document(s)
-            to be deleted. Applies to all documents when deleting more than one.
+            Temporal collection holding the documents to delete. Applies to all
+            documents when deleting more than one.
         system_time : str
-            Set the system start time for the insertion or update.
-            This time will override the system time set by MarkLogic.
-            Ignored if temporal-collection is not included in the request.
+            System start time to record instead of the server's clock; used only
+            together with temporal_collection.
             Applies to all documents when deleting more than one.
         wipe_temporal : bool
-            Remove all versions of a temporal document rather than performing
-            a temporal delete. You can only use this parameter when you also specify
-            a temporal-collection parameter.
+            Whether to erase every version of a temporal document instead of a regular
+            temporal delete; requires temporal_collection.
         timeout : httpx.Timeout | float | None, default unset
             A per-request timeout for this call. Unset uses the client's
             configured timeout; None disables every HTTP timeout; a number sets

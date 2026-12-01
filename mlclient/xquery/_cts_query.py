@@ -416,6 +416,10 @@ class Box(_Region):
 
     Build it with ``cts.box``; it compiles to the native constructor and
     serializes as ``[south, west, north, east]``.
+
+    Notes
+    -----
+    Native reference: https://docs.marklogic.com/cts:box
     """
 
     _FUNCTION: ClassVar[str] = "cts:box"
@@ -479,6 +483,10 @@ class Circle(_Region):
     """A native ``cts:circle`` region: a radius around a center point.
 
     Build it with ``cts.circle``; it serializes as ``@radius latitude,longitude``.
+
+    Notes
+    -----
+    Native reference: https://docs.marklogic.com/cts:circle
     """
 
     _FUNCTION: ClassVar[str] = "cts:circle"
@@ -524,6 +532,10 @@ class Period(_NativeCall):
 
     Build it with ``cts.period``; it compiles to the native constructor and
     serializes as its start and end.
+
+    Notes
+    -----
+    Native reference: https://docs.marklogic.com/cts:period
     """
 
     _FUNCTION: ClassVar[str] = "cts:period"
@@ -555,6 +567,10 @@ class Point(_Region):
 
     Build it with ``cts.point``; coordinates serialize as ``latitude,longitude``,
     while a WKT point requires server evaluation.
+
+    Notes
+    -----
+    Native reference: https://docs.marklogic.com/cts:point
     """
 
     _FUNCTION: ClassVar[str] = "cts:point"
@@ -607,6 +623,10 @@ class Polygon(_Region):
 
     Build it with ``cts.polygon``; points serialize as space-separated
     ``latitude,longitude`` vertices.
+
+    Notes
+    -----
+    Native reference: https://docs.marklogic.com/cts:polygon
     """
 
     _FUNCTION: ClassVar[str] = "cts:polygon"
@@ -646,7 +666,12 @@ class Polygon(_Region):
 
 @dataclass(frozen=True, init=False, repr=False)
 class AfterQuery(CtsQuery):
-    """Compile and serialize native ``cts:after-query`` queries."""
+    """Compile and serialize native ``cts:after-query`` queries.
+
+    Notes
+    -----
+    Native reference: https://docs.marklogic.com/cts:after-query
+    """
 
     _FUNCTION: ClassVar[str] = "cts:after-query"
     _REQUIRED_ARGUMENTS: ClassVar[int] = 1
@@ -699,7 +724,12 @@ class AfterQuery(CtsQuery):
 
 @dataclass(frozen=True, init=False, repr=False)
 class AndNotQuery(CtsQuery):
-    """Compile and serialize native ``cts:and-not-query`` queries."""
+    """Compile and serialize native ``cts:and-not-query`` queries.
+
+    Notes
+    -----
+    Native reference: https://docs.marklogic.com/cts:and-not-query
+    """
 
     _FUNCTION: ClassVar[str] = "cts:and-not-query"
     _REQUIRED_ARGUMENTS: ClassVar[int] = 2
@@ -750,7 +780,12 @@ class AndNotQuery(CtsQuery):
 
 @dataclass(frozen=True, init=False, repr=False)
 class AndQuery(CtsQuery):
-    """Intersect subqueries using the native CTS constructor."""
+    """Intersect subqueries using the native CTS constructor.
+
+    Notes
+    -----
+    Native reference: https://docs.marklogic.com/cts:and-query
+    """
 
     _FUNCTION: ClassVar[str] = "cts:and-query"
     _REQUIRED_ARGUMENTS: ClassVar[int] = 1
@@ -804,7 +839,12 @@ class AndQuery(CtsQuery):
 
 @dataclass(frozen=True, init=False, repr=False)
 class BeforeQuery(CtsQuery):
-    """Compile and serialize native ``cts:before-query`` queries."""
+    """Compile and serialize native ``cts:before-query`` queries.
+
+    Notes
+    -----
+    Native reference: https://docs.marklogic.com/cts:before-query
+    """
 
     _FUNCTION: ClassVar[str] = "cts:before-query"
     _REQUIRED_ARGUMENTS: ClassVar[int] = 1
@@ -857,7 +897,12 @@ class BeforeQuery(CtsQuery):
 
 @dataclass(frozen=True, init=False, repr=False)
 class BoostQuery(CtsQuery):
-    """Compile and serialize native ``cts:boost-query`` queries."""
+    """Compile and serialize native ``cts:boost-query`` queries.
+
+    Notes
+    -----
+    Native reference: https://docs.marklogic.com/cts:boost-query
+    """
 
     _FUNCTION: ClassVar[str] = "cts:boost-query"
     _REQUIRED_ARGUMENTS: ClassVar[int] = 2
@@ -875,7 +920,7 @@ class BoostQuery(CtsQuery):
         Parameters
         ----------
         matching_query : str | XqyExpression
-            A sub-query that is used for match and scoring.
+            Query that decides which documents match and contributes to their score.
         boosting_query : str | XqyExpression
             A sub-query that is used only for boosting score.
         """
@@ -916,7 +961,12 @@ class BoostQuery(CtsQuery):
 
 @dataclass(frozen=True, init=False, repr=False)
 class CollectionQuery(CtsQuery):
-    """Select documents belonging to any of the given collections."""
+    """Select documents belonging to any of the given collections.
+
+    Notes
+    -----
+    Native reference: https://docs.marklogic.com/cts:collection-query
+    """
 
     _FUNCTION: ClassVar[str] = "cts:collection-query"
     _REQUIRED_ARGUMENTS: ClassVar[int] = 1
@@ -961,6 +1011,10 @@ class ColumnRangeQuery(CtsQuery):
     MarkLogic lowers this constructor to a triple-range query containing a TDE
     column ID. Supply that metadata with ``with_column_id`` before serializing;
     constructing, compiling and serializing never fetch it implicitly.
+
+    Notes
+    -----
+    Native reference: https://docs.marklogic.com/cts:column-range-query
     """
 
     _FUNCTION: ClassVar[str] = "cts:column-range-query"
@@ -1007,26 +1061,14 @@ class ColumnRangeQuery(CtsQuery):
         value : AtomicInput
             One or more values used for querying.
         operator : str | XqyExpression | None, optional
-            Operator for the $value values. The default operator is "=". Operators
-            include: "<" Match range index values less than $value. "<=" Match range
-            index values less than or equal to $value. ">" Match range index values
-            greater than $value. ">=" Match range index values greater than or equal to
-            $value. "=" Match range index values equal to $value. "!=" Match range index
-            values not equal to $value.
+            Comparison operator; "=" when omitted. Accepted operators: "<", "<=", ">",
+            ">=", "=", "!=". The native reference defines each comparison.
         options : StringInput, optional
-            Options to this query. The default is (). Options include: "cached" Cache
-            the results of this query in the list cache. "uncached" Do not cache the
-            results of this query in the list cache. "score-function= function " Use the
-            selected scoring function. The score function may be: linear Use a linear
-            function of the difference between the specified query value and the
-            matching value in the index to calculate a score for this range query.
-            reciprocal Use a reciprocal function of the difference between the specified
-            query value and the matching value in the index to calculate a score for
-            this range query. zero This range query does not contribute to the score.
-            This is the default. "slope-factor= number " Apply the given number as a
-            scaling factor to the slope of the scoring function. The default is 1.0.
+            Native option strings; none by default. Options by purpose - evaluation:
+            "cached", "uncached"; scoring: "score-function=function",
+            "slope-factor=number". The native reference describes each option.
         weight : float | XqyExpression | None, optional
-            A weight for this query. The default is 1.0.
+            Relevance weight of this query; the server uses 1.0 when omitted.
         column_id : int or None, optional
             Destination TDE column ID used only for local serialization.
         """
@@ -1127,7 +1169,12 @@ class ColumnRangeQuery(CtsQuery):
 
 @dataclass(frozen=True, init=False, repr=False)
 class DirectoryQuery(CtsQuery):
-    """Compile and serialize native ``cts:directory-query`` queries."""
+    """Compile and serialize native ``cts:directory-query`` queries.
+
+    Notes
+    -----
+    Native reference: https://docs.marklogic.com/cts:directory-query
+    """
 
     _FUNCTION: ClassVar[str] = "cts:directory-query"
     _REQUIRED_ARGUMENTS: ClassVar[int] = 1
@@ -1143,8 +1190,8 @@ class DirectoryQuery(CtsQuery):
         uris : StringInput
             One or more directory URIs.
         depth : str | XqyExpression | None, optional
-            "1" for immediate children, "infinity" for all. If not supplied, depth is
-            "1".
+            "1" to match only direct children, "infinity" to match the whole subtree;
+            "1" when omitted.
         """
         self._snapshot(
             uris=as_expr(uris),
@@ -1188,7 +1235,12 @@ class DirectoryQuery(CtsQuery):
 
 @dataclass(frozen=True, init=False, repr=False)
 class DocumentFormatQuery(CtsQuery):
-    """Compile and serialize native ``cts:document-format-query`` queries."""
+    """Compile and serialize native ``cts:document-format-query`` queries.
+
+    Notes
+    -----
+    Native reference: https://docs.marklogic.com/cts:document-format-query
+    """
 
     _FUNCTION: ClassVar[str] = "cts:document-format-query"
     _REQUIRED_ARGUMENTS: ClassVar[int] = 1
@@ -1204,8 +1256,8 @@ class DocumentFormatQuery(CtsQuery):
         Parameters
         ----------
         format : str | XqyExpression
-            Case insensitve one of: "json","xml","text","binary". This will result in a
-            XDMP-ARG exception in case of an invalid format.
+            Document format, case-insensitive: "json", "xml", "text" or "binary"; other
+            values raise XDMP-ARG.
         """
         self._snapshot(
             format=as_expr(format),
@@ -1241,7 +1293,12 @@ class DocumentFormatQuery(CtsQuery):
 
 @dataclass(frozen=True, init=False, repr=False)
 class DocumentFragmentQuery(CtsQuery):
-    """Compile and serialize native ``cts:document-fragment-query`` queries."""
+    """Compile and serialize native ``cts:document-fragment-query`` queries.
+
+    Notes
+    -----
+    Native reference: https://docs.marklogic.com/cts:document-fragment-query
+    """
 
     _FUNCTION: ClassVar[str] = "cts:document-fragment-query"
     _REQUIRED_ARGUMENTS: ClassVar[int] = 1
@@ -1281,7 +1338,12 @@ class DocumentFragmentQuery(CtsQuery):
 
 @dataclass(frozen=True, init=False, repr=False)
 class DocumentPermissionQuery(CtsQuery):
-    """Compile and serialize native ``cts:document-permission-query`` queries."""
+    """Compile and serialize native ``cts:document-permission-query`` queries.
+
+    Notes
+    -----
+    Native reference: https://docs.marklogic.com/cts:document-permission-query
+    """
 
     _FUNCTION: ClassVar[str] = "cts:document-permission-query"
     _REQUIRED_ARGUMENTS: ClassVar[int] = 2
@@ -1340,7 +1402,12 @@ class DocumentPermissionQuery(CtsQuery):
 
 @dataclass(frozen=True, init=False, repr=False)
 class DocumentQuery(CtsQuery):
-    """Compile and serialize native ``cts:document-query`` queries."""
+    """Compile and serialize native ``cts:document-query`` queries.
+
+    Notes
+    -----
+    Native reference: https://docs.marklogic.com/cts:document-query
+    """
 
     _FUNCTION: ClassVar[str] = "cts:document-query"
     _REQUIRED_ARGUMENTS: ClassVar[int] = 1
@@ -1380,7 +1447,12 @@ class DocumentQuery(CtsQuery):
 
 @dataclass(frozen=True, init=False, repr=False)
 class DocumentRootQuery(CtsQuery):
-    """Compile and serialize native ``cts:document-root-query`` queries."""
+    """Compile and serialize native ``cts:document-root-query`` queries.
+
+    Notes
+    -----
+    Native reference: https://docs.marklogic.com/cts:document-root-query
+    """
 
     _FUNCTION: ClassVar[str] = "cts:document-root-query"
     _REQUIRED_ARGUMENTS: ClassVar[int] = 1
@@ -1435,6 +1507,10 @@ class ElementAttributePairGeospatialQuery(CtsQuery):
     """Compile and serialize this native query.
 
     Native constructor: ``cts:element-attribute-pair-geospatial-query``.
+
+    Notes
+    -----
+    Native reference: https://docs.marklogic.com/cts:element-attribute-pair-geospatial-query
     """
 
     _FUNCTION: ClassVar[str] = "cts:element-attribute-pair-geospatial-query"
@@ -1470,63 +1546,27 @@ class ElementAttributePairGeospatialQuery(CtsQuery):
         Parameters
         ----------
         element_name : StringInput
-            One or more parent element QNames to match. When multiple QNames are
-            specified, the query matches if any QName matches.
+            Parent element QNames to match; any one of them may match.
         latitude_attribute_names : StringInput
-            One or more latitude attribute QNames to match. When multiple QNames are
-            specified, the query matches if any QName matches; however, only the first
-            matching latitude attribute in any point instance will be checked.
+            Latitude attribute QNames to match; any one of them may match, but only the
+            first matching latitude attribute of each point is used.
         longitude_attribute_names : StringInput
-            One or more longitude attribute QNames to match. When multiple QNames are
-            specified, the query matches if any QName matches; however, only the first
-            matching longitude attribute in any point instance will be checked.
+            Longitude attribute QNames to match; any one of them may match, but only the
+            first matching longitude attribute of each point is used.
         regions : XqyExpression | list[XqyExpression] | None
-            One or more geographic boxes, circles, polygons, or points. Where multiple
-            regions are specified, the query matches if any region matches.
+            Regions (boxes, circles, polygons or points) to match; any one of them may
+            match.
         options : StringInput, optional
-            Options to this query. The default is (). Options include:
-            "coordinate-system= string " Use the given coordinate system. Valid values
-            are: wgs84 The WGS84 coordinate system with degrees as the angular unit.
-            wgs84/radians The WGS84 coordinate system with radians as the angular unit.
-            wgs84/double The WGS84 coordinate system at double precision with degrees as
-            the angular unit. wgs84/radians/double The WGS84 coordinate system at double
-            precision with radians as the angular unit. etrs89 The ETRS89 coordinate
-            system. etrs89/double The ETRS89 coordinate system at double precision. raw
-            The raw (unmapped) coordinate system. raw/double The raw coordinate system
-            at double precision. "precision= value " Use the coordinate system at the
-            given precision. Allowed values: float and double . "units= value " Measure
-            distance and the radii of circles in the specified units. Allowed values:
-            miles (default), km , feet , meters . "boundaries-included" Points on
-            boxes', circles', and polygons' boundaries are counted as matching. This is
-            the default. "boundaries-excluded" Points on boxes', circles', and polygons'
-            boundaries are not counted as matching. "boundaries-latitude-excluded"
-            Points on boxes' latitude boundaries are not counted as matching.
-            "boundaries-longitude-excluded" Points on boxes' longitude boundaries are
-            not counted as matching. "boundaries-south-excluded" Points on the boxes'
-            southern boundaries are not counted as matching. "boundaries-west-excluded"
-            Points on the boxes' western boundaries are not counted as matching.
-            "boundaries-north-excluded" Points on the boxes' northern boundaries are not
-            counted as matching. "boundaries-east-excluded" Points on the boxes' eastern
-            boundaries are not counted as matching. "boundaries-circle-excluded" Points
-            on circles' boundary are not counted as matching.
-            "boundaries-endpoints-excluded" Points on linestrings' boundary (the
-            endpoints) are not counted as matching. "cached" Cache the results of this
-            query in the list cache. "uncached" Do not cache the results of this query
-            in the list cache. "score-function= function " Use the selected scoring
-            function. The score function may be: linear Use a linear function of the
-            difference between the specified query value and the matching value in the
-            index to calculate a score for this range query. reciprocal Use a reciprocal
-            function of the difference between the specified query value and the
-            matching value in the index to calculate a score for this range query. zero
-            This range query does not contribute to the score. This is the default.
-            "slope-factor= number " Apply the given number as a scaling factor to the
-            slope of the scoring function. The default is 1.0. "synonym" Specifies that
-            all of the terms in the $regions parameter are considered synonyms for
-            scoring purposes. The result is that occurrences of more than one of the
-            synonyms are scored as if there are more occurrence of the same term (as
-            opposed to having a separate term that contributes to score).
+            Native option strings; none by default. Options by purpose - index
+            selection: "coordinate-system=string", "precision=value"; distance units:
+            "units=value"; geometry boundaries: "boundaries-included",
+            "boundaries-excluded", and "boundaries-<part>-excluded" where <part> is
+            latitude, longitude, south, west, north, east, circle or endpoints;
+            evaluation: "cached", "uncached"; scoring: "score-function=function",
+            "slope-factor=number"; term matching: "synonym". The native reference
+            describes each option.
         weight : float | XqyExpression | None, optional
-            A weight for this query. The default is 1.0.
+            Relevance weight of this query; the server uses 1.0 when omitted.
         """
         self._snapshot(
             element_name=as_qname(element_name),
@@ -1580,7 +1620,12 @@ class ElementAttributePairGeospatialQuery(CtsQuery):
 
 @dataclass(frozen=True, init=False, repr=False)
 class ElementAttributeRangeQuery(CtsQuery):
-    """Compile and serialize native ``cts:element-attribute-range-query`` queries."""
+    """Compile and serialize native ``cts:element-attribute-range-query`` queries.
+
+    Notes
+    -----
+    Native reference: https://docs.marklogic.com/cts:element-attribute-range-query
+    """
 
     _FUNCTION: ClassVar[str] = "cts:element-attribute-range-query"
     _REQUIRED_ARGUMENTS: ClassVar[int] = 4
@@ -1614,49 +1659,23 @@ class ElementAttributeRangeQuery(CtsQuery):
         Parameters
         ----------
         element_name : StringInput
-            One or more element QNames to match. When multiple QNames are specified, the
-            query matches if any QName matches.
+            Element QNames to match; any one of them may match.
         attribute_name : StringInput
-            One or more attribute QNames to match. When multiple QNames are specified,
-            the query matches if any QName matches.
+            Attribute QNames to match; any one of them may match.
         operator : str | XqyExpression
-            A comparison operator. Operators include: "<" Match range index values less
-            than $value. "<=" Match range index values less than or equal to $value. ">"
-            Match range index values greater than $value. ">=" Match range index values
-            greater than or equal to $value. "=" Match range index values equal to
-            $value. "!=" Match range index values not equal to $value.
+            Comparison operator. Accepted operators: "<", "<=", ">", ">=", "=", "!=".
+            The native reference defines each comparison.
         value : AtomicInput
-            Some values to match. When multiple values are specified, the query matches
-            if any value matches.
+            Values to compare against; any one of them may match.
         options : StringInput, optional
-            Options to this query. The default is (). Options include: "collation= URI "
-            Use the range index with the collation specified by URI . If not specified,
-            then the default collation from the query is used. If a range index with the
-            specified collation does not exist, an error is thrown. "cached" Cache the
-            results of this query in the list cache. "uncached" Do not cache the results
-            of this query in the list cache. "cached-incremental" When querying on a
-            short date or dateTime range, break the query into sub-queries on smaller
-            ranges, and then cache the results of each. See the Usage Notes for details.
-            "min-occurs= number " Specifies the minimum number of occurrences required.
-            If fewer that this number of words occur, the fragment does not match. The
-            default is 1. "max-occurs= number " Specifies the maximum number of
-            occurrences required. If more than this number of words occur, the fragment
-            does not match. The default is unbounded. "score-function= function " Use
-            the selected scoring function. The score function may be: linear Use a
-            linear function of the difference between the specified query value and the
-            matching value in the index to calculate a score for this range query.
-            reciprocal Use a reciprocal function of the difference between the specified
-            query value and the matching value in the index to calculate a score for
-            this range query. zero This range query does not contribute to the score.
-            This is the default. "slope-factor= number " Apply the given number as a
-            scaling factor to the slope of the scoring function. The default is 1.0.
-            "synonym" Specifies that all of the terms in the $value parameter are
-            considered synonyms for scoring purposes. The result is that occurrences of
-            more than one of the synonyms are scored as if there are more occurrences of
-            the same term (as opposed to having a separate term that contributes to
-            score).
+            Native option strings; none by default. Options by purpose - index
+            selection: "collation=URI"; evaluation: "cached", "uncached",
+            "cached-incremental"; occurrence counts: "min-occurs=number",
+            "max-occurs=number"; scoring: "score-function=function",
+            "slope-factor=number"; term matching: "synonym". The native reference
+            describes each option.
         weight : float | XqyExpression | None, optional
-            A weight for this query. The default is 1.0.
+            Relevance weight of this query; the server uses 1.0 when omitted.
         """
         self._snapshot(
             element_name=as_qname(element_name),
@@ -1702,7 +1721,12 @@ class ElementAttributeRangeQuery(CtsQuery):
 
 @dataclass(frozen=True, init=False, repr=False)
 class ElementAttributeValueQuery(CtsQuery):
-    """Compile and serialize native ``cts:element-attribute-value-query`` queries."""
+    """Compile and serialize native ``cts:element-attribute-value-query`` queries.
+
+    Notes
+    -----
+    Native reference: https://docs.marklogic.com/cts:element-attribute-value-query
+    """
 
     _FUNCTION: ClassVar[str] = "cts:element-attribute-value-query"
     _REQUIRED_ARGUMENTS: ClassVar[int] = 3
@@ -1727,44 +1751,22 @@ class ElementAttributeValueQuery(CtsQuery):
         Parameters
         ----------
         element_name : StringInput
-            One or more element QNames to match. When multiple QNames are specified, the
-            query matches if any QName matches.
+            Element QNames to match; any one of them may match.
         attribute_name : StringInput
-            One or more attribute QNames to match. When multiple QNames are specified,
-            the query matches if any QName matches.
+            Attribute QNames to match; any one of them may match.
         text : StringInput
-            One or more attribute values to match. When multiple strings are specified,
-            the query matches if any string matches.
+            Attribute values to match; any one of them may match.
         options : StringInput, optional
-            Options to this query. The default is (). Options include: "case-sensitive"
-            A case-sensitive query. "case-insensitive" A case-insensitive query.
-            "diacritic-sensitive" A diacritic-sensitive query. "diacritic-insensitive" A
-            diacritic-insensitive query. "punctuation-sensitive" A punctuation-sensitive
-            query. "punctuation-insensitive" A punctuation-insensitive query.
-            "whitespace-sensitive" A whitespace-sensitive query.
-            "whitespace-insensitive" A whitespace-insensitive query. "stemmed" A stemmed
-            query. "unstemmed" An unstemmed query. "wildcarded" A wildcarded query.
-            "unwildcarded" An unwildcarded query. "exact" An exact match query.
-            Shorthand for "case-sensitive", "diacritic-sensitive",
-            "punctuation-sensitive", "whitespace-sensitive", "unstemmed", and
-            "unwildcarded". "lang= iso639code " Specifies the language of the query. The
-            iso639code code portion is case-insensitive, and uses the languages
-            specified by ISO 639 . The default is specified in the database
-            configuration. "min-occurs= number " Specifies the minimum number of
-            occurrences required. If fewer that this number of words occur, the fragment
-            does not match. The default is 1. "max-occurs= number " Specifies the
-            maximum number of occurrences required. If more than this number of words
-            occur, the fragment does not match. The default is unbounded. "synonym"
-            Specifies that all of the terms in the $text parameter are considered
-            synonyms for scoring purposes. The result is that occurrences of more than
-            one of the synonyms are scored as if there are more occurrences of the same
-            term (as opposed to having a separate term that contributes to score).
+            Native option strings; none by default. Options by purpose - matching
+            sensitivity: "-sensitive" or "-insensitive" forms of "case", "diacritic",
+            "punctuation" and "whitespace" (for example "case-insensitive"); term
+            matching: "stemmed", "unstemmed", "wildcarded", "unwildcarded", "exact",
+            "lang=iso639code", "synonym"; occurrence counts: "min-occurs=number",
+            "max-occurs=number". The native reference describes each option.
         weight : float | XqyExpression | None, optional
-            A weight for this query. Higher weights move search results up in the
-            relevance order. The default is 1.0. The weight should be between 64 and
-            -16. Weights greater than 64 will have the same effect as a weight of 64.
-            Weights less than the absolute value of 0.0625 (between -0.0625 and 0.0625)
-            are rounded to 0, which means that they do not contribute to the score.
+            Relevance weight of this query; the server uses 1.0 when omitted. Keep it
+            between -16 and 64: weights above 64 act as 64, and weights closer to zero
+            than 0.0625 do not contribute to the score.
         """
         self._snapshot(
             element_name=as_qname(element_name),
@@ -1808,7 +1810,12 @@ class ElementAttributeValueQuery(CtsQuery):
 
 @dataclass(frozen=True, init=False, repr=False)
 class ElementAttributeWordQuery(CtsQuery):
-    """Compile and serialize native ``cts:element-attribute-word-query`` queries."""
+    """Compile and serialize native ``cts:element-attribute-word-query`` queries.
+
+    Notes
+    -----
+    Native reference: https://docs.marklogic.com/cts:element-attribute-word-query
+    """
 
     _FUNCTION: ClassVar[str] = "cts:element-attribute-word-query"
     _REQUIRED_ARGUMENTS: ClassVar[int] = 3
@@ -1833,69 +1840,24 @@ class ElementAttributeWordQuery(CtsQuery):
         Parameters
         ----------
         element_name : StringInput
-            One or more element QNames to match. When multiple QNames are specified, the
-            query matches if any QName matches.
+            Element QNames to match; any one of them may match.
         attribute_name : StringInput
-            One or more attribute QNames to match. When multiple QNames are specified,
-            the query matches if any QName matches.
+            Attribute QNames to match; any one of them may match.
         text : StringInput
-            Some words or phrases to match. When multiple strings are specified, the
-            query matches if any string matches.
+            Words or phrases to match; any one of them may match.
         options : StringInput, optional
-            Options to this query. The default is (). Options include: "case-sensitive"
-            A case-sensitive query. "case-insensitive" A case-insensitive query.
-            "diacritic-sensitive" A diacritic-sensitive query. "diacritic-insensitive" A
-            diacritic-insensitive query. "punctuation-sensitive" A punctuation-sensitive
-            query. "punctuation-insensitive" A punctuation-insensitive query.
-            "whitespace-sensitive" A whitespace-sensitive query.
-            "whitespace-insensitive" A whitespace-insensitive query. "stemmed" A stemmed
-            query. "unstemmed" An unstemmed query. "wildcarded" A wildcarded query.
-            "unwildcarded" An unwildcarded query. "exact" An exact match query.
-            Shorthand for "case-sensitive", "diacritic-sensitive",
-            "punctuation-sensitive", "whitespace-sensitive", "unstemmed", and
-            "unwildcarded". "lang= iso639code " Specifies the language of the query. The
-            iso639code code portion is case-insensitive, and uses the languages
-            specified by ISO 639 . The default is specified in the database
-            configuration. "min-occurs= number " Specifies the minimum number of
-            occurrences required. If fewer that this number of words occur, the fragment
-            does not match. The default is 1. "max-occurs= number " Specifies the
-            maximum number of occurrences required. If more than this number of words
-            occur, the fragment does not match. The default is unbounded. "synonym"
-            Specifies that all of the terms in the $text parameter are considered
-            synonyms for scoring purposes. The result is that occurrences of more than
-            one of the synonyms are scored as if there are more occurrences of the same
-            term (as opposed to having a separate term that contributes to score).
-            "lexicon-expand= value " The value is one of full , prefix-postfix , off ,
-            or heuristic (the default is heuristic ). An option with a value of
-            lexicon-expand=full specifies that wildcards are resolved by expanding the
-            pattern to words in a lexicon (if there is one available), and turning into
-            a series of cts:word-queries , even if this takes a long time to evaluate.
-            An option with a value of lexicon-expand=prefix-postfix specifies that
-            wildcards are resolved by expanding the pattern to the pre- and postfixes of
-            the words in the word lexicon (if there is one), and turning the query into
-            a series of character queries, even if it takes a long time to evaluate. An
-            option with a value of lexicon-expand=off specifies that wildcards are only
-            resolved by looking up character patterns in the search pattern index, not
-            in the lexicon. An option with a value of lexicon-expand=heuristic , which
-            is the default, specifies that wildcards are resolved by using a series of
-            internal rules, such as estimating the number of lexicon entries that need
-            to be scanned, seeing if the estimate crosses certain thresholds, and (if
-            appropriate), using another way besides lexicon expansion to resolve the
-            query. * "lexicon-expansion-limit= number " Specifies the limit for lexicon
-            expansion. This puts a restriction on the number of lexicon expansions that
-            can be performed. If the limit is exceeded, the server may raise an error
-            depending on whether the "limit-check" option is set. The default value for
-            this option will be 4096. "limit-check" Specifies that an error will be
-            raised if the lexicon expansion exceeds the specified limit.
-            "no-limit-check" Specifies that error will not be raised if the lexicon
-            expansion exceeds the specified limit. The server will try to resolve the
-            wildcard.
+            Native option strings; none by default. Options by purpose - matching
+            sensitivity: "-sensitive" or "-insensitive" forms of "case", "diacritic",
+            "punctuation" and "whitespace" (for example "case-insensitive"); term
+            matching: "stemmed", "unstemmed", "wildcarded", "unwildcarded", "exact",
+            "lang=iso639code", "synonym", "lexicon-expand=value",
+            "lexicon-expansion-limit=number", "limit-check", "no-limit-check";
+            occurrence counts: "min-occurs=number", "max-occurs=number". The native
+            reference describes each option.
         weight : float | XqyExpression | None, optional
-            A weight for this query. Higher weights move search results up in the
-            relevance order. The default is 1.0. The weight should be between 64 and
-            -16. Weights greater than 64 will have the same effect as a weight of 64.
-            Weights less than the absolute value of 0.0625 (between -0.0625 and 0.0625)
-            are rounded to 0, which means that they do not contribute to the score.
+            Relevance weight of this query; the server uses 1.0 when omitted. Keep it
+            between -16 and 64: weights above 64 act as 64, and weights closer to zero
+            than 0.0625 do not contribute to the score.
         """
         self._snapshot(
             element_name=as_qname(element_name),
@@ -1939,7 +1901,12 @@ class ElementAttributeWordQuery(CtsQuery):
 
 @dataclass(frozen=True, init=False, repr=False)
 class ElementChildGeospatialQuery(CtsQuery):
-    """Compile and serialize native ``cts:element-child-geospatial-query`` queries."""
+    """Compile and serialize native ``cts:element-child-geospatial-query`` queries.
+
+    Notes
+    -----
+    Native reference: https://docs.marklogic.com/cts:element-child-geospatial-query
+    """
 
     _FUNCTION: ClassVar[str] = "cts:element-child-geospatial-query"
     _REQUIRED_ARGUMENTS: ClassVar[int] = 3
@@ -1972,64 +1939,25 @@ class ElementChildGeospatialQuery(CtsQuery):
         Parameters
         ----------
         parent_element_name : StringInput
-            One or more parent element QNames to match. When multiple QNames are
-            specified, the query matches if any QName matches.
+            Parent element QNames to match; any one of them may match.
         child_element_names : StringInput
-            One or more child element QNames to match. When multiple QNames are
-            specified, the query matches if any QName matches; however, only the first
-            matching latitude child in any point instance will be checked. The element
-            must specify both latitude and longitude coordinates.
+            Child element QNames to match; any one of them may match, but only the first
+            matching latitude child of each point is used. That child must hold both
+            coordinates.
         regions : XqyExpression | list[XqyExpression] | None
-            One or more geographic boxes, circles, polygons, or points. Where multiple
-            regions are specified, the query matches if any region matches.
+            Regions (boxes, circles, polygons or points) to match; any one of them may
+            match.
         options : StringInput, optional
-            Options to this query. The default is (). Options include:
-            "coordinate-system= string " Use the given coordinate system. Valid values
-            are: wgs84 The WGS84 coordinate system with degrees as the angular unit.
-            wgs84/radians The WGS84 coordinate system with radians as the angular unit.
-            wgs84/double The WGS84 coordinate system at double precision with degrees as
-            the angular unit. wgs84/radians/double The WGS84 coordinate system at double
-            precision with radians as the angular unit. etrs89 The ETRS89 coordinate
-            system. etrs89/double The ETRS89 coordinate system at double precision. raw
-            The raw (unmapped) coordinate system. raw/double The raw coordinate system
-            at double precision. "precision= string " Use the coordinate system at the
-            given precision. Allowed values: float (default) and double . "units= value
-            " Measure distance and the radii of circles in the specified units. Allowed
-            values: miles (default), km , feet , meters . "boundaries-included" Points
-            on boxes', circles', and polygons' boundaries are counted as matching. This
-            is the default. "boundaries-excluded" Points on boxes', circles', and
-            polygons' boundaries are not counted as matching.
-            "boundaries-latitude-excluded" Points on boxes' latitude boundaries are not
-            counted as matching. "boundaries-longitude-excluded" Points on boxes'
-            longitude boundaries are not counted as matching.
-            "boundaries-south-excluded" Points on the boxes' southern boundaries are not
-            counted as matching. "boundaries-west-excluded" Points on the boxes' western
-            boundaries are not counted as matching. "boundaries-north-excluded" Points
-            on the boxes' northern boundaries are not counted as matching.
-            "boundaries-east-excluded" Points on the boxes' eastern boundaries are not
-            counted as matching. "boundaries-circle-excluded" Points on circles'
-            boundary are not counted as matching. "boundaries-endpoints-excluded" Points
-            on linestrings' boundary (the endpoints) are not counted as matching.
-            "cached" Cache the results of this query in the list cache. "uncached" Do
-            not cache the results of this query in the list cache. "type=long-lat-point"
-            Specifies the format for the point in the data as longitude first, latitude
-            second. "type=point" Specifies the format for the point in the data as
-            latitude first, longitude second. This is the default format.
-            "score-function= function " Use the selected scoring function. The score
-            function may be: linear Use a linear function of the difference between the
-            specified query value and the matching value in the index to calculate a
-            score for this range query. reciprocal Use a reciprocal function of the
-            difference between the specified query value and the matching value in the
-            index to calculate a score for this range query. zero This range query does
-            not contribute to the score. This is the default. "slope-factor= number "
-            Apply the given number as a scaling factor to the slope of the scoring
-            function. The default is 1.0. "synonym" Specifies that all of the terms in
-            the $regions parameter are considered synonyms for scoring purposes. The
-            result is that occurrences of more than one of the synonyms are scored as if
-            there are more occurrence of the same term (as opposed to having a separate
-            term that contributes to score).
+            Native option strings; none by default. Options by purpose - index
+            selection: "coordinate-system=string", "precision=string",
+            "type=long-lat-point", "type=point"; distance units: "units=value"; geometry
+            boundaries: "boundaries-included", "boundaries-excluded", and
+            "boundaries-<part>-excluded" where <part> is latitude, longitude, south,
+            west, north, east, circle or endpoints; evaluation: "cached", "uncached";
+            scoring: "score-function=function", "slope-factor=number"; term matching:
+            "synonym". The native reference describes each option.
         weight : float | XqyExpression | None, optional
-            A weight for this query. The default is 1.0.
+            Relevance weight of this query; the server uses 1.0 when omitted.
         """
         self._snapshot(
             parent_element_name=as_qname(parent_element_name),
@@ -2073,7 +2001,12 @@ class ElementChildGeospatialQuery(CtsQuery):
 
 @dataclass(frozen=True, init=False, repr=False)
 class ElementGeospatialQuery(CtsQuery):
-    """Compile and serialize native ``cts:element-geospatial-query`` queries."""
+    """Compile and serialize native ``cts:element-geospatial-query`` queries.
+
+    Notes
+    -----
+    Native reference: https://docs.marklogic.com/cts:element-geospatial-query
+    """
 
     _FUNCTION: ClassVar[str] = "cts:element-geospatial-query"
     _REQUIRED_ARGUMENTS: ClassVar[int] = 2
@@ -2096,58 +2029,21 @@ class ElementGeospatialQuery(CtsQuery):
         Parameters
         ----------
         element_name : StringInput
-            One or more element QNames to match. When multiple QNames are specified, the
-            query matches if any QName matches.
+            Element QNames to match; any one of them may match.
         regions : XqyExpression | list[XqyExpression] | None
-            One or more geographic boxes, circles, polygons, or points. Where multiple
-            regions are specified, the query matches if any region matches.
+            Regions (boxes, circles, polygons or points) to match; any one of them may
+            match.
         options : StringInput, optional
-            Options to this query. The default is (). Options include:
-            "coordinate-system= string " Use the given coordinate system. Valid values
-            are: wgs84 The WGS84 coordinate system with degrees as the angular unit.
-            wgs84/radians The WGS84 coordinate system with radians as the angular unit.
-            wgs84/double The WGS84 coordinate system at double precision with degrees as
-            the angular unit. wgs84/radians/double The WGS84 coordinate system at double
-            precision with radians as the angular unit. etrs89 The ETRS89 coordinate
-            system. etrs89/double The ETRS89 coordinate system at double precision. raw
-            The raw (unmapped) coordinate system. raw/double The raw coordinate system
-            at double precision. "precision= value " Use the coordinate system at the
-            given precision. Allowed values: float and double . "units= value " Measure
-            distance and the radii of circles in the specified units. Allowed values:
-            miles (default), km , feet , meters . "boundaries-included" Points on
-            boxes', circles', and polygons' boundaries are counted as matching. This is
-            the default. "boundaries-excluded" Points on boxes', circles', and polygons'
-            boundaries are not counted as matching. "boundaries-latitude-excluded"
-            Points on boxes' latitude boundaries are not counted as matching.
-            "boundaries-longitude-excluded" Points on boxes' longitude boundaries are
-            not counted as matching. "boundaries-south-excluded" Points on the boxes'
-            southern boundaries are not counted as matching. "boundaries-west-excluded"
-            Points on the boxes' western boundaries are not counted as matching.
-            "boundaries-north-excluded" Points on the boxes' northern boundaries are not
-            counted as matching. "boundaries-east-excluded" Points on the boxes' eastern
-            boundaries are not counted as matching. "boundaries-circle-excluded" Points
-            on circles' boundary are not counted as matching.
-            "boundaries-endpoints-excluded" Points on linestrings' boundary (the
-            endpoints) are not counted as matching. "cached" Cache the results of this
-            query in the list cache. "uncached" Do not cache the results of this query
-            in the list cache. "type=long-lat-point" Specifies the format for the point
-            in the data as longitude first, latitude second. "type=point" Specifies the
-            format for the point in the data as latitude first, longitude second. This
-            is the default format. "score-function= function " Use the selected scoring
-            function. The score function may be: linear Use a linear function of the
-            difference between the specified query value and the matching value in the
-            index to calculate a score for this range query. reciprocal Use a reciprocal
-            function of the difference between the specified query value and the
-            matching value in the index to calculate a score for this range query. zero
-            This range query does not contribute to the score. This is the default.
-            "slope-factor= number " Apply the given number as a scaling factor to the
-            slope of the scoring function. The default is 1.0. "synonym" Specifies that
-            all of the terms in the $regions parameter are considered synonyms for
-            scoring purposes. The result is that occurrences of more than one of the
-            synonyms are scored as if there are more occurrence of the same term (as
-            opposed to having a separate term that contributes to score).
+            Native option strings; none by default. Options by purpose - index
+            selection: "coordinate-system=string", "precision=value",
+            "type=long-lat-point", "type=point"; distance units: "units=value"; geometry
+            boundaries: "boundaries-included", "boundaries-excluded", and
+            "boundaries-<part>-excluded" where <part> is latitude, longitude, south,
+            west, north, east, circle or endpoints; evaluation: "cached", "uncached";
+            scoring: "score-function=function", "slope-factor=number"; term matching:
+            "synonym". The native reference describes each option.
         weight : float | XqyExpression | None, optional
-            A weight for this query. The default is 1.0.
+            Relevance weight of this query; the server uses 1.0 when omitted.
         """
         self._snapshot(
             element_name=as_qname(element_name),
@@ -2189,7 +2085,12 @@ class ElementGeospatialQuery(CtsQuery):
 
 @dataclass(frozen=True, init=False, repr=False)
 class ElementPairGeospatialQuery(CtsQuery):
-    """Compile and serialize native ``cts:element-pair-geospatial-query`` queries."""
+    """Compile and serialize native ``cts:element-pair-geospatial-query`` queries.
+
+    Notes
+    -----
+    Native reference: https://docs.marklogic.com/cts:element-pair-geospatial-query
+    """
 
     _FUNCTION: ClassVar[str] = "cts:element-pair-geospatial-query"
     _REQUIRED_ARGUMENTS: ClassVar[int] = 4
@@ -2224,63 +2125,27 @@ class ElementPairGeospatialQuery(CtsQuery):
         Parameters
         ----------
         element_name : StringInput
-            One or more parent element QNames to match. When multiple QNames are
-            specified, the query matches if any QName matches.
+            Parent element QNames to match; any one of them may match.
         latitude_element_names : StringInput
-            One or more latitude element QNames to match. When multiple QNames are
-            specified, the query matches if any QName matches; however, only the first
-            matching latitude child in any point instance will be checked.
+            Latitude element QNames to match; any one of them may match, but only the
+            first matching latitude child of each point is used.
         longitude_element_names : StringInput
-            One or more longitude element QNames to match. When multiple QNames are
-            specified, the query matches if any QName matches; however, only the first
-            matching longitude child in any point instance will be checked.
+            Longitude element QNames to match; any one of them may match, but only the
+            first matching longitude child of each point is used.
         regions : XqyExpression | list[XqyExpression] | None
-            One or more geographic boxes, circles, polygons, or points. Where multiple
-            regions are specified, the query matches if any region matches.
+            Regions (boxes, circles, polygons or points) to match; any one of them may
+            match.
         options : StringInput, optional
-            Options to this query. The default is (). Options include:
-            "coordinate-system= string " Use the given coordinate system. Valid values
-            are: wgs84 The WGS84 coordinate system with degrees as the angular unit.
-            wgs84/radians The WGS84 coordinate system with radians as the angular unit.
-            wgs84/double The WGS84 coordinate system at double precision with degrees as
-            the angular unit. wgs84/radians/double The WGS84 coordinate system at double
-            precision with radians as the angular unit. etrs89 The ETRS89 coordinate
-            system. etrs89/double The ETRS89 coordinate system at double precision. raw
-            The raw (unmapped) coordinate system. raw/double The raw coordinate system
-            at double precision. "precision= value " Use the coordinate system at the
-            given precision. Allowed values: float and double . "units= value " Measure
-            distance and the radii of circles in the specified units. Allowed values:
-            miles (default), km , feet , meters . "boundaries-included" Points on
-            boxes', circles', and polygons' boundaries are counted as matching. This is
-            the default. "boundaries-excluded" Points on boxes', circles', and polygons'
-            boundaries are not counted as matching. "boundaries-latitude-excluded"
-            Points on boxes' latitude boundaries are not counted as matching.
-            "boundaries-longitude-excluded" Points on boxes' longitude boundaries are
-            not counted as matching. "boundaries-south-excluded" Points on the boxes'
-            southern boundaries are not counted as matching. "boundaries-west-excluded"
-            Points on the boxes' western boundaries are not counted as matching.
-            "boundaries-north-excluded" Points on the boxes' northern boundaries are not
-            counted as matching. "boundaries-east-excluded" Points on the boxes' eastern
-            boundaries are not counted as matching. "boundaries-circle-excluded" Points
-            on circles' boundary are not counted as matching.
-            "boundaries-endpoints-excluded" Points on linestrings' boundary (the
-            endpoints) are not counted as matching. "cached" Cache the results of this
-            query in the list cache. "uncached" Do not cache the results of this query
-            in the list cache. "score-function= function " Use the selected scoring
-            function. The score function may be: linear Use a linear function of the
-            difference between the specified query value and the matching value in the
-            index to calculate a score for this range query. reciprocal Use a reciprocal
-            function of the difference between the specified query value and the
-            matching value in the index to calculate a score for this range query. zero
-            This range query does not contribute to the score. This is the default.
-            "slope-factor= number " Apply the given number as a scaling factor to the
-            slope of the scoring function. The default is 1.0. "synonym" Specifies that
-            all of the terms in the $regions parameter are considered synonyms for
-            scoring purposes. The result is that occurrences of more than one of the
-            synonyms are scored as if there are more occurrence of the same term (as
-            opposed to having a separate term that contributes to score).
+            Native option strings; none by default. Options by purpose - index
+            selection: "coordinate-system=string", "precision=value"; distance units:
+            "units=value"; geometry boundaries: "boundaries-included",
+            "boundaries-excluded", and "boundaries-<part>-excluded" where <part> is
+            latitude, longitude, south, west, north, east, circle or endpoints;
+            evaluation: "cached", "uncached"; scoring: "score-function=function",
+            "slope-factor=number"; term matching: "synonym". The native reference
+            describes each option.
         weight : float | XqyExpression | None, optional
-            A weight for this query. The default is 1.0.
+            Relevance weight of this query; the server uses 1.0 when omitted.
         """
         self._snapshot(
             element_name=as_qname(element_name),
@@ -2326,7 +2191,12 @@ class ElementPairGeospatialQuery(CtsQuery):
 
 @dataclass(frozen=True, init=False, repr=False)
 class ElementQuery(CtsQuery):
-    """Compile and serialize native ``cts:element-query`` queries."""
+    """Compile and serialize native ``cts:element-query`` queries.
+
+    Notes
+    -----
+    Native reference: https://docs.marklogic.com/cts:element-query
+    """
 
     _FUNCTION: ClassVar[str] = "cts:element-query"
     _REQUIRED_ARGUMENTS: ClassVar[int] = 2
@@ -2344,11 +2214,10 @@ class ElementQuery(CtsQuery):
         Parameters
         ----------
         element_name : StringInput
-            One or more element QNames to match. When multiple QNames are specified, the
-            query matches if any QName matches.
+            Element QNames to match; any one of them may match.
         query : str | XqyExpression
-            A query for the element to match. If a string is entered, the string is
-            treated as a cts:word-query of the specified string.
+            Query the element's content must satisfy; a plain string is run as a word
+            query.
         """
         self._snapshot(
             element_name=as_qname(element_name),
@@ -2386,7 +2255,12 @@ class ElementQuery(CtsQuery):
 
 @dataclass(frozen=True, init=False, repr=False)
 class ElementRangeQuery(CtsQuery):
-    """Compile and serialize native ``cts:element-range-query`` queries."""
+    """Compile and serialize native ``cts:element-range-query`` queries.
+
+    Notes
+    -----
+    Native reference: https://docs.marklogic.com/cts:element-range-query
+    """
 
     _FUNCTION: ClassVar[str] = "cts:element-range-query"
     _REQUIRED_ARGUMENTS: ClassVar[int] = 3
@@ -2418,46 +2292,21 @@ class ElementRangeQuery(CtsQuery):
         Parameters
         ----------
         element_name : StringInput
-            One or more element QNames to match. When multiple QNames are specified, the
-            query matches if any QName matches.
+            Element QNames to match; any one of them may match.
         operator : str | XqyExpression
-            A comparison operator. Operators include: "<" Match range index values less
-            than $value. "<=" Match range index values less than or equal to $value. ">"
-            Match range index values greater than $value. ">=" Match range index values
-            greater than or equal to $value. "=" Match range index values equal to
-            $value. "!=" Match range index values not equal to $value.
+            Comparison operator. Accepted operators: "<", "<=", ">", ">=", "=", "!=".
+            The native reference defines each comparison.
         value : AtomicInput
-            One or more element values to match. When multiple values are specified, the
-            query matches if any value matches.
+            Element values to match; any one of them may match.
         options : StringInput, optional
-            Options to this query. The default is (). Options include: "collation= URI "
-            Use the range index with the collation specified by URI . If not specified,
-            then the default collation from the query is used. If a range index with the
-            specified collation does not exist, an error is thrown. "cached" Cache the
-            results of this query in the list cache. "uncached" Do not cache the results
-            of this query in the list cache. "cached-incremental" When querying on a
-            short date or dateTime range, break the query into sub-queries on smaller
-            ranges, and then cache the results of each. See the Usage Notes for details.
-            "min-occurs= number " Specifies the minimum number of occurrences required.
-            If fewer that this number of words occur, the fragment does not match. The
-            default is 1. "max-occurs= number " Specifies the maximum number of
-            occurrences required. If more than this number of words occur, the fragment
-            does not match. The default is unbounded. "score-function= function " Use
-            the selected scoring function. The score function may be: linear Use a
-            linear function of the difference between the specified query value and the
-            matching value in the index to calculate a score for this range query.
-            reciprocal Use a reciprocal function of the difference between the specified
-            query value and the matching value in the index to calculate a score for
-            this range query. zero This range query does not contribute to the score.
-            This is the default. "slope-factor= number " Apply the given number as a
-            scaling factor to the slope of the scoring function. The default is 1.0.
-            "synonym" Specifies that all of the terms in the $value parameter are
-            considered synonyms for scoring purposes. The result is that occurrences of
-            more than one of the synonyms are scored as if there are more occurrences of
-            the same term (as opposed to having a separate term that contributes to
-            score).
+            Native option strings; none by default. Options by purpose - index
+            selection: "collation=URI"; evaluation: "cached", "uncached",
+            "cached-incremental"; occurrence counts: "min-occurs=number",
+            "max-occurs=number"; scoring: "score-function=function",
+            "slope-factor=number"; term matching: "synonym". The native reference
+            describes each option.
         weight : float | XqyExpression | None, optional
-            A weight for this query. The default is 1.0.
+            Relevance weight of this query; the server uses 1.0 when omitted.
         """
         self._snapshot(
             element_name=as_qname(element_name),
@@ -2501,7 +2350,12 @@ class ElementRangeQuery(CtsQuery):
 
 @dataclass(frozen=True, init=False, repr=False)
 class ElementValueQuery(CtsQuery):
-    """Compile and serialize native ``cts:element-value-query`` queries."""
+    """Compile and serialize native ``cts:element-value-query`` queries.
+
+    Notes
+    -----
+    Native reference: https://docs.marklogic.com/cts:element-value-query
+    """
 
     _FUNCTION: ClassVar[str] = "cts:element-value-query"
     _REQUIRED_ARGUMENTS: ClassVar[int] = 1
@@ -2524,41 +2378,20 @@ class ElementValueQuery(CtsQuery):
         Parameters
         ----------
         element_name : StringInput
-            One or more element QNames to match. When multiple QNames are specified, the
-            query matches if any QName matches.
+            Element QNames to match; any one of them may match.
         text : StringInput, optional
-            One or more element values to match. When multiple strings are specified,
-            the query matches if any string matches.
+            Element values to match; any one of them may match.
         options : StringInput, optional
-            Options to this query. The default is (). Options include: "case-sensitive"
-            A case-sensitive query. "case-insensitive" A case-insensitive query.
-            "diacritic-sensitive" A diacritic-sensitive query. "diacritic-insensitive" A
-            diacritic-insensitive query. "punctuation-sensitive" A punctuation-sensitive
-            query. "punctuation-insensitive" A punctuation-insensitive query.
-            "whitespace-sensitive" A whitespace-sensitive query.
-            "whitespace-insensitive" A whitespace-insensitive query. "stemmed" A stemmed
-            query. "unstemmed" An unstemmed query. "wildcarded" A wildcarded query.
-            "unwildcarded" An unwildcarded query. "exact" An exact match query.
-            Shorthand for "case-sensitive", "diacritic-sensitive",
-            "punctuation-sensitive", "whitespace-sensitive", "unstemmed", and
-            "unwildcarded". "lang= iso639code " Specifies the language of the query. The
-            iso639code code portion is case-insensitive, and uses the languages
-            specified by ISO 639 . The default is specified in the database
-            configuration. "min-occurs= number " Specifies the minimum number of
-            occurrences required. If fewer that this number of words occur, the fragment
-            does not match. The default is 1. "max-occurs= number " Specifies the
-            maximum number of occurrences required. If more than this number of words
-            occur, the fragment does not match. The default is unbounded. "synonym"
-            Specifies that all of the terms in the $text parameter are considered
-            synonyms for scoring purposes. The result is that occurrences of more than
-            one of the synonyms are scored as if there are more occurrences of the same
-            term (as opposed to having a separate term that contributes to score).
+            Native option strings; none by default. Options by purpose - matching
+            sensitivity: "-sensitive" or "-insensitive" forms of "case", "diacritic",
+            "punctuation" and "whitespace" (for example "case-insensitive"); term
+            matching: "stemmed", "unstemmed", "wildcarded", "unwildcarded", "exact",
+            "lang=iso639code", "synonym"; occurrence counts: "min-occurs=number",
+            "max-occurs=number". The native reference describes each option.
         weight : float | XqyExpression | None, optional
-            A weight for this query. Higher weights move search results up in the
-            relevance order. The default is 1.0. The weight should be between 64 and
-            -16. Weights greater than 64 will have the same effect as a weight of 64.
-            Weights less than the absolute value of 0.0625 (between -0.0625 and 0.0625)
-            are rounded to 0, which means that they do not contribute to the score.
+            Relevance weight of this query; the server uses 1.0 when omitted. Keep it
+            between -16 and 64: weights above 64 act as 64, and weights closer to zero
+            than 0.0625 do not contribute to the score.
         """
         self._snapshot(
             element_name=as_qname(element_name),
@@ -2600,7 +2433,12 @@ class ElementValueQuery(CtsQuery):
 
 @dataclass(frozen=True, init=False, repr=False)
 class ElementWordQuery(CtsQuery):
-    """Compile and serialize native ``cts:element-word-query`` queries."""
+    """Compile and serialize native ``cts:element-word-query`` queries.
+
+    Notes
+    -----
+    Native reference: https://docs.marklogic.com/cts:element-word-query
+    """
 
     _FUNCTION: ClassVar[str] = "cts:element-word-query"
     _REQUIRED_ARGUMENTS: ClassVar[int] = 2
@@ -2623,76 +2461,22 @@ class ElementWordQuery(CtsQuery):
         Parameters
         ----------
         element_name : StringInput
-            One or more element QNames to match. When multiple QNames are specified, the
-            query matches if any QName matches.
+            Element QNames to match; any one of them may match.
         text : StringInput
-            Some words or phrases to match. When multiple strings are specified, the
-            query matches if any string matches.
+            Words or phrases to match; any one of them may match.
         options : StringInput, optional
-            Options to this query. The default is (). Options include: "case-sensitive"
-            A case-sensitive query. "case-insensitive" A case-insensitive query.
-            "diacritic-sensitive" A diacritic-sensitive query. "diacritic-insensitive" A
-            diacritic-insensitive query. "punctuation-sensitive" A punctuation-sensitive
-            query. "punctuation-insensitive" A punctuation-insensitive query.
-            "whitespace-sensitive" A whitespace-sensitive query.
-            "whitespace-insensitive" A whitespace-insensitive query. "stemmed" A stemmed
-            query. "unstemmed" An unstemmed query. "wildcarded" A wildcarded query.
-            "unwildcarded" An unwildcarded query. "exact" An exact match query.
-            Shorthand for "case-sensitive", "diacritic-sensitive",
-            "punctuation-sensitive", "whitespace-sensitive", "unstemmed", and
-            "unwildcarded". "lang= iso639code " Specifies the language of the query. The
-            iso639code code portion is case-insensitive, and uses the languages
-            specified by ISO 639 . The default is specified in the database
-            configuration. "distance-weight= number " A weight applied based on the
-            minimum distance between matches of this query. Higher weights add to the
-            importance of proximity (as opposed to term matches) when the relevance
-            order is calculated. The default value is 0.0 (no impact of proximity). The
-            weight should be between 64 and -16. Weights greater than 64 will have the
-            same effect as a weight of 64. This parameter has no effect if the word
-            positions index is not enabled. This parameter has no effect on searches
-            that use score-simple, score-random, or score-zero (because those scoring
-            algorithms do not consider term frequency, proximity is irrelevant).
-            "min-occurs= number " Specifies the minimum number of occurrences required.
-            If fewer that this number of words occur, the fragment does not match. The
-            default is 1. "max-occurs= number " Specifies the maximum number of
-            occurrences required. If more than this number of words occur, the fragment
-            does not match. The default is unbounded. "synonym" Specifies that all of
-            the terms in the $text parameter are considered synonyms for scoring
-            purposes. The result is that occurrences of more than one of the synonyms
-            are scored as if there are more occurrences of the same term (as opposed to
-            having a separate term that contributes to score). "lexicon-expand= value "
-            The value is one of full , prefix-postfix , off , or heuristic (the default
-            is heuristic ). An option with a value of lexicon-expand=full specifies that
-            wildcards are resolved by expanding the pattern to words in a lexicon (if
-            there is one available), and turning into a series of cts:word-queries ,
-            even if this takes a long time to evaluate. An option with a value of
-            lexicon-expand=prefix-postfix specifies that wildcards are resolved by
-            expanding the pattern to the pre- and postfixes of the words in the word
-            lexicon (if there is one), and turning the query into a series of character
-            queries, even if it takes a long time to evaluate. An option with a value of
-            lexicon-expand=off specifies that wildcards are only resolved by looking up
-            character patterns in the search pattern index, not in the lexicon. An
-            option with a value of lexicon-expand=heuristic , which is the default,
-            specifies that wildcards are resolved by using a series of internal rules,
-            such as estimating the number of lexicon entries that need to be scanned,
-            seeing if the estimate crosses certain thresholds, and (if appropriate),
-            using another way besides lexicon expansion to resolve the query.
-            "lexicon-expansion-limit= number " Specifies the limit for lexicon
-            expansion. This puts a restriction on the number of lexicon expansions that
-            can be performed. If the limit is exceeded, the server may raise an error
-            depending on whether the "limit-check" option is set. The default value for
-            this option will be 4096. "limit-check" Specifies that an error will be
-            raised if the lexicon expansion exceeds the specified limit.
-            "no-limit-check" Specifies that error will not be raised if the lexicon
-            expansion exceeds the specified limit. The server will try to resolve the
-            wildcard. "no-limit-check" is default, if neither "limit-check" nor
-            "no-limit-check" is explicitly specified.
+            Native option strings; none by default. Options by purpose - matching
+            sensitivity: "-sensitive" or "-insensitive" forms of "case", "diacritic",
+            "punctuation" and "whitespace" (for example "case-insensitive"); term
+            matching: "stemmed", "unstemmed", "wildcarded", "unwildcarded", "exact",
+            "lang=iso639code", "synonym", "lexicon-expand=value",
+            "lexicon-expansion-limit=number", "limit-check", "no-limit-check"; scoring:
+            "distance-weight=number"; occurrence counts: "min-occurs=number",
+            "max-occurs=number". The native reference describes each option.
         weight : float | XqyExpression | None, optional
-            A weight for this query. Higher weights move search results up in the
-            relevance order. The default is 1.0. The weight should be between 64 and
-            -16. Weights greater than 64 will have the same effect as a weight of 64.
-            Weights less than the absolute value of 0.0625 (between -0.0625 and 0.0625)
-            are rounded to 0, which means that they do not contribute to the score.
+            Relevance weight of this query; the server uses 1.0 when omitted. Keep it
+            between -16 and 64: weights above 64 act as 64, and weights closer to zero
+            than 0.0625 do not contribute to the score.
         """
         self._snapshot(
             element_name=as_qname(element_name),
@@ -2734,7 +2518,12 @@ class ElementWordQuery(CtsQuery):
 
 @dataclass(frozen=True, repr=False)
 class FalseQuery(CtsQuery):
-    """Compile and serialize native ``cts:false-query`` queries."""
+    """Compile and serialize native ``cts:false-query`` queries.
+
+    Notes
+    -----
+    Native reference: https://docs.marklogic.com/cts:false-query
+    """
 
     _FUNCTION: ClassVar[str] = "cts:false-query"
     _REQUIRED_ARGUMENTS: ClassVar[int] = 0
@@ -2757,7 +2546,12 @@ class FalseQuery(CtsQuery):
 
 @dataclass(frozen=True, init=False, repr=False)
 class FieldRangeQuery(CtsQuery):
-    """Compile and serialize native ``cts:field-range-query`` queries."""
+    """Compile and serialize native ``cts:field-range-query`` queries.
+
+    Notes
+    -----
+    Native reference: https://docs.marklogic.com/cts:field-range-query
+    """
 
     _FUNCTION: ClassVar[str] = "cts:field-range-query"
     _REQUIRED_ARGUMENTS: ClassVar[int] = 3
@@ -2789,47 +2583,22 @@ class FieldRangeQuery(CtsQuery):
         Parameters
         ----------
         field_name : StringInput
-            One or more field names to match. When multiple field names are specified,
-            the query matches if any field name matches.
+            Field names to match; any one of them may match.
         operator : str | XqyExpression
-            A comparison operator. Operators include: "<" Match range index values less
-            than $value. "<=" Match range index values less than or equal to $value. ">"
-            Match range index values greater than $value. ">=" Match range index values
-            greater than or equal to $value. "=" Match range index values equal to
-            $value. "!=" Match range index values not equal to $value.
+            Comparison operator. Accepted operators: "<", "<=", ">", ">=", "=", "!=".
+            The native reference defines each comparison.
         value : AtomicInput
-            One or more field values to match. When multiple values are specified, the
-            query matches if any value matches. The value must be a type for which there
-            is a range index defined.
+            Field values to match; any one of them may match. Values must have the type
+            of the range index.
         options : StringInput, optional
-            Options to this query. The default is (). Options include: "collation= URI "
-            Use the range index with the collation specified by URI . If not specified,
-            then the default collation from the query is used. If a range index with the
-            specified collation does not exist, an error is thrown. "cached" Cache the
-            results of this query in the list cache. "uncached" Do not cache the results
-            of this query in the list cache. "cached-incremental" When querying on a
-            short date or dateTime range, break the query into sub-queries on smaller
-            ranges, and then cache the results of each. See the Usage Notes for details.
-            "min-occurs= number " Specifies the minimum number of occurrences required.
-            If fewer that this number of words occur, the fragment does not match. The
-            default is 1. "max-occurs= number " Specifies the maximum number of
-            occurrences required. If more than this number of words occur, the fragment
-            does not match. The default is unbounded. "score-function= function " Use
-            the selected scoring function. The score function may be: linear Use a
-            linear function of the difference between the specified query value and the
-            matching value in the index to calculate a score for this range query.
-            reciprocal Use a reciprocal function of the difference between the specified
-            query value and the matching value in the index to calculate a score for
-            this range query. zero This range query does not contribute to the score.
-            This is the default. "slope-factor= number " Apply the given number as a
-            scaling factor to the slope of the scoring function. The default is 1.0.
-            "synonym" Specifies that all of the terms in the $value parameter are
-            considered synonyms for scoring purposes. The result is that occurrences of
-            more than one of the synonyms are scored as if there are more occurrences of
-            the same term (as opposed to having a separate term that contributes to
-            score).
+            Native option strings; none by default. Options by purpose - index
+            selection: "collation=URI"; evaluation: "cached", "uncached",
+            "cached-incremental"; occurrence counts: "min-occurs=number",
+            "max-occurs=number"; scoring: "score-function=function",
+            "slope-factor=number"; term matching: "synonym". The native reference
+            describes each option.
         weight : float | XqyExpression | None, optional
-            A weight for this query. The default is 1.0.
+            Relevance weight of this query; the server uses 1.0 when omitted.
         """
         self._snapshot(
             field_name=as_expr(field_name),
@@ -2873,7 +2642,12 @@ class FieldRangeQuery(CtsQuery):
 
 @dataclass(frozen=True, init=False, repr=False)
 class FieldValueQuery(CtsQuery):
-    """Compile and serialize native ``cts:field-value-query`` queries."""
+    """Compile and serialize native ``cts:field-value-query`` queries.
+
+    Notes
+    -----
+    Native reference: https://docs.marklogic.com/cts:field-value-query
+    """
 
     _FUNCTION: ClassVar[str] = "cts:field-value-query"
     _REQUIRED_ARGUMENTS: ClassVar[int] = 2
@@ -2903,62 +2677,24 @@ class FieldValueQuery(CtsQuery):
         Parameters
         ----------
         field_name : StringInput
-            One or more field names to search over. If multiple field names are
-            supplied, the match can be in any of the specified fields (or-query
-            semantics).
+            Field names to search; a match in any of them counts.
         text : AtomicInput
-            The values to match. If multiple values are specified, the query matches if
-            any of the values match (or-query semantics). For XML and metadata, the
-            values should be strings. For JSON, the values can be strings, numbers or
-            booleans to match correspondingly typed nodes. To match null, pass in the
-            empty sequence.
+            Values to match; any one of them may match. Use strings for XML and
+            metadata; for JSON, strings, numbers or booleans match nodes of the same
+            type, and an empty sequence matches null.
         options : StringInput, optional
-            Options to this query. The default is (). Options include: "case-sensitive"
-            A case-sensitive query. "case-insensitive" A case-insensitive query.
-            "diacritic-sensitive" A diacritic-sensitive query. "diacritic-insensitive" A
-            diacritic-insensitive query. "punctuation-sensitive" A punctuation-sensitive
-            query. "punctuation-insensitive" A punctuation-insensitive query.
-            "whitespace-sensitive" A whitespace-sensitive query.
-            "whitespace-insensitive" A whitespace-insensitive query. "stemmed" A stemmed
-            query. "unstemmed" An unstemmed query. "wildcarded" A wildcarded query.
-            "unwildcarded" An unwildcarded query. "exact" An exact match query.
-            Shorthand for "case-sensitive", "diacritic-sensitive",
-            "punctuation-sensitive", "whitespace-sensitive", "unstemmed", and
-            "unwildcarded". "lang= iso639code " Specifies the language of the query. The
-            iso639code code portion is case-insensitive, and uses the languages
-            specified by ISO 639 . The default is specified in the database
-            configuration. "distance-weight= number " A weight applied based on the
-            minimum distance between matches of this query. Higher weights add to the
-            importance of proximity (as opposed to term matches) when the relevance
-            order is calculated. The default value is 0.0 (no impact of proximity). The
-            weight should be between 64 and -16. Weights greater than 64 will have the
-            same effect as a weight of 64. This parameter has no effect if the word
-            positions index is not enabled. This parameter has no effect on searches
-            that use score-simple or score-random (because those scoring algorithms do
-            not consider term frequency, proximity is irrelevant). "min-occurs= number "
-            Specifies the minimum number of occurrences required. If fewer that this
-            number of words occur, the fragment does not match. The default is 1.
-            "max-occurs= number " Specifies the maximum number of occurrences required.
-            If more than this number of words occur, the fragment does not match. The
-            default is unbounded. "synonym" Specifies that all of the terms in the $text
-            parameter are considered synonyms for scoring purposes. The result is that
-            occurrences of more than one of the synonyms are scored as if there are more
-            occurrences of the same term (as opposed to having a separate term that
-            contributes to score). "lexicon-expansion-limit= number " Specifies the
-            limit for lexicon expansion. This puts a restriction on the number of
-            lexicon expansions that can be performed. If the limit is exceeded, the
-            server may raise an error depending on whether the "limit-check" option is
-            set. The default value for this option will be 4096. "limit-check" Specifies
-            that an error will be raised if the lexicon expansion exceeds the specified
-            limit. "no-limit-check" Specifies that error will not be raised if the
-            lexicon expansion exceeds the specified limit. The server will try to
-            resolve the wildcard.
+            Native option strings; none by default. Options by purpose - matching
+            sensitivity: "-sensitive" or "-insensitive" forms of "case", "diacritic",
+            "punctuation" and "whitespace" (for example "case-insensitive"); term
+            matching: "stemmed", "unstemmed", "wildcarded", "unwildcarded", "exact",
+            "lang=iso639code", "synonym", "lexicon-expansion-limit=number",
+            "limit-check", "no-limit-check"; scoring: "distance-weight=number";
+            occurrence counts: "min-occurs=number", "max-occurs=number". The native
+            reference describes each option.
         weight : float | XqyExpression | None, optional
-            A weight for this query. Higher weights move search results up in the
-            relevance order. The default is 1.0. The weight should be between 64 and
-            -16. Weights greater than 64 will have the same effect as a weight of 64.
-            Weights less than the absolute value of 0.0625 (between -0.0625 and 0.0625)
-            are rounded to 0, which means that they do not contribute to the score.
+            Relevance weight of this query; the server uses 1.0 when omitted. Keep it
+            between -16 and 64: weights above 64 act as 64, and weights closer to zero
+            than 0.0625 do not contribute to the score.
         """
         self._snapshot(
             field_name=as_expr(field_name),
@@ -3000,7 +2736,12 @@ class FieldValueQuery(CtsQuery):
 
 @dataclass(frozen=True, init=False, repr=False)
 class FieldWordQuery(CtsQuery):
-    """Compile and serialize native ``cts:field-word-query`` queries."""
+    """Compile and serialize native ``cts:field-word-query`` queries.
+
+    Notes
+    -----
+    Native reference: https://docs.marklogic.com/cts:field-word-query
+    """
 
     _FUNCTION: ClassVar[str] = "cts:field-word-query"
     _REQUIRED_ARGUMENTS: ClassVar[int] = 2
@@ -3023,76 +2764,22 @@ class FieldWordQuery(CtsQuery):
         Parameters
         ----------
         field_name : StringInput
-            One or more field names to search over. If multiple field names are
-            supplied, the match can be in any of the specified fields (or-query
-            semantics).
+            Field names to search; a match in any of them counts.
         text : StringInput
-            The word or phrase to match. If multiple strings are specified, the query
-            matches if any of the words or phrases match (or-query semantics).
+            Words or phrases to match; any one of them may match.
         options : StringInput, optional
-            Options to this query. The default is (). Options include: "case-sensitive"
-            A case-sensitive query. "case-insensitive" A case-insensitive query.
-            "diacritic-sensitive" A diacritic-sensitive query. "diacritic-insensitive" A
-            diacritic-insensitive query. "punctuation-sensitive" A punctuation-sensitive
-            query. "punctuation-insensitive" A punctuation-insensitive query.
-            "whitespace-sensitive" A whitespace-sensitive query.
-            "whitespace-insensitive" A whitespace-insensitive query. "stemmed" A stemmed
-            query. "unstemmed" An unstemmed query. "wildcarded" A wildcarded query.
-            "unwildcarded" An unwildcarded query. "exact" An exact match query.
-            Shorthand for "case-sensitive", "diacritic-sensitive",
-            "punctuation-sensitive", "whitespace-sensitive", "unstemmed", and
-            "unwildcarded". "lang= iso639code " Specifies the language of the query. The
-            iso639code code portion is case-insensitive, and uses the languages
-            specified by ISO 639 . The default is specified in the database
-            configuration. "distance-weight= number " A weight applied based on the
-            minimum distance between matches of this query. Higher weights add to the
-            importance of proximity (as opposed to term matches) when the relevance
-            order is calculated. The default value is 0.0 (no impact of proximity). The
-            weight should be between 64 and -16. Weights greater than 64 will have the
-            same effect as a weight of 64. This parameter has no effect if the word
-            positions index is not enabled. This parameter has no effect on searches
-            that use score-simple, score-random, or score-zero (because those scoring
-            algorithms do not consider term frequency, proximity is irrelevant).
-            "min-occurs= number " Specifies the minimum number of occurrences required.
-            If fewer that this number of words occur, the fragment does not match. The
-            default is 1. "max-occurs= number " Specifies the maximum number of
-            occurrences required. If more than this number of words occur, the fragment
-            does not match. The default is unbounded. "synonym" Specifies that all of
-            the terms in the $text parameter are considered synonyms for scoring
-            purposes. The result is that occurrences of more than one of the synonyms
-            are scored as if there are more occurrences of the same term (as opposed to
-            having a separate term that contributes to score). "lexicon-expand= value "
-            The value is one of full , prefix-postfix , off , or heuristic (the default
-            is heuristic ). An option with a value of lexicon-expand=full specifies that
-            wildcards are resolved by expanding the pattern to words in a lexicon (if
-            there is one available), and turning into a series of cts:word-queries ,
-            even if this takes a long time to evaluate. An option with a value of
-            lexicon-expand=prefix-postfix specifies that wildcards are resolved by
-            expanding the pattern to the pre- and postfixes of the words in the word
-            lexicon (if there is one), and turning the query into a series of character
-            queries, even if it takes a long time to evaluate. An option with a value of
-            lexicon-expand=off specifies that wildcards are only resolved by looking up
-            character patterns in the search pattern index, not in the lexicon. An
-            option with a value of lexicon-expand=heuristic , which is the default,
-            specifies that wildcards are resolved by using a series of internal rules,
-            such as estimating the number of lexicon entries that need to be scanned,
-            seeing if the estimate crosses certain thresholds, and (if appropriate),
-            using another way besides lexicon expansion to resolve the query.
-            "lexicon-expansion-limit= number " Specifies the limit for lexicon
-            expansion. This puts a restriction on the number of lexicon expansions that
-            can be performed. If the limit is exceeded, the server may raise an error
-            depending on whether the "limit-check" option is set. The default value for
-            this option will be 4096. "limit-check" Specifies that an error will be
-            raised if the lexicon expansion exceeds the specified limit.
-            "no-limit-check" Specifies that error will not be raised if the lexicon
-            expansion exceeds the specified limit. The server will try to resolve the
-            wildcard.
+            Native option strings; none by default. Options by purpose - matching
+            sensitivity: "-sensitive" or "-insensitive" forms of "case", "diacritic",
+            "punctuation" and "whitespace" (for example "case-insensitive"); term
+            matching: "stemmed", "unstemmed", "wildcarded", "unwildcarded", "exact",
+            "lang=iso639code", "synonym", "lexicon-expand=value",
+            "lexicon-expansion-limit=number", "limit-check", "no-limit-check"; scoring:
+            "distance-weight=number"; occurrence counts: "min-occurs=number",
+            "max-occurs=number". The native reference describes each option.
         weight : float | XqyExpression | None, optional
-            A weight for this query. Higher weights move search results up in the
-            relevance order. The default is 1.0. The weight should be between 64 and
-            -16. Weights greater than 64 will have the same effect as a weight of 64.
-            Weights less than the absolute value of 0.0625 (between -0.0625 and 0.0625)
-            are rounded to 0, which means that they do not contribute to the score.
+            Relevance weight of this query; the server uses 1.0 when omitted. Keep it
+            between -16 and 64: weights above 64 act as 64, and weights closer to zero
+            than 0.0625 do not contribute to the score.
         """
         self._snapshot(
             field_name=as_expr(field_name),
@@ -3127,7 +2814,12 @@ class FieldWordQuery(CtsQuery):
 
 @dataclass(frozen=True, init=False, repr=False)
 class GeospatialRegionQuery(CtsQuery):
-    """Compile and serialize native ``cts:geospatial-region-query`` queries."""
+    """Compile and serialize native ``cts:geospatial-region-query`` queries.
+
+    Notes
+    -----
+    Native reference: https://docs.marklogic.com/cts:geospatial-region-query
+    """
 
     _FUNCTION: ClassVar[str] = "cts:geospatial-region-query"
     _REQUIRED_ARGUMENTS: ClassVar[int] = 3
@@ -3152,44 +2844,24 @@ class GeospatialRegionQuery(CtsQuery):
         Parameters
         ----------
         geospatial_region_reference : XqyExpression | list[XqyExpression] | None
-            Zero or more geospatial path region index references that identify regions
-            in your content. To create a reference, see
-            cts:geospatial-region-path-reference .
+            Geospatial path region index references (see
+            cts:geospatial-region-path-reference) that locate the regions in your
+            documents.
         operation : str | XqyExpression
-            The match operation to apply between the regions specified in the
-            $geospatial-region-reference parameter and the regions in the $regions
-            parameter. Allowed values: contains , covered-by , covers , disjoint ,
-            intersects , overlaps , within , equals , touches , crosses . See the Usage
-            Notes for details.
+            Spatial relation that indexed regions must have to the given regions:
+            "contains", "covered-by", "covers", "disjoint", "intersects", "overlaps",
+            "within", "equals", "touches" or "crosses".
         regions : XqyExpression | list[XqyExpression] | None
-            Criteria regions to match against the regions specified in the
-            $geospatial-region-reference parameter. These regions function as the right
-            operand of $operation .
+            Regions compared with the indexed regions; they are the right-hand side of
+            the operation.
         options : StringInput, optional
-            Options to this query. The default is (). Available options: "units= value "
-            Measure distances and the radii of circles using the given units. Allowed
-            values: miles (default), km , feet , and meters . This option only affects
-            regions provided in the $regions parameter, not regions stored in documents.
-            "score-function= function " Use the selected scoring function. The score
-            function may be: linear Use a linear function of the difference between the
-            specified query value and the matching value in the index to calculate a
-            score for this range query. reciprocal Use a reciprocal function of the
-            difference between the specified query value and the matching value in the
-            index to calculate a score for this range query. zero This range query does
-            not contribute to the score. This is the default. "slope-factor= number "
-            Apply the given number as a scaling factor to the slope of the scoring
-            function. The default is 1.0. "synonym" Specifies that all of the terms in
-            the $regions parameter are considered synonyms for scoring purposes. The
-            result is that occurrences of more than one of the synonyms are scored as if
-            there are more occurrence of the same term (as opposed to having a separate
-            term that contributes to score). "tolerance= distance " Tolerance is the
-            largest allowable variation in geometry calculations. If the distance
-            between two points is less than tolerance, then the two points are
-            considered equal. For the raw coordinate system, use the units of the
-            coordinates. For geographic coordinate systems, use the units specified by
-            the units option.
+            Native option strings; none by default. Options by purpose - distance
+            measurement: "units=value" (applies to the given regions only),
+            "tolerance=distance"; scoring: "score-function=function",
+            "slope-factor=number"; term matching: "synonym". The native reference
+            describes each option.
         weight : float | XqyExpression | None, optional
-            A weight for this query. The default is 1.0.
+            Relevance weight of this query; the server uses 1.0 when omitted.
         """
         self._snapshot(
             geospatial_region_reference=as_expr(geospatial_region_reference),
@@ -3239,6 +2911,10 @@ class JsonPropertyChildGeospatialQuery(CtsQuery):
     """Compile and serialize this native query.
 
     Native constructor: ``cts:json-property-child-geospatial-query``.
+
+    Notes
+    -----
+    Native reference: https://docs.marklogic.com/cts:json-property-child-geospatial-query
     """
 
     _FUNCTION: ClassVar[str] = "cts:json-property-child-geospatial-query"
@@ -3272,64 +2948,25 @@ class JsonPropertyChildGeospatialQuery(CtsQuery):
         Parameters
         ----------
         parent_property_name : StringInput
-            One or more parent property names to match. When multiple names are
-            specified, the query matches if any name matches.
+            Parent property names to match; any one of them may match.
         child_property_names : StringInput
-            One or more child property names to match. When multiple names are
-            specified, the query matches if any name matches; however, only the first
-            matching latitude child in any point instance will be checked. The property
-            must specify both latitude and longitude coordinates.
+            Child property names to match; any one of them may match, but only the first
+            matching latitude child of each point is used. That child must hold both
+            coordinates.
         regions : XqyExpression | list[XqyExpression] | None
-            One or more geographic boxes, circles, polygons, or points. Where multiple
-            regions are specified, the query matches if any region matches.
+            Regions (boxes, circles, polygons or points) to match; any one of them may
+            match.
         options : StringInput, optional
-            Options to this query. The default is (). Options include:
-            "coordinate-system= string " Use the given coordinate system. Valid values
-            are: wgs84 The WGS84 coordinate system with degrees as the angular unit.
-            wgs84/radians The WGS84 coordinate system with radians as the angular unit.
-            wgs84/double The WGS84 coordinate system at double precision with degrees as
-            the angular unit. wgs84/radians/double The WGS84 coordinate system at double
-            precision with radians as the angular unit. etrs89 The ETRS89 coordinate
-            system. etrs89/double The ETRS89 coordinate system at double precision. raw
-            The raw (unmapped) coordinate system. raw/double The raw coordinate system
-            at double precision. "precision= string " Use the coordinate system at the
-            given precision. Allowed values: float (default) and double . "units= value
-            " Measure distance and the radii of circles in the specified units. Allowed
-            values: miles (default), km , feet , meters . "boundaries-included" Points
-            on boxes', circles', and polygons' boundaries are counted as matching. This
-            is the default. "boundaries-excluded" Points on boxes', circles', and
-            polygons' boundaries are not counted as matching.
-            "boundaries-latitude-excluded" Points on boxes' latitude boundaries are not
-            counted as matching. "boundaries-longitude-excluded" Points on boxes'
-            longitude boundaries are not counted as matching.
-            "boundaries-south-excluded" Points on the boxes' southern boundaries are not
-            counted as matching. "boundaries-west-excluded" Points on the boxes' western
-            boundaries are not counted as matching. "boundaries-north-excluded" Points
-            on the boxes' northern boundaries are not counted as matching.
-            "boundaries-east-excluded" Points on the boxes' eastern boundaries are not
-            counted as matching. "boundaries-circle-excluded" Points on circles'
-            boundary are not counted as matching. "boundaries-endpoints-excluded" Points
-            on linestrings' boundary (the endpoints) are not counted as matching.
-            "cached" Cache the results of this query in the list cache. "uncached" Do
-            not cache the results of this query in the list cache. "type=long-lat-point"
-            Specifies the format for the point in the data as longitude first, latitude
-            second. "type=point" Specifies the format for the point in the data as
-            latitude first, longitude second. This is the default format.
-            "score-function= function " Use the selected scoring function. The score
-            function may be: linear Use a linear function of the difference between the
-            specified query value and the matching value in the index to calculate a
-            score for this range query. reciprocal Use a reciprocal function of the
-            difference between the specified query value and the matching value in the
-            index to calculate a score for this range query. zero This range query does
-            not contribute to the score. This is the default. "slope-factor= number "
-            Apply the given number as a scaling factor to the slope of the scoring
-            function. The default is 1.0. "synonym" Specifies that all of the terms in
-            the $regions parameter are considered synonyms for scoring purposes. The
-            result is that occurrences of more than one of the synonyms are scored as if
-            there are more occurrence of the same term (as opposed to having a separate
-            term that contributes to score).
+            Native option strings; none by default. Options by purpose - index
+            selection: "coordinate-system=string", "precision=string",
+            "type=long-lat-point", "type=point"; distance units: "units=value"; geometry
+            boundaries: "boundaries-included", "boundaries-excluded", and
+            "boundaries-<part>-excluded" where <part> is latitude, longitude, south,
+            west, north, east, circle or endpoints; evaluation: "cached", "uncached";
+            scoring: "score-function=function", "slope-factor=number"; term matching:
+            "synonym". The native reference describes each option.
         weight : float | XqyExpression | None, optional
-            A weight for this query. The default is 1.0.
+            Relevance weight of this query; the server uses 1.0 when omitted.
         """
         self._snapshot(
             parent_property_name=as_expr(parent_property_name),
@@ -3373,7 +3010,12 @@ class JsonPropertyChildGeospatialQuery(CtsQuery):
 
 @dataclass(frozen=True, init=False, repr=False)
 class JsonPropertyGeospatialQuery(CtsQuery):
-    """Compile and serialize native ``cts:json-property-geospatial-query`` queries."""
+    """Compile and serialize native ``cts:json-property-geospatial-query`` queries.
+
+    Notes
+    -----
+    Native reference: https://docs.marklogic.com/cts:json-property-geospatial-query
+    """
 
     _FUNCTION: ClassVar[str] = "cts:json-property-geospatial-query"
     _REQUIRED_ARGUMENTS: ClassVar[int] = 2
@@ -3396,59 +3038,21 @@ class JsonPropertyGeospatialQuery(CtsQuery):
         Parameters
         ----------
         property_name : StringInput
-            One or more json property names to match. When multiple names are specified,
-            the query matches if any name matches.
+            JSON property names to match; any one of them may match.
         regions : XqyExpression | list[XqyExpression] | None
-            One or more geographic boxes, circles, polygons, or points. Where multiple
-            regions are specified, the query matches if any region matches.
+            Regions (boxes, circles, polygons or points) to match; any one of them may
+            match.
         options : StringInput, optional
-            Options to this query. The default is (). Options include:
-            "coordinate-system= string " Use the given coordinate system. Valid values
-            are: wgs84 The WGS84 coordinate system with degrees as the angular unit.
-            wgs84/radians The WGS84 coordinate system with radians as the angular unit.
-            wgs84/double The WGS84 coordinate system at double precision with degrees as
-            the angular unit. wgs84/radians/double The WGS84 coordinate system at double
-            precision with radians as the angular unit. etrs89 The ETRS89 coordinate
-            system. etrs89/double The ETRS89 coordinate system at double precision. raw
-            The raw (unmapped) coordinate system. raw/double The raw coordinate system
-            at double precision. "precision= string " Use the coordinate system at the
-            given precision. Allowed values: float (default) and double . "units= value
-            " Measure distance and the radii of circles in the specified units. Allowed
-            values: miles (default), km , feet , meters . "boundaries-included" Points
-            on boxes', circles', and polygons' boundaries are counted as matching. This
-            is the default. "boundaries-excluded" Points on boxes', circles', and
-            polygons' boundaries are not counted as matching.
-            "boundaries-latitude-excluded" Points on boxes' latitude boundaries are not
-            counted as matching. "boundaries-longitude-excluded" Points on boxes'
-            longitude boundaries are not counted as matching.
-            "boundaries-south-excluded" Points on the boxes' southern boundaries are not
-            counted as matching. "boundaries-west-excluded" Points on the boxes' western
-            boundaries are not counted as matching. "boundaries-north-excluded" Points
-            on the boxes' northern boundaries are not counted as matching.
-            "boundaries-east-excluded" Points on the boxes' eastern boundaries are not
-            counted as matching. "boundaries-circle-excluded" Points on circles'
-            boundary are not counted as matching. "boundaries-endpoints-excluded" Points
-            on linestrings' boundary (the endpoints) are not counted as matching.
-            "cached" Cache the results of this query in the list cache. "uncached" Do
-            not cache the results of this query in the list cache. "type=long-lat-point"
-            Specifies the format for the point in the data as longitude first, latitude
-            second. "type=point" Specifies the format for the point in the data as
-            latitude first, longitude second. This is the default format.
-            "score-function= function " Use the selected scoring function. The score
-            function may be: linear Use a linear function of the difference between the
-            specified query value and the matching value in the index to calculate a
-            score for this range query. reciprocal Use a reciprocal function of the
-            difference between the specified query value and the matching value in the
-            index to calculate a score for this range query. zero This range query does
-            not contribute to the score. This is the default. "slope-factor= number "
-            Apply the given number as a scaling factor to the slope of the scoring
-            function. The default is 1.0. "synonym" Specifies that all of the terms in
-            the $regions parameter are considered synonyms for scoring purposes. The
-            result is that occurrences of more than one of the synonyms are scored as if
-            there are more occurrence of the same term (as opposed to having a separate
-            term that contributes to score).
+            Native option strings; none by default. Options by purpose - index
+            selection: "coordinate-system=string", "precision=string",
+            "type=long-lat-point", "type=point"; distance units: "units=value"; geometry
+            boundaries: "boundaries-included", "boundaries-excluded", and
+            "boundaries-<part>-excluded" where <part> is latitude, longitude, south,
+            west, north, east, circle or endpoints; evaluation: "cached", "uncached";
+            scoring: "score-function=function", "slope-factor=number"; term matching:
+            "synonym". The native reference describes each option.
         weight : float | XqyExpression | None, optional
-            A weight for this query. The default is 1.0.
+            Relevance weight of this query; the server uses 1.0 when omitted.
         """
         self._snapshot(
             property_name=as_expr(property_name),
@@ -3493,6 +3097,10 @@ class JsonPropertyPairGeospatialQuery(CtsQuery):
     """Compile and serialize this native query.
 
     Native constructor: ``cts:json-property-pair-geospatial-query``.
+
+    Notes
+    -----
+    Native reference: https://docs.marklogic.com/cts:json-property-pair-geospatial-query
     """
 
     _FUNCTION: ClassVar[str] = "cts:json-property-pair-geospatial-query"
@@ -3528,63 +3136,27 @@ class JsonPropertyPairGeospatialQuery(CtsQuery):
         Parameters
         ----------
         property_name : StringInput
-            One or more parent property names to match. When multiple names are
-            specified, the query matches if any name matches.
+            Parent property names to match; any one of them may match.
         latitude_property_names : StringInput
-            One or more latitude property names to match. When multiple names are
-            specified, the query matches if any name matches; however, only the first
-            matching latitude child in any point instance will be checked.
+            Latitude property names to match; any one of them may match, but only the
+            first matching latitude child of each point is used.
         longitude_property_names : StringInput
-            One or more longitude property names to match. When multiple names are
-            specified, the query matches if any name matches; however, only the first
-            matching longitude child in any point instance will be checked.
+            Longitude property names to match; any one of them may match, but only the
+            first matching longitude child of each point is used.
         regions : XqyExpression | list[XqyExpression] | None
-            One or more geographic boxes, circles, polygons, or points. Where multiple
-            regions are specified, the query matches if any region matches.
+            Regions (boxes, circles, polygons or points) to match; any one of them may
+            match.
         options : StringInput, optional
-            Options to this query. The default is (). Options include:
-            "coordinate-system= string " Use the given coordinate system. Valid values
-            are: wgs84 The WGS84 coordinate system with degrees as the angular unit.
-            wgs84/radians The WGS84 coordinate system with radians as the angular unit.
-            wgs84/double The WGS84 coordinate system at double precision with degrees as
-            the angular unit. wgs84/radians/double The WGS84 coordinate system at double
-            precision with radians as the angular unit. etrs89 The ETRS89 coordinate
-            system. etrs89/double The ETRS89 coordinate system at double precision. raw
-            The raw (unmapped) coordinate system. raw/double The raw coordinate system
-            at double precision. "precision= value " Use the coordinate system at the
-            given precision. Allowed values: float and double . "units= value " Measure
-            distance and the radii of circles in the specified units. Allowed values:
-            miles (default), km , feet , meters . "boundaries-included" Points on
-            boxes', circles', and polygons' boundaries are counted as matching. This is
-            the default. "boundaries-excluded" Points on boxes', circles', and polygons'
-            boundaries are not counted as matching. "boundaries-latitude-excluded"
-            Points on boxes' latitude boundaries are not counted as matching.
-            "boundaries-longitude-excluded" Points on boxes' longitude boundaries are
-            not counted as matching. "boundaries-south-excluded" Points on the boxes'
-            southern boundaries are not counted as matching. "boundaries-west-excluded"
-            Points on the boxes' western boundaries are not counted as matching.
-            "boundaries-north-excluded" Points on the boxes' northern boundaries are not
-            counted as matching. "boundaries-east-excluded" Points on the boxes' eastern
-            boundaries are not counted as matching. "boundaries-circle-excluded" Points
-            on circles' boundary are not counted as matching.
-            "boundaries-endpoints-excluded" Points on linestrings' boundary (the
-            endpoints) are not counted as matching. "cached" Cache the results of this
-            query in the list cache. "uncached" Do not cache the results of this query
-            in the list cache. "score-function= function " Use the selected scoring
-            function. The score function may be: linear Use a linear function of the
-            difference between the specified query value and the matching value in the
-            index to calculate a score for this range query. reciprocal Use a reciprocal
-            function of the difference between the specified query value and the
-            matching value in the index to calculate a score for this range query. zero
-            This range query does not contribute to the score. This is the default.
-            "slope-factor= number " Apply the given number as a scaling factor to the
-            slope of the scoring function. The default is 1.0. "synonym" Specifies that
-            all of the terms in the $regions parameter are considered synonyms for
-            scoring purposes. The result is that occurrences of more than one of the
-            synonyms are scored as if there are more occurrence of the same term (as
-            opposed to having a separate term that contributes to score).
+            Native option strings; none by default. Options by purpose - index
+            selection: "coordinate-system=string", "precision=value"; distance units:
+            "units=value"; geometry boundaries: "boundaries-included",
+            "boundaries-excluded", and "boundaries-<part>-excluded" where <part> is
+            latitude, longitude, south, west, north, east, circle or endpoints;
+            evaluation: "cached", "uncached"; scoring: "score-function=function",
+            "slope-factor=number"; term matching: "synonym". The native reference
+            describes each option.
         weight : float | XqyExpression | None, optional
-            A weight for this query. The default is 1.0.
+            Relevance weight of this query; the server uses 1.0 when omitted.
         """
         self._snapshot(
             property_name=as_expr(property_name),
@@ -3630,7 +3202,12 @@ class JsonPropertyPairGeospatialQuery(CtsQuery):
 
 @dataclass(frozen=True, init=False, repr=False)
 class JsonPropertyRangeQuery(CtsQuery):
-    """Compile and serialize native ``cts:json-property-range-query`` queries."""
+    """Compile and serialize native ``cts:json-property-range-query`` queries.
+
+    Notes
+    -----
+    Native reference: https://docs.marklogic.com/cts:json-property-range-query
+    """
 
     _FUNCTION: ClassVar[str] = "cts:json-property-range-query"
     _REQUIRED_ARGUMENTS: ClassVar[int] = 3
@@ -3662,47 +3239,22 @@ class JsonPropertyRangeQuery(CtsQuery):
         Parameters
         ----------
         property_name : StringInput
-            One or more property name to match. When multiple names are specified, the
-            query matches if any name matches.
+            Property names to match; any one of them may match.
         operator : str | XqyExpression
-            A comparison operator. Operators include: "<" Match range index values less
-            than $value. "<=" Match range index values less than or equal to $value. ">"
-            Match range index values greater than $value. ">=" Match range index values
-            greater than or equal to $value. "=" Match range index values equal to
-            $value. "!=" Match range index values not equal to $value.
+            Comparison operator. Accepted operators: "<", "<=", ">", ">=", "=", "!=".
+            The native reference defines each comparison.
         value : AtomicInput
-            One or more property values to match. When multiple values are specified,
-            the query matches if any value matches. The value must be a type for which
-            there is a range index defined.
+            Property values to match; any one of them may match. Values must have the
+            type of the range index.
         options : StringInput, optional
-            Options to this query. The default is (). Options include: "collation= URI "
-            Use the range index with the collation specified by URI . If not specified,
-            then the default collation from the query is used. If a range index with the
-            specified collation does not exist, an error is thrown. "cached" Cache the
-            results of this query in the list cache. "uncached" Do not cache the results
-            of this query in the list cache. "cached-incremental" When querying on a
-            short date or dateTime range, break the query into sub-queries on smaller
-            ranges, and then cache the results of each. See the Usage Notes for details.
-            "min-occurs= number " Specifies the minimum number of occurrences required.
-            If fewer that this number of words occur, the fragment does not match. The
-            default is 1. "max-occurs= number " Specifies the maximum number of
-            occurrences required. If more than this number of words occur, the fragment
-            does not match. The default is unbounded. "score-function= function " Use
-            the selected scoring function. The score function may be: linear Use a
-            linear function of the difference between the specified query value and the
-            matching value in the index to calculate a score for this range query.
-            reciprocal Use a reciprocal function of the difference between the specified
-            query value and the matching value in the index to calculate a score for
-            this range query. zero This range query does not contribute to the score.
-            This is the default. "slope-factor= number " Apply the given number as a
-            scaling factor to the slope of the scoring function. The default is 1.0.
-            "synonym" Specifies that all of the terms in the $value parameter are
-            considered synonyms for scoring purposes. The result is that occurrences of
-            more than one of the synonyms are scored as if there are more occurrences of
-            the same term (as opposed to having a separate term that contributes to
-            score).
+            Native option strings; none by default. Options by purpose - index
+            selection: "collation=URI"; evaluation: "cached", "uncached",
+            "cached-incremental"; occurrence counts: "min-occurs=number",
+            "max-occurs=number"; scoring: "score-function=function",
+            "slope-factor=number"; term matching: "synonym". The native reference
+            describes each option.
         weight : float | XqyExpression | None, optional
-            A weight for this query. The default is 1.0.
+            Relevance weight of this query; the server uses 1.0 when omitted.
         """
         self._snapshot(
             property_name=as_expr(property_name),
@@ -3746,7 +3298,12 @@ class JsonPropertyRangeQuery(CtsQuery):
 
 @dataclass(frozen=True, init=False, repr=False)
 class JsonPropertyScopeQuery(CtsQuery):
-    """Compile and serialize native ``cts:json-property-scope-query`` queries."""
+    """Compile and serialize native ``cts:json-property-scope-query`` queries.
+
+    Notes
+    -----
+    Native reference: https://docs.marklogic.com/cts:json-property-scope-query
+    """
 
     _FUNCTION: ClassVar[str] = "cts:json-property-scope-query"
     _REQUIRED_ARGUMENTS: ClassVar[int] = 2
@@ -3760,11 +3317,10 @@ class JsonPropertyScopeQuery(CtsQuery):
         Parameters
         ----------
         property_name : StringInput
-            One or more property names to match. When multiple names are specified, the
-            query matches if any name matches.
+            Property names to match; any one of them may match.
         query : str | XqyExpression
-            A query for the property to match. If a string is entered, the string is
-            treated as a cts:word-query of the specified string.
+            Query the property's content must satisfy; a plain string is run as a word
+            query.
         """
         self._snapshot(
             property_name=as_expr(property_name),
@@ -3795,7 +3351,12 @@ class JsonPropertyScopeQuery(CtsQuery):
 
 @dataclass(frozen=True, init=False, repr=False)
 class JsonPropertyValueQuery(CtsQuery):
-    """Compile and serialize native ``cts:json-property-value-query`` queries."""
+    """Compile and serialize native ``cts:json-property-value-query`` queries.
+
+    Notes
+    -----
+    Native reference: https://docs.marklogic.com/cts:json-property-value-query
+    """
 
     _FUNCTION: ClassVar[str] = "cts:json-property-value-query"
     _REQUIRED_ARGUMENTS: ClassVar[int] = 2
@@ -3825,43 +3386,21 @@ class JsonPropertyValueQuery(CtsQuery):
         Parameters
         ----------
         property_name : StringInput
-            One or more property names to match. When multiple names are specified, the
-            query matches if any name matches.
+            Property names to match; any one of them may match.
         value : AtomicInput
-            One or more property values to match. When multiple values are specified,
-            the query matches if any value matches. The values can be strings, numbers
-            or booleans to match correspondingly typed nodes. If the value is the empty
-            sequence, the query matches null.
+            Values to match; any one of them may match. Strings, numbers and booleans
+            match nodes of the same type, and an empty sequence matches null.
         options : StringInput, optional
-            Options to this query. The default is (). Options include: "case-sensitive"
-            A case-sensitive query. "case-insensitive" A case-insensitive query.
-            "diacritic-sensitive" A diacritic-sensitive query. "diacritic-insensitive" A
-            diacritic-insensitive query. "punctuation-sensitive" A punctuation-sensitive
-            query. "punctuation-insensitive" A punctuation-insensitive query.
-            "whitespace-sensitive" A whitespace-sensitive query.
-            "whitespace-insensitive" A whitespace-insensitive query. "stemmed" A stemmed
-            query. "unstemmed" An unstemmed query. "wildcarded" A wildcarded query.
-            "unwildcarded" An unwildcarded query. "exact" An exact match query.
-            Shorthand for "case-sensitive", "diacritic-sensitive",
-            "punctuation-sensitive", "whitespace-sensitive", "unstemmed", and
-            "unwildcarded". "lang= iso639code " Specifies the language of the query. The
-            iso639code code portion is case-insensitive, and uses the languages
-            specified by ISO 639 . The default is specified in the database
-            configuration. "min-occurs= number " Specifies the minimum number of
-            occurrences required. If fewer that this number of words occur, the fragment
-            does not match. The default is 1. "max-occurs= number " Specifies the
-            maximum number of occurrences required. If more than this number of words
-            occur, the fragment does not match. The default is unbounded. "synonym"
-            Specifies that all of the terms in the $text parameter are considered
-            synonyms for scoring purposes. The result is that occurrences of more than
-            one of the synonyms are scored as if there are more occurrences of the same
-            term (as opposed to having a separate term that contributes to score).
+            Native option strings; none by default. Options by purpose - matching
+            sensitivity: "-sensitive" or "-insensitive" forms of "case", "diacritic",
+            "punctuation" and "whitespace" (for example "case-insensitive"); term
+            matching: "stemmed", "unstemmed", "wildcarded", "unwildcarded", "exact",
+            "lang=iso639code", "synonym"; occurrence counts: "min-occurs=number",
+            "max-occurs=number". The native reference describes each option.
         weight : float | XqyExpression | None, optional
-            A weight for this query. Higher weights move search results up in the
-            relevance order. The default is 1.0. The weight should be between 64 and
-            -16. Weights greater than 64 will have the same effect as a weight of 64.
-            Weights less than the absolute value of 0.0625 (between -0.0625 and 0.0625)
-            are rounded to 0, which means that they do not contribute to the score.
+            Relevance weight of this query; the server uses 1.0 when omitted. Keep it
+            between -16 and 64: weights above 64 act as 64, and weights closer to zero
+            than 0.0625 do not contribute to the score.
         """
         self._snapshot(
             property_name=as_expr(property_name),
@@ -3903,7 +3442,12 @@ class JsonPropertyValueQuery(CtsQuery):
 
 @dataclass(frozen=True, init=False, repr=False)
 class JsonPropertyWordQuery(CtsQuery):
-    """Compile and serialize native ``cts:json-property-word-query`` queries."""
+    """Compile and serialize native ``cts:json-property-word-query`` queries.
+
+    Notes
+    -----
+    Native reference: https://docs.marklogic.com/cts:json-property-word-query
+    """
 
     _FUNCTION: ClassVar[str] = "cts:json-property-word-query"
     _REQUIRED_ARGUMENTS: ClassVar[int] = 2
@@ -3926,76 +3470,22 @@ class JsonPropertyWordQuery(CtsQuery):
         Parameters
         ----------
         property_name : StringInput
-            One or more JSON property names to match. When multiple names are specified,
-            the query matches if any name matches.
+            JSON property names to match; any one of them may match.
         text : StringInput
-            Some words or phrases to match. When multiple strings are specified, the
-            query matches if any string matches.
+            Words or phrases to match; any one of them may match.
         options : StringInput, optional
-            Options to this query. The default is (). Options include: "case-sensitive"
-            A case-sensitive query. "case-insensitive" A case-insensitive query.
-            "diacritic-sensitive" A diacritic-sensitive query. "diacritic-insensitive" A
-            diacritic-insensitive query. "punctuation-sensitive" A punctuation-sensitive
-            query. "punctuation-insensitive" A punctuation-insensitive query.
-            "whitespace-sensitive" A whitespace-sensitive query.
-            "whitespace-insensitive" A whitespace-insensitive query. "stemmed" A stemmed
-            query. "unstemmed" An unstemmed query. "wildcarded" A wildcarded query.
-            "unwildcarded" An unwildcarded query. "exact" An exact match query.
-            Shorthand for "case-sensitive", "diacritic-sensitive",
-            "punctuation-sensitive", "whitespace-sensitive", "unstemmed", and
-            "unwildcarded". "lang= iso639code " Specifies the language of the query. The
-            iso639code code portion is case-insensitive, and uses the languages
-            specified by ISO 639 . The default is specified in the database
-            configuration. "distance-weight= number " A weight applied based on the
-            minimum distance between matches of this query. Higher weights add to the
-            importance of proximity (as opposed to term matches) when the relevance
-            order is calculated. The default value is 0.0 (no impact of proximity). The
-            weight should be between 64 and -16. Weights greater than 64 will have the
-            same effect as a weight of 64. This parameter has no effect if the word
-            positions index is not enabled. This parameter has no effect on searches
-            that use score-simple, score-random, or score-zero (because those scoring
-            algorithms do not consider term frequency, proximity is irrelevant).
-            "min-occurs= number " Specifies the minimum number of occurrences required.
-            If fewer that this number of words occur, the fragment does not match. The
-            default is 1. "max-occurs= number " Specifies the maximum number of
-            occurrences required. If more than this number of words occur, the fragment
-            does not match. The default is unbounded. "synonym" Specifies that all of
-            the terms in the $text parameter are considered synonyms for scoring
-            purposes. The result is that occurrences of more than one of the synonyms
-            are scored as if there are more occurrences of the same term (as opposed to
-            having a separate term that contributes to score). "lexicon-expand= value "
-            The value is one of full , prefix-postfix , off , or heuristic (the default
-            is heuristic ). An option with a value of lexicon-expand=full specifies that
-            wildcards are resolved by expanding the pattern to words in a lexicon (if
-            there is one available), and turning into a series of cts:word-queries ,
-            even if this takes a long time to evaluate. An option with a value of
-            lexicon-expand=prefix-postfix specifies that wildcards are resolved by
-            expanding the pattern to the pre- and postfixes of the words in the word
-            lexicon (if there is one), and turning the query into a series of character
-            queries, even if it takes a long time to evaluate. An option with a value of
-            lexicon-expand=off specifies that wildcards are only resolved by looking up
-            character patterns in the search pattern index, not in the lexicon. An
-            option with a value of lexicon-expand=heuristic , which is the default,
-            specifies that wildcards are resolved by using a series of internal rules,
-            such as estimating the number of lexicon entries that need to be scanned,
-            seeing if the estimate crosses certain thresholds, and (if appropriate),
-            using another way besides lexicon expansion to resolve the query.
-            "lexicon-expansion-limit= number " Specifies the limit for lexicon
-            expansion. This puts a restriction on the number of lexicon expansions that
-            can be performed. If the limit is exceeded, the server may raise an error
-            depending on whether the "limit-check" option is set. The default value for
-            this option will be 4096. "limit-check" Specifies that an error will be
-            raised if the lexicon expansion exceeds the specified limit.
-            "no-limit-check" Specifies that error will not be raised if the lexicon
-            expansion exceeds the specified limit. The server will try to resolve the
-            wildcard. "no-limit-check" is default, if neither "limit-check" nor
-            "no-limit-check" is explicitly specified.
+            Native option strings; none by default. Options by purpose - matching
+            sensitivity: "-sensitive" or "-insensitive" forms of "case", "diacritic",
+            "punctuation" and "whitespace" (for example "case-insensitive"); term
+            matching: "stemmed", "unstemmed", "wildcarded", "unwildcarded", "exact",
+            "lang=iso639code", "synonym", "lexicon-expand=value",
+            "lexicon-expansion-limit=number", "limit-check", "no-limit-check"; scoring:
+            "distance-weight=number"; occurrence counts: "min-occurs=number",
+            "max-occurs=number". The native reference describes each option.
         weight : float | XqyExpression | None, optional
-            A weight for this query. Higher weights move search results up in the
-            relevance order. The default is 1.0. The weight should be between 64 and
-            -16. Weights greater than 64 will have the same effect as a weight of 64.
-            Weights less than the absolute value of 0.0625 (between -0.0625 and 0.0625)
-            are rounded to 0, which means that they do not contribute to the score.
+            Relevance weight of this query; the server uses 1.0 when omitted. Keep it
+            between -16 and 64: weights above 64 act as 64, and weights closer to zero
+            than 0.0625 do not contribute to the score.
         """
         self._snapshot(
             property_name=as_expr(property_name),
@@ -4030,7 +3520,12 @@ class JsonPropertyWordQuery(CtsQuery):
 
 @dataclass(frozen=True, init=False, repr=False)
 class LocksFragmentQuery(CtsQuery):
-    """Compile and serialize native ``cts:locks-fragment-query`` queries."""
+    """Compile and serialize native ``cts:locks-fragment-query`` queries.
+
+    Notes
+    -----
+    Native reference: https://docs.marklogic.com/cts:locks-fragment-query
+    """
 
     _FUNCTION: ClassVar[str] = "cts:locks-fragment-query"
     _REQUIRED_ARGUMENTS: ClassVar[int] = 1
@@ -4070,7 +3565,12 @@ class LocksFragmentQuery(CtsQuery):
 
 @dataclass(frozen=True, init=False, repr=False)
 class LsqtQuery(CtsQuery):
-    """Compile and serialize native ``cts:lsqt-query`` queries."""
+    """Compile and serialize native ``cts:lsqt-query`` queries.
+
+    Notes
+    -----
+    Native reference: https://docs.marklogic.com/cts:lsqt-query
+    """
 
     _FUNCTION: ClassVar[str] = "cts:lsqt-query"
     _REQUIRED_ARGUMENTS: ClassVar[int] = 1
@@ -4095,29 +3595,17 @@ class LsqtQuery(CtsQuery):
         temporal_collection : str | XqyExpression
             The name of the temporal collection.
         timestamp : datetime.datetime | XqyExpression | None, optional
-            Return only temporal documents with a system start time less than or equal
-            to this value. Default is temporal:get-lsqt($temporal-collection) .
-            Timestamps larger than LSQT are rejected.
+            Upper bound on the system start time of matched documents; defaults to the
+            collection's LSQT, and later timestamps are rejected.
         options : StringInput, optional
-            Options to this query. The default is (). Options include: "cached" Cache
-            the results of this query in the list cache. "uncached" Do not cache the
-            results of this query in the list cache. "cached-incremental" Break down the
-            query into sub-queries and then cache each one of them for better
-            performance. This is enabled, by default. "score-function= function " Use
-            the selected scoring function. The score function may be: linear Use a
-            linear function of the difference between the specified query value and the
-            matching value in the index to calculate a score for this range query.
-            reciprocal Use a reciprocal function of the difference between the specified
-            query value and the matching value in the index to calculate a score for
-            this range query. zero This range query does not contribute to the score.
-            This is the default. "slope-factor= number " Apply the given number as a
-            scaling factor to the slope of the scoring function. The default is 1.0.
+            Native option strings; none by default. Options by purpose - evaluation:
+            "cached", "uncached", "cached-incremental"; scoring:
+            "score-function=function", "slope-factor=number". The native reference
+            describes each option.
         weight : float | XqyExpression | None, optional
-            A weight for this query. Higher weights move search results up in the
-            relevance order. The default is 1.0. The weight should be between 64 and
-            -16. Weights greater than 64 will have the same effect as a weight of 64.
-            Weights less than the absolute value of 0.0625 (between -0.0625 and 0.0625)
-            are rounded to 0, which means that they do not contribute to the score.
+            Relevance weight of this query; the server uses 1.0 when omitted. Keep it
+            between -16 and 64: weights above 64 act as 64, and weights closer to zero
+            than 0.0625 do not contribute to the score.
         """
         self._snapshot(
             temporal_collection=as_expr(temporal_collection),
@@ -4163,7 +3651,12 @@ class LsqtQuery(CtsQuery):
 
 @dataclass(frozen=True, init=False, repr=False)
 class NearQuery(CtsQuery):
-    """Match subqueries within a native word-distance constraint."""
+    """Match subqueries within a native word-distance constraint.
+
+    Notes
+    -----
+    Native reference: https://docs.marklogic.com/cts:near-query
+    """
 
     _FUNCTION: ClassVar[str] = "cts:near-query"
     _REQUIRED_ARGUMENTS: ClassVar[int] = 1
@@ -4239,7 +3732,12 @@ class NearQuery(CtsQuery):
 
 @dataclass(frozen=True, init=False, repr=False)
 class NotInQuery(CtsQuery):
-    """Compile and serialize native ``cts:not-in-query`` queries."""
+    """Compile and serialize native ``cts:not-in-query`` queries.
+
+    Notes
+    -----
+    Native reference: https://docs.marklogic.com/cts:not-in-query
+    """
 
     _FUNCTION: ClassVar[str] = "cts:not-in-query"
     _REQUIRED_ARGUMENTS: ClassVar[int] = 2
@@ -4290,7 +3788,12 @@ class NotInQuery(CtsQuery):
 
 @dataclass(frozen=True, init=False, repr=False)
 class NotQuery(CtsQuery):
-    """Compile and serialize native ``cts:not-query`` queries."""
+    """Compile and serialize native ``cts:not-query`` queries.
+
+    Notes
+    -----
+    Native reference: https://docs.marklogic.com/cts:not-query
+    """
 
     _FUNCTION: ClassVar[str] = "cts:not-query"
     _REQUIRED_ARGUMENTS: ClassVar[int] = 1
@@ -4330,7 +3833,12 @@ class NotQuery(CtsQuery):
 
 @dataclass(frozen=True, init=False, repr=False)
 class OrQuery(CtsQuery):
-    """Union subqueries using the native CTS constructor."""
+    """Union subqueries using the native CTS constructor.
+
+    Notes
+    -----
+    Native reference: https://docs.marklogic.com/cts:or-query
+    """
 
     _FUNCTION: ClassVar[str] = "cts:or-query"
     _REQUIRED_ARGUMENTS: ClassVar[int] = 1
@@ -4384,7 +3892,12 @@ class OrQuery(CtsQuery):
 
 @dataclass(frozen=True, init=False, repr=False)
 class PathGeospatialQuery(CtsQuery):
-    """Compile and serialize native ``cts:path-geospatial-query`` queries."""
+    """Compile and serialize native ``cts:path-geospatial-query`` queries.
+
+    Notes
+    -----
+    Native reference: https://docs.marklogic.com/cts:path-geospatial-query
+    """
 
     _FUNCTION: ClassVar[str] = "cts:path-geospatial-query"
     _REQUIRED_ARGUMENTS: ClassVar[int] = 2
@@ -4407,58 +3920,21 @@ class PathGeospatialQuery(CtsQuery):
         Parameters
         ----------
         path_expression : StringInput
-            One or more path expressions to match. When multiple path expressions are
-            specified, the query matches if any path expression matches.
+            Path expressions to match; any one of them may match.
         regions : XqyExpression | list[XqyExpression] | None
-            One or more geographic boxes, circles, polygons, or points. Where multiple
-            regions are specified, the query matches if any region matches.
+            Regions (boxes, circles, polygons or points) to match; any one of them may
+            match.
         options : StringInput, optional
-            Options to this query. The default is (). Options include:
-            "coordinate-system= string " Use the given coordinate system. Valid values
-            are: wgs84 The WGS84 coordinate system with degrees as the angular unit.
-            wgs84/radians The WGS84 coordinate system with radians as the angular unit.
-            wgs84/double The WGS84 coordinate system at double precision with degrees as
-            the angular unit. wgs84/radians/double The WGS84 coordinate system at double
-            precision with radians as the angular unit. etrs89 The ETRS89 coordinate
-            system. etrs89/double The ETRS89 coordinate system at double precision. raw
-            The raw (unmapped) coordinate system. raw/double The raw coordinate system
-            at double precision. "precision= value " Use the coordinate system at the
-            given precision. Allowed values: float and double . "units= value " Measure
-            distance and the radii of circles in the specified units. Allowed values:
-            miles (default), km , feet , meters . "boundaries-included" Points on
-            boxes', circles', and polygons' boundaries are counted as matching. This is
-            the default. "boundaries-excluded" Points on boxes', circles', and polygons'
-            boundaries are not counted as matching. "boundaries-latitude-excluded"
-            Points on boxes' latitude boundaries are not counted as matching.
-            "boundaries-longitude-excluded" Points on boxes' longitude boundaries are
-            not counted as matching. "boundaries-south-excluded" Points on the boxes'
-            southern boundaries are not counted as matching. "boundaries-west-excluded"
-            Points on the boxes' western boundaries are not counted as matching.
-            "boundaries-north-excluded" Points on the boxes' northern boundaries are not
-            counted as matching. "boundaries-east-excluded" Points on the boxes' eastern
-            boundaries are not counted as matching. "boundaries-circle-excluded" Points
-            on circles' boundary are not counted as matching.
-            "boundaries-endpoints-excluded" Points on linestrings' boundary (the
-            endpoints) are not counted as matching. "cached" Cache the results of this
-            query in the list cache. "uncached" Do not cache the results of this query
-            in the list cache. "type=long-lat-point" Specifies the format for the point
-            in the data as longitude first, latitude second. "type=point" Specifies the
-            format for the point in the data as latitude first, longitude second. This
-            is the default format. "score-function= function " Use the selected scoring
-            function. The score function may be: linear Use a linear function of the
-            difference between the specified query value and the matching value in the
-            index to calculate a score for this range query. reciprocal Use a reciprocal
-            function of the difference between the specified query value and the
-            matching value in the index to calculate a score for this range query. zero
-            This range query does not contribute to the score. This is the default.
-            "slope-factor= number " Apply the given number as a scaling factor to the
-            slope of the scoring function. The default is 1.0. "synonym" Specifies that
-            all of the terms in the $regions parameter are considered synonyms for
-            scoring purposes. The result is that occurrences of more than one of the
-            synonyms are scored as if there are more occurrence of the same term (as
-            opposed to having a separate term that contributes to score).
+            Native option strings; none by default. Options by purpose - index
+            selection: "coordinate-system=string", "precision=value",
+            "type=long-lat-point", "type=point"; distance units: "units=value"; geometry
+            boundaries: "boundaries-included", "boundaries-excluded", and
+            "boundaries-<part>-excluded" where <part> is latitude, longitude, south,
+            west, north, east, circle or endpoints; evaluation: "cached", "uncached";
+            scoring: "score-function=function", "slope-factor=number"; term matching:
+            "synonym". The native reference describes each option.
         weight : float | XqyExpression | None, optional
-            A weight for this query. The default is 1.0.
+            Relevance weight of this query; the server uses 1.0 when omitted.
         """
         self._snapshot(
             path_expression=as_expr(path_expression),
@@ -4504,7 +3980,12 @@ class PathGeospatialQuery(CtsQuery):
 
 @dataclass(frozen=True, init=False, repr=False)
 class PathRangeQuery(CtsQuery):
-    """Compile and serialize native ``cts:path-range-query`` queries."""
+    """Compile and serialize native ``cts:path-range-query`` queries.
+
+    Notes
+    -----
+    Native reference: https://docs.marklogic.com/cts:path-range-query
+    """
 
     _FUNCTION: ClassVar[str] = "cts:path-range-query"
     _REQUIRED_ARGUMENTS: ClassVar[int] = 3
@@ -4536,48 +4017,23 @@ class PathRangeQuery(CtsQuery):
         Parameters
         ----------
         path_expression : StringInput
-            One or more XPath expressions that identify the content to match. When
-            multiple paths are specified, the query matches if any path matches.
+            XPath expressions that identify the content to match; any one of them may
+            match.
         operator : str | XqyExpression
-            A comparison operator. Operators include: "<" Match range index values less
-            than $value. "<=" Match range index values less than or equal to $value. ">"
-            Match range index values greater than $value. ">=" Match range index values
-            greater than or equal to $value. "=" Match range index values equal to
-            $value. "!=" Match range index values not equal to $value.
+            Comparison operator. Accepted operators: "<", "<=", ">", ">=", "=", "!=".
+            The native reference defines each comparison.
         value : AtomicInput
-            One or more values to match. These values are compared to the value(s)
-            addressed by the path-expression parameter. When multiple When multiple
-            values are specified, the query matches if any value matches. The value must
-            be a type for which there is a range index defined.
+            Values compared with the content the paths select; any one of them may
+            match. Values must have the type of the range index.
         options : StringInput, optional
-            Options to this query. The default is (). Options include: "collation= URI "
-            Use the range index with the collation specified by URI . If not specified,
-            then the default collation from the query is used. If a range index with the
-            specified collation does not exist, an error is thrown. "cached" Cache the
-            results of this query in the list cache. "uncached" Do not cache the results
-            of this query in the list cache. "cached-incremental" When querying on a
-            short date or dateTime range, break the query into sub-queries on smaller
-            ranges, and then cache the results of each. See the Usage Notes for details.
-            "min-occurs= number " Specifies the minimum number of occurrences required.
-            If fewer that this number of words occur, the fragment does not match. The
-            default is 1. "max-occurs= number " Specifies the maximum number of
-            occurrences required. If more than this number of words occur, the fragment
-            does not match. The default is unbounded. "score-function= function " Use
-            the selected scoring function. The score function may be: linear Use a
-            linear function of the difference between the specified query value and the
-            matching value in the index to calculate a score for this range query.
-            reciprocal Use a reciprocal function of the difference between the specified
-            query value and the matching value in the index to calculate a score for
-            this range query. zero This range query does not contribute to the score.
-            This is the default. "slope-factor= number " Apply the given number as a
-            scaling factor to the slope of the scoring function. The default is 1.0.
-            "synonym" Specifies that all of the terms in the $value parameter are
-            considered synonyms for scoring purposes. The result is that occurrences of
-            more than one of the synonyms are scored as if there are more occurrences of
-            the same term (as opposed to having a separate term that contributes to
-            score).
+            Native option strings; none by default. Options by purpose - index
+            selection: "collation=URI"; evaluation: "cached", "uncached",
+            "cached-incremental"; occurrence counts: "min-occurs=number",
+            "max-occurs=number"; scoring: "score-function=function",
+            "slope-factor=number"; term matching: "synonym". The native reference
+            describes each option.
         weight : float | XqyExpression | None, optional
-            A weight for this query. The default is 1.0.
+            Relevance weight of this query; the server uses 1.0 when omitted.
         """
         self._snapshot(
             path_expression=as_expr(path_expression),
@@ -4625,7 +4081,12 @@ class PathRangeQuery(CtsQuery):
 
 @dataclass(frozen=True, init=False, repr=False)
 class PeriodCompareQuery(CtsQuery):
-    """Compile and serialize native ``cts:period-compare-query`` queries."""
+    """Compile and serialize native ``cts:period-compare-query`` queries.
+
+    Notes
+    -----
+    Native reference: https://docs.marklogic.com/cts:period-compare-query
+    """
 
     _FUNCTION: ClassVar[str] = "cts:period-compare-query"
     _REQUIRED_ARGUMENTS: ClassVar[int] = 3
@@ -4650,49 +4111,17 @@ class PeriodCompareQuery(CtsQuery):
         axis_1 : str | XqyExpression
             Name of the first axis to compare
         operator : str | XqyExpression
-            A comparison operator. Period is the two timestamps contained in the axis.
-            Operators include: "aln_equals" Match documents whose period1 equals
-            period2. "aln_contains" Match documents whose period1 contains period2. i.e.
-            period1 starts before period2 starts and ends before period2 ends.
-            "aln_contained_by" Match documents whose period1 is contained by period2.
-            "aln_meets" Match documents whose period1 meets period2, i.e. period1 ends
-            at period2 start. "aln_met_by" Match documents whose period1 meets period2,
-            i.e. period1 starts at period2 end. "aln_before" Match documents whose
-            period1 is before period2, i.e. period1 ends before period2 starts.
-            "aln_after" Match documents whose period1 is after period2, i.e. period1
-            starts after period2 ends. "aln_starts" Match documents whose period1 starts
-            period2, i.e. period1 starts at period2 start and ends before period2 ends.
-            "aln_started_by" Match documents whose period2 starts period1, i.e. period1
-            starts at period2 start and ends after period2 ends. "aln_finishes" Match
-            documents whose period1 finishes period2, i.e. period1 finishes at period2
-            finish and starts after period2 starts. "aln_finished_by" Match documents
-            whose period2 finishes period1, i.e. period1 finishes at period2 finish and
-            starts before period2 starts. "aln_overlaps" Match documents whose period1
-            overlaps period2, i.e. period1 starts before period2 start and ends before
-            period2 ends but after period2 starts. "aln_overlapped_by" Match documents
-            whose period2 overlaps period1, i.e. period1 starts after period2 start but
-            before period2 ends and ends after period2 ends. "iso_contains" Match
-            documents whose period1 contains period2 in sql 2011 standard. i.e. period1
-            starts before or at period2 starts and ends after or at period2 ends.
-            "iso_overlaps" Match documents whose period1 overlaps period2 in sql 2011
-            standard. i.e. period1 and period2 have common time period. "iso_succeeds"
-            Match documents whose period1 succeeds period2 in sql 2011 standard. i.e.
-            period1 starts at or after period2 ends "iso_precedes" Match documents whose
-            period1 precedes period2 in sql 2011 standard. i.e. period1 ends at or
-            before period2 ends "iso_succeeds" Match documents whose period1 succeeds
-            period2 in sql 2011 standard. i.e. period1 starts at or after period2 ends
-            "iso_precedes" Match documents whose period1 precedes period2 in sql 2011
-            standard. i.e. period1 ends at or before period2 ends "iso_imm_succeeds"
-            Match documents whose period1 immediately succeeds period2 in sql 2011
-            standard. i.e. period1 starts at period2 ends "iso_imm_precedes" Match
-            documents whose period1 immediately precedes period2 in sql 2011 standard.
-            i.e. period1 ends at period2 ends
+            Comparison operator. Accepted operators: "aln_equals", "aln_contains",
+            "aln_contained_by", "aln_meets", "aln_met_by", "aln_before", "aln_after",
+            "aln_starts", "aln_started_by", "aln_finishes", "aln_finished_by",
+            "aln_overlaps", "aln_overlapped_by", "iso_contains", "iso_overlaps",
+            "iso_succeeds", "iso_precedes", "iso_imm_succeeds", "iso_imm_precedes". The
+            native reference defines each comparison.
         axis_2 : str | XqyExpression
             Name of the second period to compare
         options : StringInput, optional
-            Options to this query. The default is (). Options include: "cached" Cache
-            the results of this query in the list cache. "uncached" Do not cache the
-            results of this query in the list cache.
+            Native option strings; none by default. Recognized options: "cached",
+            "uncached". The native reference describes each option.
         """
         self._snapshot(
             axis_1=as_expr(axis_1),
@@ -4734,7 +4163,12 @@ class PeriodCompareQuery(CtsQuery):
 
 @dataclass(frozen=True, init=False, repr=False)
 class PeriodRangeQuery(CtsQuery):
-    """Compile and serialize native ``cts:period-range-query`` queries."""
+    """Compile and serialize native ``cts:period-range-query`` queries.
+
+    Notes
+    -----
+    Native reference: https://docs.marklogic.com/cts:period-range-query
+    """
 
     _FUNCTION: ClassVar[str] = "cts:period-range-query"
     _REQUIRED_ARGUMENTS: ClassVar[int] = 2
@@ -4759,57 +4193,19 @@ class PeriodRangeQuery(CtsQuery):
         axis_name : StringInput
             One or more axis to match on.
         operator : str | XqyExpression
-            A comparison operator. Operators include: "aln_equals" Match documents whose
-            period1 equals value. "aln_contains" Match documents whose period1 contains
-            value. i.e. period1 starts before value starts and ends before value ends.
-            "aln_contained_by" Match documents whose period1 is contained by value.
-            "aln_meets" Match documents whose period1 meets value, i.e. period1 ends at
-            value start. "aln_met_by" Match documents whose period1 meets value, i.e.
-            period1 starts at value end. "aln_before" Match documents whose period1 is
-            before value, i.e. period1 ends before value starts. "aln_after" Match
-            documents whose period1 is after value, i.e. period1 starts after value
-            ends. "aln_starts" Match documents whose period1 starts value, i.e. period1
-            starts at value start and ends before value ends. "aln_started_by" Match
-            documents whose value starts period1, i.e. period1 starts at value start and
-            ends after value ends. "aln_finishes" Match documents whose period1 finishes
-            value, i.e. period1 finishes at value finish and starts after value starts.
-            "aln_finished_by" Match documents whose value finishes period1, i.e. period1
-            finishes at value finish and starts before value starts. "aln_overlaps"
-            Match documents whose period1 overlaps value, i.e. period1 starts before
-            value start and ends before value ends but after value starts.
-            "aln_overlapped_by" Match documents whose value overlaps period1, i.e.
-            period1 starts after value start but before value ends and ends after value
-            ends. "iso_contains" Match documents whose period1 contains value in sql
-            2011 standard. i.e. period1 starts before or at value starts and ends after
-            or at value ends. "iso_overlaps" Match documents whose period1 overlaps
-            value in sql 2011 standard. i.e. period1 and value have common time period.
-            "iso_succeeds" Match documents whose period1 succeeds value in sql 2011
-            standard. i.e. period1 starts at or after value ends "iso_precedes" Match
-            documents whose period1 precedes value in sql 2011 standard. i.e. period1
-            ends at or before value ends "iso_imm_succeeds" Match documents whose
-            period1 immediately succeeds value in sql 2011 standard. i.e. period1 starts
-            at value end "iso_imm_precedes" Match documents whose period1 immediately
-            precedes value in sql 2011 standard. i.e. period1 ends at value end
+            Comparison operator. Accepted operators: "aln_equals", "aln_contains",
+            "aln_contained_by", "aln_meets", "aln_met_by", "aln_before", "aln_after",
+            "aln_starts", "aln_started_by", "aln_finishes", "aln_finished_by",
+            "aln_overlaps", "aln_overlapped_by", "iso_contains", "iso_overlaps",
+            "iso_succeeds", "iso_precedes", "iso_imm_succeeds", "iso_imm_precedes". The
+            native reference defines each comparison.
         period : XqyExpression | list[XqyExpression] | None, optional
-            the cts:period to perform operations on. When multiple values are specified,
-            the query matches if any value matches.
+            Periods to compare against; any one of them may match.
         options : StringInput, optional
-            Options to this query. The default is (). Options include: "cached" Cache
-            the results of this query in the list cache. "uncached" Do not cache the
-            results of this query in the list cache. "min-occurs= number " Specifies the
-            minimum number of occurrences required. If fewer that this number of words
-            occur, the fragment does not match. The default is 1. "max-occurs= number "
-            Specifies the maximum number of occurrences required. If more than this
-            number of words occur, the fragment does not match. The default is
-            unbounded. "score-function= function " Use the selected scoring function.
-            The score function may be: linear Use a linear function of the difference
-            between the specified query value and the matching value in the index to
-            calculate a score for this range query. reciprocal Use a reciprocal function
-            of the difference between the specified query value and the matching value
-            in the index to calculate a score for this range query. zero This range
-            query does not contribute to the score. This is the default. "slope-factor=
-            number " Apply the given number as a scaling factor to the slope of the
-            scoring function. The default is 1.0.
+            Native option strings; none by default. Options by purpose - evaluation:
+            "cached", "uncached"; occurrence counts: "min-occurs=number",
+            "max-occurs=number"; scoring: "score-function=function",
+            "slope-factor=number". The native reference describes each option.
         """
         self._snapshot(
             axis_name=as_expr(axis_name),
@@ -4851,7 +4247,12 @@ class PeriodRangeQuery(CtsQuery):
 
 @dataclass(frozen=True, init=False, repr=False)
 class PropertiesFragmentQuery(CtsQuery):
-    """Compile and serialize native ``cts:properties-fragment-query`` queries."""
+    """Compile and serialize native ``cts:properties-fragment-query`` queries.
+
+    Notes
+    -----
+    Native reference: https://docs.marklogic.com/cts:properties-fragment-query
+    """
 
     _FUNCTION: ClassVar[str] = "cts:properties-fragment-query"
     _REQUIRED_ARGUMENTS: ClassVar[int] = 1
@@ -4891,7 +4292,12 @@ class PropertiesFragmentQuery(CtsQuery):
 
 @dataclass(frozen=True, init=False, repr=False)
 class RangeQuery(CtsQuery):
-    """Compile and serialize native ``cts:range-query`` queries."""
+    """Compile and serialize native ``cts:range-query`` queries.
+
+    Notes
+    -----
+    Native reference: https://docs.marklogic.com/cts:range-query
+    """
 
     _FUNCTION: ClassVar[str] = "cts:range-query"
     _REQUIRED_ARGUMENTS: ClassVar[int] = 3
@@ -4923,40 +4329,20 @@ class RangeQuery(CtsQuery):
         Parameters
         ----------
         index : XqyExpression | list[XqyExpression] | None
-            One or more range index references. When multiple indexes are specified, the
-            query matches if any index matches.
+            Range index references; a match on any of them counts.
         operator : str | XqyExpression
-            A comparison operator. Operators include: "<" Match range index values less
-            than $value. "<=" Match range index values less than or equal to $value. ">"
-            Match range index values greater than $value. ">=" Match range index values
-            greater than or equal to $value. "=" Match range index values equal to
-            $value. "!=" Match range index values not equal to $value.
+            Comparison operator. Accepted operators: "<", "<=", ">", ">=", "=", "!=".
+            The native reference defines each comparison.
         value : AtomicInput
-            One or more values to match. When multiple values are specified, the query
-            matches if any value matches.
+            Values to match; any one of them may match.
         options : StringInput, optional
-            Options to this query. The default is (). Options include: "cached" Cache
-            the results of this query in the list cache. "uncached" Do not cache the
-            results of this query in the list cache. "min-occurs= number " Specifies the
-            minimum number of occurrences required. If fewer that this number of words
-            occur, the fragment does not match. The default is 1. "max-occurs= number "
-            Specifies the maximum number of occurrences required. If more than this
-            number of words occur, the fragment does not match. The default is
-            unbounded. "score-function= function " Use the selected scoring function.
-            The score function may be: linear Use a linear function of the difference
-            between the specified query value and the matching value in the index to
-            calculate a score for this range query. reciprocal Use a reciprocal function
-            of the difference between the specified query value and the matching value
-            in the index to calculate a score for this range query. zero This range
-            query does not contribute to the score. This is the default. "slope-factor=
-            number " Apply the given number as a scaling factor to the slope of the
-            scoring function. The default is 1.0. "synonym" Specifies that all of the
-            terms in the $value parameter are considered synonyms for scoring purposes.
-            The result is that occurrences of more than one of the synonyms are scored
-            as if there are more occurrences of the same term (as opposed to having a
-            separate term that contributes to score).
+            Native option strings; none by default. Options by purpose - evaluation:
+            "cached", "uncached"; occurrence counts: "min-occurs=number",
+            "max-occurs=number"; scoring: "score-function=function",
+            "slope-factor=number"; term matching: "synonym". The native reference
+            describes each option.
         weight : float | XqyExpression | None, optional
-            A weight for this query. The default is 1.0.
+            Relevance weight of this query; the server uses 1.0 when omitted.
         """
         self._snapshot(
             index=as_expr(index),
@@ -5000,7 +4386,12 @@ class RangeQuery(CtsQuery):
 
 @dataclass(frozen=True, init=False, repr=False)
 class RegisteredQuery(CtsQuery):
-    """Compile and serialize native ``cts:registered-query`` queries."""
+    """Compile and serialize native ``cts:registered-query`` queries.
+
+    Notes
+    -----
+    Native reference: https://docs.marklogic.com/cts:registered-query
+    """
 
     _FUNCTION: ClassVar[str] = "cts:registered-query"
     _REQUIRED_ARGUMENTS: ClassVar[int] = 1
@@ -5023,29 +4414,13 @@ class RegisteredQuery(CtsQuery):
         ids : int | list[int] | XqyExpression | list[XqyExpression] | None
             Some registered query identifiers.
         options : StringInput, optional
-            Options to this query. The default is (). Options include: "filtered" A
-            filtered query (the default). Filtered queries eliminate any false-positive
-            results and properly resolve cases where there are multiple candidate
-            matches within the same fragment, thereby guaranteeing that the results
-            fully satisfy the original cts:query item that was registered. This option
-            is not currently available. "unfiltered" An unfiltered query. Unfiltered
-            registered queries select fragments from the indexes that are candidates to
-            satisfy the cts:query . Depending on the original cts:query , the structure
-            of the documents in the database, and the configuration of the database,
-            unfiltered registered queries may result in false-positive results or in
-            incorrect matches when there are multiple candidate matches within the same
-            fragment. To avoid these problems, you should only use unfiltered queries on
-            top-level XPath expressions (for example, document nodes, collections,
-            directories) or on fragment roots. Using unfiltered queries on complex XPath
-            expressions or on XPath expressions that traverse below a fragment root can
-            result in unexpected results. This option is required in the current
-            release.
+            Native option strings; none by default. Recognized options: "filtered",
+            "unfiltered"; MarkLogic currently requires "unfiltered". The native
+            reference describes each option.
         weight : float | XqyExpression | None, optional
-            A weight for this query. Higher weights move search results up in the
-            relevance order. The default is 1.0. The weight should be between 64 and
-            -16. Weights greater than 64 will have the same effect as a weight of 64.
-            Weights less than the absolute value of 0.0625 (between -0.0625 and 0.0625)
-            are rounded to 0, which means that they do not contribute to the score.
+            Relevance weight of this query; the server uses 1.0 when omitted. Keep it
+            between -16 and 64: weights above 64 act as 64, and weights closer to zero
+            than 0.0625 do not contribute to the score.
         """
         self._snapshot(
             ids=as_expr(ids),
@@ -5085,7 +4460,12 @@ class RegisteredQuery(CtsQuery):
 
 @dataclass(frozen=True, init=False, repr=False)
 class ReverseQuery(CtsQuery):
-    """Compile and serialize native ``cts:reverse-query`` queries."""
+    """Compile and serialize native ``cts:reverse-query`` queries.
+
+    Notes
+    -----
+    Native reference: https://docs.marklogic.com/cts:reverse-query
+    """
 
     _FUNCTION: ClassVar[str] = "cts:reverse-query"
     _REQUIRED_ARGUMENTS: ClassVar[int] = 1
@@ -5104,11 +4484,11 @@ class ReverseQuery(CtsQuery):
         Parameters
         ----------
         nodes : NodeInput
-            Model nodes that must be matchable by queries matched by this reverse query.
-            See the Usage Notes for more details.
+            Nodes to test stored queries against; the query matches stored queries that
+            these nodes would satisfy.
         weight : float | XqyExpression | None, optional
-            A weight for this query. This parameter has no effect because a reverse
-            query does not contribute to score. That is, the score is always 0.
+            Accepted for signature parity; reverse queries never contribute to the
+            score.
         """
         self._snapshot(
             nodes=as_expr(nodes),
@@ -5205,7 +4585,12 @@ class RuntimeQuery(CtsQuery):
 
 @dataclass(frozen=True, init=False, repr=False)
 class SimilarQuery(CtsQuery):
-    """Compile and serialize native ``cts:similar-query`` queries."""
+    """Compile and serialize native ``cts:similar-query`` queries.
+
+    Notes
+    -----
+    Native reference: https://docs.marklogic.com/cts:similar-query
+    """
 
     _FUNCTION: ClassVar[str] = "cts:similar-query"
     _REQUIRED_ARGUMENTS: ClassVar[int] = 1
@@ -5228,21 +4613,12 @@ class SimilarQuery(CtsQuery):
         nodes : NodeInput
             Some model nodes.
         weight : float | XqyExpression | None, optional
-            A weight for this query. Higher weights move search results up in the
-            relevance order. The default is 1.0. The weight should be between 64 and
-            -16. Weights greater than 64 will have the same effect as a weight of 64.
-            Weights less than the absolute value of 0.0625 (between -0.0625 and 0.0625)
-            are rounded to 0, which means that they do not contribute to the score.
+            Relevance weight of this query; the server uses 1.0 when omitted. Keep it
+            between -16 and 64: weights above 64 act as 64, and weights closer to zero
+            than 0.0625 do not contribute to the score.
         options : NodeInput, optional
-            An XML representation of the options for defining which terms to generate
-            and how to evaluate them. The options node must be in the
-            cts:distinctive-terms namespace. The following is a sample options node :
-            <options xmlns="cts:distinctive-terms"> <max-terms>20</max-terms> </options>
-            See the cts:distinctive-terms options for the valid options to use with this
-            function. Note that enabling index settings that are disabled in the
-            database configuration will not affect the results, as similar documents
-            will not be found on the basis of terms that do not exist in the actual
-            database index.
+            cts:distinctive-terms options node controlling which terms are extracted and
+            how; index settings the database does not enable have no effect.
         """
         self._snapshot(
             nodes=as_expr(nodes),
@@ -5282,7 +4658,12 @@ class SimilarQuery(CtsQuery):
 
 @dataclass(frozen=True, init=False, repr=False)
 class TripleRangeQuery(CtsQuery):
-    """Compile and serialize native ``cts:triple-range-query`` queries."""
+    """Compile and serialize native ``cts:triple-range-query`` queries.
+
+    Notes
+    -----
+    Native reference: https://docs.marklogic.com/cts:triple-range-query
+    """
 
     _FUNCTION: ClassVar[str] = "cts:triple-range-query"
     _REQUIRED_ARGUMENTS: ClassVar[int] = 3
@@ -5330,35 +4711,24 @@ class TripleRangeQuery(CtsQuery):
         Parameters
         ----------
         subject : AtomicInput
-            The subjects to look up. When multiple values are specified, the query
-            matches if any value matches. When the empty sequence is specified, then
-            triples with any subject are matched.
+            Subjects to match; any one of them may match, and None or an empty sequence
+            matches any subject.
         predicate : AtomicInput
-            The predicates to look up. When multiple values are specified, the query
-            matches if any value matches. When the empty sequence is specified, then
-            triples with any predicate are matched.
+            Predicates to match; any one of them may match, and None or an empty
+            sequence matches any predicate.
         object : AtomicInput
-            The objects to look up. When multiple values are specified, the query
-            matches if any value matches. When the empty sequence is specified, then
-            triples with any object are matched.
+            Objects to match; any one of them may match, and None or an empty sequence
+            matches any object.
         operator : StringInput, optional
             One object operator or three subject/predicate/object operators.
             Includes sameTerm; empty sequences use the native default.
             MarkLogic validates these operators when the query is evaluated.
         options : StringInput, optional
-            Options to this query. The default is (). Options include: "cached" Cache
-            the results of this query in the list cache. "uncached" Do not cache the
-            results of this query in the list cache. "score-function= function " Use the
-            selected scoring function. The score function may be: linear Use a linear
-            function of the difference between the specified query value and the
-            matching value in the index to calculate a score for this range query.
-            reciprocal Use a reciprocal function of the difference between the specified
-            query value and the matching value in the index to calculate a score for
-            this range query. zero This range query does not contribute to the score.
-            This is the default. "slope-factor= number " Apply the given number as a
-            scaling factor to the slope of the scoring function. The default is 1.0.
+            Native option strings; none by default. Options by purpose - evaluation:
+            "cached", "uncached"; scoring: "score-function=function",
+            "slope-factor=number". The native reference describes each option.
         weight : float | XqyExpression | None, optional
-            A weight for this query. The default is 1.0.
+            Relevance weight of this query; the server uses 1.0 when omitted.
         """
         self._snapshot(
             subject=as_expr(subject),
@@ -5404,7 +4774,12 @@ class TripleRangeQuery(CtsQuery):
 
 @dataclass(frozen=True, repr=False)
 class TrueQuery(CtsQuery):
-    """Compile and serialize native ``cts:true-query`` queries."""
+    """Compile and serialize native ``cts:true-query`` queries.
+
+    Notes
+    -----
+    Native reference: https://docs.marklogic.com/cts:true-query
+    """
 
     _FUNCTION: ClassVar[str] = "cts:true-query"
     _REQUIRED_ARGUMENTS: ClassVar[int] = 0
@@ -5427,7 +4802,12 @@ class TrueQuery(CtsQuery):
 
 @dataclass(frozen=True, init=False, repr=False)
 class WordQuery(CtsQuery):
-    """Match words using a compilable and locally serializable CTS query."""
+    """Match words using a compilable and locally serializable CTS query.
+
+    Notes
+    -----
+    Native reference: https://docs.marklogic.com/cts:word-query
+    """
 
     _FUNCTION: ClassVar[str] = "cts:word-query"
     _REQUIRED_ARGUMENTS: ClassVar[int] = 1

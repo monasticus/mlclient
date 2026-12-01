@@ -36,7 +36,7 @@ class UsersGetCall(ApiCall):
     An ApiCall implementation representing a single GET request
     to the /manage/v2/users endpoint.
 
-    This resource address returns a summary of the users in the cluster.
+    Lists the users defined in the cluster.
     Documentation of the REST Resource API: https://docs.marklogic.com/REST/GET/manage/v2/users
     """
 
@@ -60,7 +60,8 @@ class UsersGetCall(ApiCall):
         Parameters
         ----------
         data_format : str
-            The format of the returned data. Can be either html, json, or xml (default).
+            Response format, ``html``, ``json`` or ``xml`` (default, also for None); it
+            also sets the Accept header.
         view : str
             A specific view of the returned data. Can be: describe, or default.
         """
@@ -114,7 +115,7 @@ class UsersPostCall(ApiCall):
     An ApiCall implementation representing a single POST request
     to the /manage/v2/users endpoint.
 
-    This resource address creates a new user in the security database.
+    Adds a user to the security database.
     Documentation of the REST Resource API: https://docs.marklogic.com/REST/POST/manage/v2/users
     """
 
@@ -168,7 +169,7 @@ class UserGetCall(ApiCall):
     An ApiCall implementation representing a single GET request
     to the /manage/v2/users/{id|name} endpoint.
 
-    This resource address returns the configuration for the specified user.
+    Reads the configuration of one user.
     Documentation of the REST Resource API: https://docs.marklogic.com/REST/GET/manage/v2/users/[id-or-name]
     """
 
@@ -195,8 +196,8 @@ class UserGetCall(ApiCall):
         user : str
             A user identifier. The user can be identified either by ID or name.
         data_format : str
-            The format of the returned data. Can be either html, json, or xml (default).
-            This parameter is not meaningful with view=edit.
+            Response format, ``html``, ``json`` or ``xml`` (default, also for None); it
+            also sets the Accept header.
         view : str
             A specific view of the returned data. Can be: describe, or default.
         """
@@ -251,7 +252,7 @@ class UserDeleteCall(ApiCall):
     An ApiCall implementation representing a single DELETE request
     to the /manage/v2/users/{id|name} endpoint.
 
-    This resource address deletes the named user from the named security database.
+    Removes one user from the security database.
     Documentation of the REST Resource API: https://docs.marklogic.com/REST/DELETE/manage/v2/users/[id-or-name]
     """
 
@@ -293,7 +294,7 @@ class UserPropertiesGetCall(ApiCall):
     An ApiCall implementation representing a single GET request
     to the /manage/v2/users/{id|name}/properties endpoint.
 
-    This resource address returns the properties of the specified user.
+    Reads the properties of one user.
     Documentation of the REST Resource API:
     https://docs.marklogic.com/REST/GET/manage/v2/users/[id-or-name]/properties
     """
@@ -318,8 +319,8 @@ class UserPropertiesGetCall(ApiCall):
         user : str
             A user identifier. The user can be identified either by ID or name.
         data_format : str
-            The format of the returned data. Can be either json or xml (default).
-            This parameter overrides the Accept header if both are present.
+            Response format, ``html``, ``json`` or ``xml`` (default, also for None); it
+            also sets the Accept header.
         """
         data_format = data_format if data_format is not None else "xml"
         self._validate_params(data_format)
@@ -363,7 +364,7 @@ class UserPropertiesPutCall(ApiCall):
     An ApiCall implementation representing a single PUT request
     to the /manage/v2/users/{id|name}/properties endpoint.
 
-    This resource address can be used to update the properties for the specified user.
+    Updates the properties of one user.
     Documentation of the REST Resource API:
     https://docs.marklogic.com/REST/PUT/manage/v2/users/[id-or-name]/properties
     """

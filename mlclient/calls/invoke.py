@@ -20,8 +20,7 @@ class InvokeCall(ApiCall):
     An ApiCall implementation representing a single request
     to the /v1/invoke endpoint.
 
-    Evaluate an XQuery or server-side JavaScript module installed in
-    MarkLogic Server.
+    Runs an XQuery or server-side JavaScript module stored on the server.
     Documentation of the REST Resource API: https://docs.marklogic.com/REST/POST/v1/invoke
     """
 
@@ -46,19 +45,14 @@ class InvokeCall(ApiCall):
         Parameters
         ----------
         module : str
-            The path of the module to be evaluated. The path is resolved against
-            the root of the App Server that is part of your REST API instance
-            or to the Modules database or directory. The module filename suffix
-            determines whether the module is treated as XQuery or JavaScript.
+            Path of the module to run, relative to the REST server's modules root. Its
+            file extension decides whether it runs as XQuery or JavaScript.
         variables
-            External variables to pass to the module
+            External variable values bound in the module
         database
-            Perform this operation on the named content database
-            instead of the default content database associated with the REST API
-            instance. The database can be identified by name or by database id.
+            Content database name or ID to use instead of the REST server's default.
         txid
-            The transaction identifier of the multi-statement transaction
-            in which to service this request.
+            Identifier of an open multi-statement transaction to run the request in.
         """
         self._validate_params(module)
 

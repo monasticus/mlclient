@@ -27,7 +27,7 @@ class RequestsGetCall(ApiCall):
     An ApiCall implementation representing a single GET request
     to the /manage/v2/requests endpoint.
 
-    This resource address returns a summary of the requests in the cluster.
+    Lists the requests currently running in the cluster.
     Documentation of the REST Resource API: https://docs.marklogic.com/REST/GET/manage/v2/requests
     """
 
@@ -61,27 +61,24 @@ class RequestsGetCall(ApiCall):
         Parameters
         ----------
         data_format : str
-            The format of the returned data. Can be either html, json, or xml (default).
+            Response format, ``html``, ``json`` or ``xml`` (default, also for None); it
+            also sets the Accept header.
         view : str
             A specific view of the returned data. Can be default, schema or describe.
             The schema view requires XML format.
         group_id : str
-            Limits the summary to requests in the specified group.
-            The group can be identified either by id or name.
+            Group (id or name) to limit the list to.
         host_id : str
-            Limits the summary to requests in the specified host.
-            The host can be identified either by id or name.
+            Host (id or name) to limit the list to.
         server_id : str
-            Limits the summary to requests in the specified server.
-            The server can be identified either by id or name;
+            App Server (id or name) to limit the list to;
             a name requires group_id.
         seconds_min : int
             Returns only requests that have been executing for at least
             the specified whole number of seconds.
         full_refs : bool
-            If set to true, full detail is returned for all relationship references.
-            A value of false (the default) indicates to return detail only for first
-            references.
+            Whether to expand every relationship reference rather than only the first
+            ones (default false).
 
         Raises
         ------
@@ -175,8 +172,7 @@ class RequestGetCall(ApiCall):
     An ApiCall implementation representing a single GET request
     to the /manage/v2/requests/{id|uri} endpoint.
 
-    This resource address returns information on the specified request.
-    The request can be identified either by id or URI.
+    Reads one running request, given by its numeric id.
     Documentation of the REST Resource API:
     https://docs.marklogic.com/REST/GET/manage/v2/requests/[id-or-uri]
     """
@@ -209,17 +205,14 @@ class RequestGetCall(ApiCall):
             or URI, but MarkLogic 10.0-11, 11.3.7 and 12.1.0 return
             500 XDMP-CAST for a listed request's URI or a non-numeric identifier.
         data_format : str
-            The format of the returned data. Can be either html, json, or xml (default).
-            This value overrides the Accept header if both are present.
+            Response format, ``html``, ``json`` or ``xml`` (default, also for None); it
+            also sets the Accept header.
         group_id : str
-            Limits the information to the request in the specified group.
-            The group can be identified either by id or name.
+            Group (id or name) the request runs in.
         host_id : str
-            Limits the information to the request in the specified host.
-            The host can be identified either by id or name.
+            Host (id or name) the request runs on.
         server_id : str
-            Limits the information to the request in the specified server.
-            The server can be identified either by id or name;
+            App Server (id or name) the request runs on;
             a name requires group_id.
 
         Raises

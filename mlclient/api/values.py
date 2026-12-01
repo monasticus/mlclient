@@ -39,12 +39,10 @@ class ValuesApi:
         Parameters
         ----------
         database : str | None
-            Perform this operation on the named content database instead of the
-            default content database associated with the REST API instance. The
-            database can be identified by name or by database id.
+            Content database name or ID to use instead of the REST server's default.
         data_format : str
-            The format of the returned data. Can be either json or xml (default).
-            This parameter overrides the Accept header if both are present.
+            Response format, ``json`` or ``xml`` (default; None is rejected); it also
+            sets the Accept header.
         options : str | None
             The query options for which to list available lexicon configurations.
         timeout : httpx.Timeout | float | None, default unset
@@ -116,48 +114,48 @@ class ValuesApi:
         options : str | None
             The name of query options previously installed via /v1/config/query.
         database : str | None
-            Perform this operation on the named content database instead of the
-            default content database associated with the REST API instance. The
-            database can be identified by name or by database id.
+            Content database name or ID to use instead of the REST server's default.
         view : str | None
             The view of the results: values, aggregate or all.
         data_format : str
-            The format of the returned data. Can be either json or xml (default).
-            This parameter overrides the Accept header if both are present.
+            Response format, ``json`` or ``xml`` (default; None is rejected); it also
+            sets the Accept header.
         collection : str | list | None
             Restrict matches to the named collection(s); multiple collections are OR
             related.
         directory : str | None
             Restrict matches to documents in the specified database directory.
         direction : str | None
-            The sort order of returned results: ascending or descending.
+            ``ascending`` or ``descending``; without it the order defined in the query
+            options applies.
         frequency : str | None
-            The method of calculating frequency: item (default) or fragment.
+            How frequencies are counted: ``item`` (default) or ``fragment``.
         limit : int | None
-            The maximum number of values or tuples to retrieve from the lexicon.
+            Upper bound on the values or tuples read from the lexicon; unbounded when
+            omitted.
         start : int | None
-            The index of the first result to return from the subset defined by
-            limit.
+            One-based position, within the limited subset, of the first result to
+            return (server default 1).
         page_length : int | None
-            The number of values to return within the subset defined by limit.
+            Number of values to return from the limited subset, counted from start; all
+            of them when omitted.
         aggregate : str | None
-            The name of a built-in or user-defined aggregate function to run against
-            the lexicon.
+            Aggregate function to apply to the lexicon values, built in or user defined;
+            a user-defined one also needs aggregate_path.
         aggregate_path : str | None
-            The path to the native plugin library implementing a user-defined
+            Path of the native plugin library that implements the user-defined
             aggregate.
         transform : str | None
-            Names a transformation previously installed via the /transforms service.
+            Name of an installed transform applied to the response.
         transform_params : dict | None
             Transform parameter names and values, passed to the named transform.
         timestamp : str | None
-            A timestamp returned in the ML-Effective-Timestamp header of a previous
-            request, to read at a fixed point-in-time.
+            Point-in-time to read at, typically the ML-Effective-Timestamp value of an
+            earlier response.
         txid : str | None
-            The transaction identifier of the multi-statement transaction in which
-            to service this request.
+            Identifier of an open multi-statement transaction to run the request in.
         forest_name : str | list | None
-            The name of forest(s) to which results should be limited.
+            Forest name(s) to restrict the results to.
         timeout : httpx.Timeout | float | None, default unset
             A per-request timeout for this call. Unset uses the client's
             configured timeout; None disables every HTTP timeout; a number sets
@@ -244,48 +242,48 @@ class ValuesApi:
         options : str | None
             The name of query options previously installed via /v1/config/query.
         database : str | None
-            Perform this operation on the named content database instead of the
-            default content database associated with the REST API instance. The
-            database can be identified by name or by database id.
+            Content database name or ID to use instead of the REST server's default.
         view : str | None
             The view of the results: values, aggregate or all.
         data_format : str
-            The format of the returned data. Can be either json or xml (default).
-            This parameter overrides the Accept header if both are present.
+            Response format, ``json`` or ``xml`` (default; None is rejected); it also
+            sets the Accept header.
         collection : str | list | None
             Restrict matches to the named collection(s); multiple collections are OR
             related.
         directory : str | None
             Restrict matches to documents in the specified database directory.
         direction : str | None
-            The sort order of returned results: ascending or descending.
+            ``ascending`` or ``descending``; without it the order defined in the query
+            options applies.
         frequency : str | None
-            The method of calculating frequency: item (default) or fragment.
+            How frequencies are counted: ``item`` (default) or ``fragment``.
         limit : int | None
-            The maximum number of values or tuples to retrieve from the lexicon.
+            Upper bound on the values or tuples read from the lexicon; unbounded when
+            omitted.
         start : int | None
-            The index of the first result to return from the subset defined by
-            limit.
+            One-based position, within the limited subset, of the first result to
+            return (server default 1).
         page_length : int | None
-            The number of values to return within the subset defined by limit.
+            Number of values to return from the limited subset, counted from start; all
+            of them when omitted.
         aggregate : str | None
-            The name of a built-in or user-defined aggregate function to run against
-            the lexicon.
+            Aggregate function to apply to the lexicon values, built in or user defined;
+            a user-defined one also needs aggregate_path.
         aggregate_path : str | None
-            The path to the native plugin library implementing a user-defined
+            Path of the native plugin library that implements the user-defined
             aggregate.
         transform : str | None
-            Names a transformation previously installed via the /transforms service.
+            Name of an installed transform applied to the response.
         transform_params : dict | None
             Transform parameter names and values, passed to the named transform.
         timestamp : str | None
-            A timestamp returned in the ML-Effective-Timestamp header of a previous
-            request, to read at a fixed point-in-time.
+            Point-in-time to read at, typically the ML-Effective-Timestamp value of an
+            earlier response.
         txid : str | None
-            The transaction identifier of the multi-statement transaction in which
-            to service this request.
+            Identifier of an open multi-statement transaction to run the request in.
         forest_name : str | list | None
-            The name of forest(s) to which results should be limited.
+            Forest name(s) to restrict the results to.
         timeout : httpx.Timeout | float | None, default unset
             A per-request timeout for this call. Unset uses the client's
             configured timeout; None disables every HTTP timeout; a number sets
@@ -357,12 +355,10 @@ class AsyncValuesApi:
         Parameters
         ----------
         database : str | None
-            Perform this operation on the named content database instead of the
-            default content database associated with the REST API instance. The
-            database can be identified by name or by database id.
+            Content database name or ID to use instead of the REST server's default.
         data_format : str
-            The format of the returned data. Can be either json or xml (default).
-            This parameter overrides the Accept header if both are present.
+            Response format, ``json`` or ``xml`` (default; None is rejected); it also
+            sets the Accept header.
         options : str | None
             The query options for which to list available lexicon configurations.
         timeout : httpx.Timeout | float | None, default unset
@@ -434,48 +430,48 @@ class AsyncValuesApi:
         options : str | None
             The name of query options previously installed via /v1/config/query.
         database : str | None
-            Perform this operation on the named content database instead of the
-            default content database associated with the REST API instance. The
-            database can be identified by name or by database id.
+            Content database name or ID to use instead of the REST server's default.
         view : str | None
             The view of the results: values, aggregate or all.
         data_format : str
-            The format of the returned data. Can be either json or xml (default).
-            This parameter overrides the Accept header if both are present.
+            Response format, ``json`` or ``xml`` (default; None is rejected); it also
+            sets the Accept header.
         collection : str | list | None
             Restrict matches to the named collection(s); multiple collections are OR
             related.
         directory : str | None
             Restrict matches to documents in the specified database directory.
         direction : str | None
-            The sort order of returned results: ascending or descending.
+            ``ascending`` or ``descending``; without it the order defined in the query
+            options applies.
         frequency : str | None
-            The method of calculating frequency: item (default) or fragment.
+            How frequencies are counted: ``item`` (default) or ``fragment``.
         limit : int | None
-            The maximum number of values or tuples to retrieve from the lexicon.
+            Upper bound on the values or tuples read from the lexicon; unbounded when
+            omitted.
         start : int | None
-            The index of the first result to return from the subset defined by
-            limit.
+            One-based position, within the limited subset, of the first result to
+            return (server default 1).
         page_length : int | None
-            The number of values to return within the subset defined by limit.
+            Number of values to return from the limited subset, counted from start; all
+            of them when omitted.
         aggregate : str | None
-            The name of a built-in or user-defined aggregate function to run against
-            the lexicon.
+            Aggregate function to apply to the lexicon values, built in or user defined;
+            a user-defined one also needs aggregate_path.
         aggregate_path : str | None
-            The path to the native plugin library implementing a user-defined
+            Path of the native plugin library that implements the user-defined
             aggregate.
         transform : str | None
-            Names a transformation previously installed via the /transforms service.
+            Name of an installed transform applied to the response.
         transform_params : dict | None
             Transform parameter names and values, passed to the named transform.
         timestamp : str | None
-            A timestamp returned in the ML-Effective-Timestamp header of a previous
-            request, to read at a fixed point-in-time.
+            Point-in-time to read at, typically the ML-Effective-Timestamp value of an
+            earlier response.
         txid : str | None
-            The transaction identifier of the multi-statement transaction in which
-            to service this request.
+            Identifier of an open multi-statement transaction to run the request in.
         forest_name : str | list | None
-            The name of forest(s) to which results should be limited.
+            Forest name(s) to restrict the results to.
         timeout : httpx.Timeout | float | None, default unset
             A per-request timeout for this call. Unset uses the client's
             configured timeout; None disables every HTTP timeout; a number sets
@@ -562,48 +558,48 @@ class AsyncValuesApi:
         options : str | None
             The name of query options previously installed via /v1/config/query.
         database : str | None
-            Perform this operation on the named content database instead of the
-            default content database associated with the REST API instance. The
-            database can be identified by name or by database id.
+            Content database name or ID to use instead of the REST server's default.
         view : str | None
             The view of the results: values, aggregate or all.
         data_format : str
-            The format of the returned data. Can be either json or xml (default).
-            This parameter overrides the Accept header if both are present.
+            Response format, ``json`` or ``xml`` (default; None is rejected); it also
+            sets the Accept header.
         collection : str | list | None
             Restrict matches to the named collection(s); multiple collections are OR
             related.
         directory : str | None
             Restrict matches to documents in the specified database directory.
         direction : str | None
-            The sort order of returned results: ascending or descending.
+            ``ascending`` or ``descending``; without it the order defined in the query
+            options applies.
         frequency : str | None
-            The method of calculating frequency: item (default) or fragment.
+            How frequencies are counted: ``item`` (default) or ``fragment``.
         limit : int | None
-            The maximum number of values or tuples to retrieve from the lexicon.
+            Upper bound on the values or tuples read from the lexicon; unbounded when
+            omitted.
         start : int | None
-            The index of the first result to return from the subset defined by
-            limit.
+            One-based position, within the limited subset, of the first result to
+            return (server default 1).
         page_length : int | None
-            The number of values to return within the subset defined by limit.
+            Number of values to return from the limited subset, counted from start; all
+            of them when omitted.
         aggregate : str | None
-            The name of a built-in or user-defined aggregate function to run against
-            the lexicon.
+            Aggregate function to apply to the lexicon values, built in or user defined;
+            a user-defined one also needs aggregate_path.
         aggregate_path : str | None
-            The path to the native plugin library implementing a user-defined
+            Path of the native plugin library that implements the user-defined
             aggregate.
         transform : str | None
-            Names a transformation previously installed via the /transforms service.
+            Name of an installed transform applied to the response.
         transform_params : dict | None
             Transform parameter names and values, passed to the named transform.
         timestamp : str | None
-            A timestamp returned in the ML-Effective-Timestamp header of a previous
-            request, to read at a fixed point-in-time.
+            Point-in-time to read at, typically the ML-Effective-Timestamp value of an
+            earlier response.
         txid : str | None
-            The transaction identifier of the multi-statement transaction in which
-            to service this request.
+            Identifier of an open multi-statement transaction to run the request in.
         forest_name : str | list | None
-            The name of forest(s) to which results should be limited.
+            Forest name(s) to restrict the results to.
         timeout : httpx.Timeout | float | None, default unset
             A per-request timeout for this call. Unset uses the client's
             configured timeout; None disables every HTTP timeout; a number sets

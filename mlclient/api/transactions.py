@@ -50,10 +50,10 @@ class TransactionsApi:
         name : str
             A name to assign to the transaction.
         time_limit : int
-            The maximum number of seconds for the transaction to remain open.
+            Seconds the transaction may stay open; the server rolls it back when it is
+            neither committed nor rolled back in time.
         database : str
-            Evaluate against the named content database instead of the default
-            content database associated with the REST API instance.
+            Content database to evaluate against instead of the REST server's default.
         timeout : httpx.Timeout | float | None, default unset
             A per-request timeout for this call. Unset uses the client's
             configured timeout; None disables every HTTP timeout; a number sets
@@ -96,10 +96,10 @@ class TransactionsApi:
         txid : str
             A transaction identifier.
         data_format : str
-            The format of the returned data. Can be either json or xml (default).
+            Response format, ``json`` or ``xml`` (default, also for None); it
+            also sets the Accept header.
         database : str
-            Evaluate against the named content database instead of the default
-            content database associated with the REST API instance.
+            Content database to evaluate against instead of the REST server's default.
         timeout : httpx.Timeout | float | None, default unset
             A per-request timeout for this call. Unset uses the client's
             configured timeout; None disables every HTTP timeout; a number sets
@@ -144,8 +144,7 @@ class TransactionsApi:
         result : str
             The disposition of the transaction. Can be either commit or rollback.
         database : str
-            Evaluate against the named content database instead of the default
-            content database associated with the REST API instance.
+            Content database to evaluate against instead of the REST server's default.
         timeout : httpx.Timeout | float | None, default unset
             A per-request timeout for this call. Unset uses the client's
             configured timeout; None disables every HTTP timeout; a number sets
@@ -198,10 +197,10 @@ class AsyncTransactionsApi:
         name : str
             A name to assign to the transaction.
         time_limit : int
-            The maximum number of seconds for the transaction to remain open.
+            Seconds the transaction may stay open; the server rolls it back when it is
+            neither committed nor rolled back in time.
         database : str
-            Evaluate against the named content database instead of the default
-            content database associated with the REST API instance.
+            Content database to evaluate against instead of the REST server's default.
         timeout : httpx.Timeout | float | None, default unset
             A per-request timeout for this call. Unset uses the client's
             configured timeout; None disables every HTTP timeout; a number sets
@@ -244,10 +243,10 @@ class AsyncTransactionsApi:
         txid : str
             A transaction identifier.
         data_format : str
-            The format of the returned data. Can be either json or xml (default).
+            Response format, ``json`` or ``xml`` (default, also for None); it
+            also sets the Accept header.
         database : str
-            Evaluate against the named content database instead of the default
-            content database associated with the REST API instance.
+            Content database to evaluate against instead of the REST server's default.
         timeout : httpx.Timeout | float | None, default unset
             A per-request timeout for this call. Unset uses the client's
             configured timeout; None disables every HTTP timeout; a number sets
@@ -292,8 +291,7 @@ class AsyncTransactionsApi:
         result : str
             The disposition of the transaction. Can be either commit or rollback.
         database : str
-            Evaluate against the named content database instead of the default
-            content database associated with the REST API instance.
+            Content database to evaluate against instead of the REST server's default.
         timeout : httpx.Timeout | float | None, default unset
             A per-request timeout for this call. Unset uses the client's
             configured timeout; None disables every HTTP timeout; a number sets

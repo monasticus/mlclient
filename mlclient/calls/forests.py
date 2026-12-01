@@ -40,10 +40,8 @@ class ForestsGetCall(ApiCall):
     An ApiCall implementation representing a single GET request
     to the /manage/v2/forests endpoint.
 
-    This resource address returns data about the forests in the cluster.
-    The data returned depends on the view.
-    If no view is specified, this request returns a summary of the forests
-    in the cluster.
+    Lists the cluster's forests; the view parameter selects the level of detail, a
+    summary by default.
     Documentation of the REST Resource API: https://docs.marklogic.com/REST/GET/manage/v2/forests
     """
 
@@ -83,24 +81,21 @@ class ForestsGetCall(ApiCall):
         Parameters
         ----------
         data_format : str
-            The format of the returned data. Can be either html, json, or xml (default).
+            Response format, ``html``, ``json`` or ``xml`` (default, also for None); it
+            also sets the Accept header.
         view : str
             A specific view of the returned data.
             Can be either describe, default, status, metrics, schema, storage,
             or properties-schema.
         database : str
-            Returns a summary of the forests for the specified database.
-            The database can be identified either by id or name.
+            Database (id or name) to limit the list to.
         group : str
-            Returns a summary of the forests for the specified group.
-            The group can be identified either by id or name.
+            Group (id or name) to limit the list to.
         host : str
-            Returns a summary of the forests for the specified host.
-            The host can be identified either by id or name.
+            Host (id or name) to limit the list to.
         full_refs : bool
-            If set to true, full detail is returned for all relationship references.
-            A value of false (the default) indicates to return detail only for first
-            references.
+            Whether to expand every relationship reference rather than only the first
+            ones (default false).
         """
         data_format = data_format if data_format is not None else "xml"
         view = view if view is not None else "default"
@@ -159,8 +154,8 @@ class ForestsPostCall(ApiCall):
     An ApiCall implementation representing a single POST request
     to the /manage/v2/forests endpoint.
 
-    Create a new forest, including replicas if specified.
-    If a database id or database is included, attach the new forest(s) to the database.
+    Creates a forest (and any replicas described in the body); a database named in the
+    body gets the new forest attached.
     Documentation of the REST Resource API: https://docs.marklogic.com/REST/POST/manage/v2/forests
     """
 
@@ -182,8 +177,7 @@ class ForestsPostCall(ApiCall):
         body : str | dict
             A forest properties in XML or JSON format.
         wait_for_forest_to_mount : bool
-            Whether to wait for the new forest to mount before sending a response
-            to this request. Allowed values: true (default) or false.
+            Whether the response waits until the new forest is mounted (default true).
         """
         self._validate_params(body)
         content_type = utils.get_content_type_header_for_data(body)
@@ -226,8 +220,8 @@ class ForestsPutCall(ApiCall):
     An ApiCall implementation representing a single PUT request
     to the /manage/v2/forests endpoint.
 
-    Perform an operation on one or more forests, such as combining multiple forests
-    into a single new one, or migrating the data in the forests to a new data directory.
+    Runs a bulk forest operation, for example merging several forests into one or moving
+    forest data to another directory.
     Documentation of the REST Resource API: https://docs.marklogic.com/REST/PUT/manage/v2/forests
     """
 
@@ -281,8 +275,7 @@ class ForestGetCall(ApiCall):
     An ApiCall implementation representing a single GET request
     to the /manage/v2/forests/{id|name} endpoint.
 
-    Retrieve information about a forest. The forest can be identified either by id
-    or name.
+    Reads one forest, given by id or name.
     Documentation of the REST Resource API: https://docs.marklogic.com/REST/GET/manage/v2/forests/[id-or-name]
     """
 
@@ -317,9 +310,10 @@ class ForestGetCall(ApiCall):
         Parameters
         ----------
         forest : str
-            A forest identifier. The forest can be identified either by ID or name.
+            Forest id or name.
         data_format : str
-            The format of the returned data. Can be either html, json, or xml (default).
+            Response format, ``html``, ``json`` or ``xml`` (default, also for None); it
+            also sets the Accept header.
         view : str
             A specific view of the returned data.
             Can be properties-schema, config, edit, package, describe, status,
@@ -376,7 +370,7 @@ class ForestPostCall(ApiCall):
     An ApiCall implementation representing a single POST request
     to the /manage/v2/forests/{id|name} endpoint.
 
-    Initiate a state change on a forest, such as a merge, restart, or attach.
+    Changes the state of one forest, for example merging, restarting or attaching it.
     Documentation of the REST Resource API: https://docs.marklogic.com/REST/POST/manage/v2/forests/[id-or-name]
     """
 
@@ -406,11 +400,10 @@ class ForestPostCall(ApiCall):
         Parameters
         ----------
         forest : str
-            A forest identifier. The forest can be identified either by ID or name.
+            Forest id or name.
         body : dict
-            A list of properties. Need to include the 'state' property (the type
-            of state change to initiate).
-            Allowed values: clear, merge, restart, attach, detach, retire, employ.
+            Form properties; must contain 'state', one of clear, merge, restart, attach,
+            detach, retire or employ.
         """
         self._validate_params(body.get(self._STATE_PARAM))
         super().__init__(
@@ -480,16 +473,13 @@ class ForestDeleteCall(ApiCall):
         Parameters
         ----------
         forest : str
-            A forest identifier. The forest can be identified either by ID or name.
+            Forest id or name.
         level : str
-            The type of state change to initiate. Allowed values: full, config-only.
-            A config-only deletion removes only the forest configuration;
-            the data contained in the forest remains on disk.
-            A full deletion removes both the forest configuration and the data.
+            Deletion depth: config-only drops the forest configuration but leaves its
+            files on disk, full drops both.
         replicas : str
-            Determines how to process the replicas.
-            Allowed values: detach to detach the replica but keep it; delete to detach
-            and delete the replica.
+            What to do with replicas: detach keeps them as standalone forests, delete
+            removes them as well.
         """
         self._validate_params(level, replicas)
         super().__init__(method=constants.METHOD_DELETE)
@@ -534,8 +524,7 @@ class ForestPropertiesGetCall(ApiCall):
     An ApiCall implementation representing a single GET request
     to the /manage/v2/forests/{id|name}/properties endpoint.
 
-    Retrieve the current state of modifiable properties of the forest identified
-    by {id|name}.
+    Reads the editable properties of one forest.
     Documentation of the REST Resource API:
     https://docs.marklogic.com/REST/GET/manage/v2/forests/[id-or-name]/properties
     """
@@ -558,10 +547,10 @@ class ForestPropertiesGetCall(ApiCall):
         Parameters
         ----------
         forest : str
-            A forest identifier. The forest can be identified either by ID or name.
+            Forest id or name.
         data_format : str
-            The format of the returned data. Can be either json or xml (default).
-            This parameter overrides the Accept header if both are present.
+            Response format, ``html``, ``json`` or ``xml`` (default, also for None); it
+            also sets the Accept header.
         """
         data_format = data_format if data_format is not None else "xml"
         self._validate_params(data_format)
@@ -624,7 +613,7 @@ class ForestPropertiesPutCall(ApiCall):
         Parameters
         ----------
         forest : str
-            A forest identifier. The forest can be identified either by ID or name.
+            Forest id or name.
         body : str | dict
             A forest properties in XML or JSON format.
         """

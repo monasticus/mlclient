@@ -46,7 +46,7 @@ class SearchApi:
         multipart: bool = False,
         timeout: httpx.Timeout | float | UnsetType | None = UNSET,
     ) -> Response:
-        """Search the database using a string query, structured query, or cts:query.
+        """Search documents with a string, structured or cts query.
 
         Documentation: https://docs.marklogic.com/REST/GET/v1/search
 
@@ -57,41 +57,37 @@ class SearchApi:
         structured_query : str | None
             A serialized structured query or cts:query.
         start : int | None
-            The index of the first result to return. Results are numbered beginning
-            with 1.
+            One-based position of the first result to return (server default 1).
         page_length : int | None
-            The maximum number of results to return in this request.
+            Number of results per page; the server uses 10 or the page length set in the
+            query options.
         options : str | None
             The name of query options previously installed via /v1/config/query.
         view : str | None
             The view of the search results: facets, results, metadata, all or none.
         category : str | list | None
-            The category of data to fetch about matching documents in a multi-
-            document read: content (default), metadata, metadata-values,
-            collections, permissions, properties or quality.
+            What a multi-document read returns for each match: content (default),
+            metadata, metadata-values, collections, permissions, properties or quality.
         database : str | None
-            Perform this operation on the named content database instead of the
-            default content database associated with the REST API instance. The
-            database can be identified by name or by database id.
+            Content database name or ID to use instead of the REST server's default.
         data_format : str | None
             The format of the returned search results or metadata: json or xml.
         txid : str | None
-            The transaction identifier of the multi-statement transaction in which
-            to service this request.
+            Identifier of an open multi-statement transaction to run the request in.
         collection : str | list | None
             Restrict matches to the named collection(s); multiple collections are OR
             related.
         directory : str | None
             Restrict matches to documents in the specified database directory.
         transform : str | None
-            Names a transformation previously installed via the /transforms service.
+            Name of an installed transform applied to the response.
         transform_params : dict | None
             Transform parameter names and values, passed to the named transform.
         timestamp : str | None
-            A timestamp returned in the ML-Effective-Timestamp header of a previous
-            request, to read at a fixed point-in-time.
+            Point-in-time to read at, typically the ML-Effective-Timestamp value of an
+            earlier response.
         forest_name : str | list | None
-            The name of forest(s) to which results should be limited.
+            Forest name(s) to restrict the results to.
         multipart : bool
             Request a multi-document read (Accept: multipart/mixed) returning
             matching content and/or metadata instead of search results.
@@ -170,41 +166,37 @@ class SearchApi:
         q : str | None
             A string query, AND'd with the query(s) in the request body.
         start : int | None
-            The index of the first result to return. Results are numbered beginning
-            with 1.
+            One-based position of the first result to return (server default 1).
         page_length : int | None
-            The maximum number of results to return in this request.
+            Number of results per page; the server uses 10 or the page length set in the
+            query options.
         options : str | None
             The name of query options previously installed via /v1/config/query.
         view : str | None
             The view of the search results: facets, results, metadata, all or none.
         category : str | list | None
-            The category of data to fetch about matching documents in a multi-
-            document read: content (default), metadata, metadata-values,
-            collections, permissions, properties or quality.
+            What a multi-document read returns for each match: content (default),
+            metadata, metadata-values, collections, permissions, properties or quality.
         database : str | None
-            Perform this operation on the named content database instead of the
-            default content database associated with the REST API instance. The
-            database can be identified by name or by database id.
+            Content database name or ID to use instead of the REST server's default.
         data_format : str | None
             The format of the returned search results or metadata: json or xml.
         txid : str | None
-            The transaction identifier of the multi-statement transaction in which
-            to service this request.
+            Identifier of an open multi-statement transaction to run the request in.
         collection : str | list | None
             Restrict matches to the named collection(s); multiple collections are OR
             related.
         directory : str | None
             Restrict matches to documents in the specified database directory.
         transform : str | None
-            Names a transformation previously installed via the /transforms service.
+            Name of an installed transform applied to the response.
         transform_params : dict | None
             Transform parameter names and values, passed to the named transform.
         timestamp : str | None
-            A timestamp returned in the ML-Effective-Timestamp header of a previous
-            request, to read at a fixed point-in-time.
+            Point-in-time to read at, typically the ML-Effective-Timestamp value of an
+            earlier response.
         forest_name : str | list | None
-            The name of forest(s) to which results should be limited.
+            Forest name(s) to restrict the results to.
         multipart : bool
             Request a multi-document read (Accept: multipart/mixed) returning
             matching content and/or metadata instead of search results.
@@ -267,12 +259,9 @@ class SearchApi:
         Parameters
         ----------
         database : str | None
-            Perform this operation on the named content database instead of the
-            default content database associated with the REST API instance. The
-            database can be identified by name or by database id.
+            Content database name or ID to use instead of the REST server's default.
         txid : str | None
-            The transaction identifier of the multi-statement transaction in which
-            to service this request.
+            Identifier of an open multi-statement transaction to run the request in.
         collection : str | None
             Remove documents in the named collection.
         directory : str | None
@@ -343,7 +332,7 @@ class AsyncSearchApi:
         multipart: bool = False,
         timeout: httpx.Timeout | float | UnsetType | None = UNSET,
     ) -> Response:
-        """Search the database using a string query, structured query, or cts:query.
+        """Search documents with a string, structured or cts query.
 
         Documentation: https://docs.marklogic.com/REST/GET/v1/search
 
@@ -354,41 +343,37 @@ class AsyncSearchApi:
         structured_query : str | None
             A serialized structured query or cts:query.
         start : int | None
-            The index of the first result to return. Results are numbered beginning
-            with 1.
+            One-based position of the first result to return (server default 1).
         page_length : int | None
-            The maximum number of results to return in this request.
+            Number of results per page; the server uses 10 or the page length set in the
+            query options.
         options : str | None
             The name of query options previously installed via /v1/config/query.
         view : str | None
             The view of the search results: facets, results, metadata, all or none.
         category : str | list | None
-            The category of data to fetch about matching documents in a multi-
-            document read: content (default), metadata, metadata-values,
-            collections, permissions, properties or quality.
+            What a multi-document read returns for each match: content (default),
+            metadata, metadata-values, collections, permissions, properties or quality.
         database : str | None
-            Perform this operation on the named content database instead of the
-            default content database associated with the REST API instance. The
-            database can be identified by name or by database id.
+            Content database name or ID to use instead of the REST server's default.
         data_format : str | None
             The format of the returned search results or metadata: json or xml.
         txid : str | None
-            The transaction identifier of the multi-statement transaction in which
-            to service this request.
+            Identifier of an open multi-statement transaction to run the request in.
         collection : str | list | None
             Restrict matches to the named collection(s); multiple collections are OR
             related.
         directory : str | None
             Restrict matches to documents in the specified database directory.
         transform : str | None
-            Names a transformation previously installed via the /transforms service.
+            Name of an installed transform applied to the response.
         transform_params : dict | None
             Transform parameter names and values, passed to the named transform.
         timestamp : str | None
-            A timestamp returned in the ML-Effective-Timestamp header of a previous
-            request, to read at a fixed point-in-time.
+            Point-in-time to read at, typically the ML-Effective-Timestamp value of an
+            earlier response.
         forest_name : str | list | None
-            The name of forest(s) to which results should be limited.
+            Forest name(s) to restrict the results to.
         multipart : bool
             Request a multi-document read (Accept: multipart/mixed) returning
             matching content and/or metadata instead of search results.
@@ -467,41 +452,37 @@ class AsyncSearchApi:
         q : str | None
             A string query, AND'd with the query(s) in the request body.
         start : int | None
-            The index of the first result to return. Results are numbered beginning
-            with 1.
+            One-based position of the first result to return (server default 1).
         page_length : int | None
-            The maximum number of results to return in this request.
+            Number of results per page; the server uses 10 or the page length set in the
+            query options.
         options : str | None
             The name of query options previously installed via /v1/config/query.
         view : str | None
             The view of the search results: facets, results, metadata, all or none.
         category : str | list | None
-            The category of data to fetch about matching documents in a multi-
-            document read: content (default), metadata, metadata-values,
-            collections, permissions, properties or quality.
+            What a multi-document read returns for each match: content (default),
+            metadata, metadata-values, collections, permissions, properties or quality.
         database : str | None
-            Perform this operation on the named content database instead of the
-            default content database associated with the REST API instance. The
-            database can be identified by name or by database id.
+            Content database name or ID to use instead of the REST server's default.
         data_format : str | None
             The format of the returned search results or metadata: json or xml.
         txid : str | None
-            The transaction identifier of the multi-statement transaction in which
-            to service this request.
+            Identifier of an open multi-statement transaction to run the request in.
         collection : str | list | None
             Restrict matches to the named collection(s); multiple collections are OR
             related.
         directory : str | None
             Restrict matches to documents in the specified database directory.
         transform : str | None
-            Names a transformation previously installed via the /transforms service.
+            Name of an installed transform applied to the response.
         transform_params : dict | None
             Transform parameter names and values, passed to the named transform.
         timestamp : str | None
-            A timestamp returned in the ML-Effective-Timestamp header of a previous
-            request, to read at a fixed point-in-time.
+            Point-in-time to read at, typically the ML-Effective-Timestamp value of an
+            earlier response.
         forest_name : str | list | None
-            The name of forest(s) to which results should be limited.
+            Forest name(s) to restrict the results to.
         multipart : bool
             Request a multi-document read (Accept: multipart/mixed) returning
             matching content and/or metadata instead of search results.
@@ -564,12 +545,9 @@ class AsyncSearchApi:
         Parameters
         ----------
         database : str | None
-            Perform this operation on the named content database instead of the
-            default content database associated with the REST API instance. The
-            database can be identified by name or by database id.
+            Content database name or ID to use instead of the REST server's default.
         txid : str | None
-            The transaction identifier of the multi-statement transaction in which
-            to service this request.
+            Identifier of an open multi-statement transaction to run the request in.
         collection : str | None
             Remove documents in the named collection.
         directory : str | None

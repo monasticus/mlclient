@@ -32,9 +32,8 @@ class HostsGetCall(ApiCall):
     An ApiCall implementation representing a single GET request
     to the /manage/v2/hosts endpoint.
 
-    This resource address returns data about the hosts in the cluster.
-    The data returned depends on the setting of the view request parameter.
-    The default view provides a summary of the hosts.
+    Lists the cluster's hosts; the view parameter selects the level of detail, a summary
+    by default.
     Documentation of the REST Resource API: https://docs.marklogic.com/REST/GET/manage/v2/hosts
     """
 
@@ -67,11 +66,10 @@ class HostsGetCall(ApiCall):
         Parameters
         ----------
         data_format : str
-            The format of the returned data. Can be either html, json, or xml (default).
+            Response format, ``html``, ``json`` or ``xml`` (default, also for None); it
+            also sets the Accept header.
         group_id : str
-            Specifies to return only the hosts in the specified group.
-            The group can be identified either by id or name.
-            If not specified, the response includes information about all hosts.
+            Group (id or name) to limit the list to; all hosts when omitted.
         view : str
             A specific view of the returned data.
             Can be default, status, metrics, schema, properties-schema, or describe.
@@ -142,8 +140,7 @@ class HostGetCall(ApiCall):
     An ApiCall implementation representing a single GET request
     to the /manage/v2/hosts/{id|name} endpoint.
 
-    This resource address returns information on a specific host.
-    The host can be identified either by id or name.
+    Reads one host, given by id or name.
     Documentation of the REST Resource API:
     https://docs.marklogic.com/REST/GET/manage/v2/hosts/[id-or-name]
     """
@@ -179,8 +176,8 @@ class HostGetCall(ApiCall):
         host : str
             A host identifier. The host can be identified either by ID or name.
         data_format : str
-            The format of the returned data. Can be either html, json, or xml (default).
-            This value overrides the Accept header if both are present.
+            Response format, ``html``, ``json`` or ``xml`` (default, also for None); it
+            also sets the Accept header.
         view : str
             A specific view of the returned data. Can be properties-schema,
             describe, config, counts, edit, status, or default. The edit view
@@ -336,8 +333,7 @@ class HostPropertiesGetCall(ApiCall):
     An ApiCall implementation representing a single GET request
     to the /manage/v2/hosts/{id|name}/properties endpoint.
 
-    This resource address returns the current state of modifiable properties
-    of the specified host.
+    Reads the editable properties of one host.
     Documentation of the REST Resource API:
     https://docs.marklogic.com/REST/GET/manage/v2/hosts/[id-or-name]/properties
     """
@@ -362,8 +358,8 @@ class HostPropertiesGetCall(ApiCall):
         host : str
             A host identifier. The host can be identified either by ID or name.
         data_format : str
-            The format of the returned data. Can be html, json or xml (default).
-            This parameter overrides the Accept header if both are present.
+            Response format, ``html``, ``json`` or ``xml`` (default, also for None); it
+            also sets the Accept header.
         """
         data_format = data_format if data_format is not None else "xml"
         self._validate_params(data_format)

@@ -27,9 +27,8 @@ class TransactionsPostCall(ApiCall):
     An ApiCall implementation representing a single POST request
     to the /v1/transactions endpoint.
 
-    Create a multi-statement transaction. The resulting transaction id may be used
-    in the txid request parameter of subsequent requests to force evaluation to take
-    place in the context of the created transaction.
+    Opens a multi-statement transaction. Passing the returned id as txid makes later
+    requests run inside it.
     Documentation of the REST Resource API: https://docs.marklogic.com/REST/POST/v1/transactions
     """
 
@@ -54,13 +53,10 @@ class TransactionsPostCall(ApiCall):
         name : str
             A symbolic name for the transaction. Default: client-txn.
         time_limit : int
-            The transaction time limit to apply to this transaction, in seconds.
-            If the transaction is not committed or rolled back within this time limit,
-            the transaction is automatically rolled back.
+            Seconds the transaction may stay open; the server rolls it back when it is
+            neither committed nor rolled back in time.
         database : str
-            Perform this operation on the named content database
-            instead of the default content database associated with the REST API
-            instance. The database can be identified by name or by database id.
+            Content database name or ID to use instead of the REST server's default.
         """
         super().__init__(
             method=constants.METHOD_POST,
@@ -90,8 +86,7 @@ class TransactionGetCall(ApiCall):
     An ApiCall implementation representing a single GET request
     to the /v1/transactions/{txid} endpoint.
 
-    Retrieve status information for the transaction whose id matches the txid given
-    in the request URI.
+    Reads the status of the transaction identified by txid.
     Documentation of the REST Resource API: https://docs.marklogic.com/REST/GET/v1/transactions/[txid]
     """
 
@@ -117,12 +112,10 @@ class TransactionGetCall(ApiCall):
         txid : str
             A transaction identifier, as returned by TransactionsPostCall.
         data_format : str
-            The format of the returned data. Can be either json or xml (default).
-            This parameter overrides the Accept header if both are present.
+            Response format, ``json`` or ``xml`` (default, also for None); it
+            also sets the Accept header.
         database : str
-            Perform this operation on the named content database
-            instead of the default content database associated with the REST API
-            instance. The database can be identified by name or by database id.
+            Content database name or ID to use instead of the REST server's default.
         """
         data_format = data_format if data_format is not None else "xml"
         self._validate_params(data_format)
@@ -167,8 +160,7 @@ class TransactionPostCall(ApiCall):
     An ApiCall implementation representing a single POST request
     to the /v1/transactions/{txid} endpoint.
 
-    Commit or roll back the transaction whose id matches the txid given
-    in the request URI.
+    Commits or rolls back the transaction identified by txid.
     Documentation of the REST Resource API: https://docs.marklogic.com/REST/POST/v1/transactions/[txid]
     """
 
@@ -196,9 +188,7 @@ class TransactionPostCall(ApiCall):
         result : str
             The desired outcome of the transaction. Allowed values: commit, rollback.
         database : str
-            Perform this operation on the named content database
-            instead of the default content database associated with the REST API
-            instance. The database can be identified by name or by database id.
+            Content database name or ID to use instead of the REST server's default.
         """
         self._validate_params(result)
         super().__init__(

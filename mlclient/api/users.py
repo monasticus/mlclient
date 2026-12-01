@@ -47,7 +47,8 @@ class UsersApi:
         Parameters
         ----------
         data_format : str
-            The format of the returned data. Can be either html, json, or xml (default).
+            Response format, ``html``, ``json`` or ``xml`` (default, also for None); it
+            also sets the Accept header.
         view : str
             A specific view of the returned data. Can be: describe, or default.
         timeout : httpx.Timeout | float | None, default unset
@@ -123,8 +124,8 @@ class UsersApi:
         user : str
             A user identifier. The user can be identified either by ID or name.
         data_format : str
-            The format of the returned data. Can be either html, json, or xml (default).
-            This parameter is not meaningful with view=edit.
+            Response format, ``html``, ``json`` or ``xml`` (default, also for None); it
+            also sets the Accept header.
         view : str
             A specific view of the returned data. Can be: describe, or default.
         timeout : httpx.Timeout | float | None, default unset
@@ -199,8 +200,8 @@ class UsersApi:
         user : str
             A user identifier. The user can be identified either by ID or name.
         data_format : str
-            The format of the returned data. Can be either json or xml (default).
-            This parameter overrides the Accept header if both are present.
+            Response format, ``html``, ``json`` or ``xml`` (default, also for None); it
+            also sets the Accept header.
         timeout : httpx.Timeout | float | None, default unset
             A per-request timeout for this call. Unset uses the client's
             configured timeout; None disables every HTTP timeout; a number sets
@@ -281,7 +282,8 @@ class AsyncUsersApi:
         Parameters
         ----------
         data_format : str
-            The format of the returned data. Can be either html, json, or xml (default).
+            Response format, ``html``, ``json`` or ``xml`` (default, also for None); it
+            also sets the Accept header.
         view : str
             A specific view of the returned data. Can be: describe, or default.
         timeout : httpx.Timeout | float | None, default unset
@@ -357,8 +359,8 @@ class AsyncUsersApi:
         user : str
             A user identifier. The user can be identified either by ID or name.
         data_format : str
-            The format of the returned data. Can be either html, json, or xml (default).
-            This parameter is not meaningful with view=edit.
+            Response format, ``html``, ``json`` or ``xml`` (default, also for None); it
+            also sets the Accept header.
         view : str
             A specific view of the returned data. Can be: describe, or default.
         timeout : httpx.Timeout | float | None, default unset
@@ -433,8 +435,8 @@ class AsyncUsersApi:
         user : str
             A user identifier. The user can be identified either by ID or name.
         data_format : str
-            The format of the returned data. Can be either json or xml (default).
-            This parameter overrides the Accept header if both are present.
+            Response format, ``html``, ``json`` or ``xml`` (default, also for None); it
+            also sets the Accept header.
         timeout : httpx.Timeout | float | None, default unset
             A per-request timeout for this call. Unset uses the client's
             configured timeout; None disables every HTTP timeout; a number sets

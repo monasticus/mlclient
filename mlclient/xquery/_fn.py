@@ -76,7 +76,7 @@ class Fn:
     ) -> FunctionCall:
         """Build a native XQuery expression.
 
-        Adjusts an xs:dateTime value to a specific timezone, or to no timezone at all.
+        Move an xs:dateTime to another timezone, or strip its timezone.
 
         Parameters
         ----------
@@ -105,7 +105,7 @@ class Fn:
     ) -> FunctionCall:
         """Build a native XQuery expression.
 
-        Adjusts an xs:date value to a specific timezone, or to no timezone at all.
+        Move an xs:date to another timezone, or strip its timezone.
 
         Parameters
         ----------
@@ -134,7 +134,7 @@ class Fn:
     ) -> FunctionCall:
         """Build a native XQuery expression.
 
-        Adjusts an xs:time value to a specific timezone, or to no timezone at all.
+        Move an xs:time to another timezone, or strip its timezone.
 
         Parameters
         ----------
@@ -164,9 +164,8 @@ class Fn:
     ) -> FunctionCall:
         """Build a native XQuery expression.
 
-        The result of the function is a new element node whose string value is the
-        original string, but which contains markup to show which parts of the input
-        match the regular expression.
+        Return an element that marks up which parts of the input match the regex and
+        which do not.
 
         Parameters
         ----------
@@ -175,9 +174,7 @@ class Fn:
         regex : str | XqyExpression
             The regular expression pattern to match.
         flags : str | XqyExpression | None, default unset
-            The flag representing how to interpret the regular expression. One of "s",
-            "m", "i", or "x", as defined in http://www.w3.org/TR/xpath-functions/#flags
-            .
+            Regex flag letters: any of "s", "m", "i" and "x".
             Omit to use the native default; None explicitly passes ().
 
         Returns
@@ -204,8 +201,7 @@ class Fn:
     ) -> FunctionCall:
         """Build a native XQuery expression.
 
-        Returns the average of the values in the input sequence $arg, that is, the sum
-        of the values divided by the number of values.
+        Return the arithmetic mean of the input values.
 
         Parameters
         ----------
@@ -227,7 +223,7 @@ class Fn:
     def base_uri(arg: NodeInput | UnsetType = UNSET) -> FunctionCall:
         """Build a native XQuery expression.
 
-        Returns the value of the base-uri property for the specified node.
+        Return the base URI of a node.
 
         Parameters
         ----------
@@ -261,8 +257,8 @@ class Fn:
         arg : AtomicInput
             A sequence of items.
         collation : str | XqyExpression | None, default unset
-            The optional name of a valid collation URI. For information on the collation
-            URI syntax, see the Search Developer's Guide .
+            Collation URI for string comparison; the default collation applies when
+            omitted.
             Omit to use the native default; None explicitly passes ().
 
         Returns
@@ -280,8 +276,7 @@ class Fn:
     def ceiling(arg: float | XqyExpression | None) -> FunctionCall:
         """Build a native XQuery expression.
 
-        Returns the smallest (closest to negative infinity) number with no fractional
-        part that is not less than the value of $arg.
+        Round a number up to the nearest whole value.
 
         Parameters
         ----------
@@ -306,8 +301,7 @@ class Fn:
     ) -> FunctionCall:
         """Build a native XQuery expression.
 
-        Returns true if the specified parameters are the same Unicode code point,
-        otherwise returns false.
+        Test whether two strings are equal by Unicode code point.
 
         Parameters
         ----------
@@ -357,15 +351,13 @@ class Fn:
     ) -> FunctionCall:
         """Build a native XQuery expression.
 
-        Returns all of the documents that belong to the specified collection(s).
+        Return the documents in one or more collections.
 
         Parameters
         ----------
         uri : StringInput, default unset
-            The URI of the collection to retrieve. If you omit this parameter, returns
-            all of the documents in the database. If you specify a list of URIs, returns
-            all of the documents in all of the collections at the URIs specified in the
-            list.
+            Collection URI or URIs; documents from all of them are returned. Without it
+            every document in the database is returned.
             Omit to use the native default; None explicitly passes ().
 
         Returns
@@ -388,9 +380,7 @@ class Fn:
     ) -> FunctionCall:
         """Build a native XQuery expression.
 
-        Returns -1, 0, or 1, depending on whether the value of the $comparand1 is
-        respectively less than, equal to, or greater than the value of $comparand2,
-        according to the rules of the collation that is used.
+        Compare two strings under a collation, giving -1, 0 or 1.
 
         Parameters
         ----------
@@ -399,8 +389,8 @@ class Fn:
         comparand2 : str | XqyExpression | None
             A string to be compared.
         collation : str | XqyExpression | None, default unset
-            The optional name of a valid collation URI. For information on the collation
-            URI syntax, see the Search Developer's Guide .
+            Collation URI for string comparison; the default collation applies when
+            omitted.
             Omit to use the native default; None explicitly passes ().
 
         Returns
@@ -421,8 +411,7 @@ class Fn:
     ) -> FunctionCall:
         """Build a native XQuery expression.
 
-        Returns the xs:string that is the concatenation of the values of the specified
-        parameters.
+        Join the string values of the arguments into one string.
 
         Parameters
         ----------
@@ -451,8 +440,7 @@ class Fn:
     ) -> FunctionCall:
         """Build a native XQuery expression.
 
-        Returns true if the first parameter contains the string from the second
-        parameter, otherwise returns false.
+        Test whether the first string contains the second.
 
         Parameters
         ----------
@@ -461,8 +449,8 @@ class Fn:
         parameter2 : str | XqyExpression | None
             The string to test for existence in the first parameter.
         collation : str | XqyExpression | None, default unset
-            The optional name of a valid collation URI. For information on the collation
-            URI syntax, see the Search Developer's Guide .
+            Collation URI for string comparison; the default collation applies when
+            omitted.
             Omit to use the native default; None explicitly passes ().
 
         Returns
@@ -491,9 +479,8 @@ class Fn:
         sequence : AtomicInput
             The sequence of items to count.
         maximum : float | XqyExpression | None, default unset
-            The maximum value of the count to return. MarkLogic Server will stop count
-            when the $maximum value is reached and return the $maximum value. This is an
-            extension to the W3C standard fn:count function.
+            MarkLogic extension: an upper bound at which counting stops; that bound is
+            then returned.
             Omit to use the native default; None explicitly passes ().
 
         Returns
@@ -562,7 +549,7 @@ class Fn:
     def data(arg: AtomicInput) -> FunctionCall:
         """Build a native XQuery expression.
 
-        Takes a sequence of items and returns a sequence of atomic values.
+        Atomize a sequence, giving the typed values of its items.
 
         Parameters
         ----------
@@ -587,7 +574,7 @@ class Fn:
     ) -> FunctionCall:
         """Build a native XQuery expression.
 
-        Returns an xs:dateTime value created by combining an xs:date and an xs:time.
+        Build an xs:dateTime from a date and a time.
 
         Parameters
         ----------
@@ -611,8 +598,7 @@ class Fn:
     def day_from_date(arg: datetime.date | XqyExpression | None) -> FunctionCall:
         """Build a native XQuery expression.
 
-        Returns an xs:integer between 1 and 31, both inclusive, representing the day
-        component in the localized value of $arg.
+        Return the day of the month (1-31) of a date.
 
         Parameters
         ----------
@@ -636,8 +622,7 @@ class Fn:
     ) -> FunctionCall:
         """Build a native XQuery expression.
 
-        Returns an xs:integer between 1 and 31, both inclusive, representing the day
-        component in the localized value of $arg.
+        Return the day of the month (1-31) of a dateTime.
 
         Parameters
         ----------
@@ -659,8 +644,7 @@ class Fn:
     def days_from_duration(arg: str | XqyExpression | None) -> FunctionCall:
         """Build a native XQuery expression.
 
-        Returns an xs:integer representing the days component in the canonical lexical
-        representation of the value of $arg.
+        Return the days part of a duration.
 
         Parameters
         ----------
@@ -687,18 +671,17 @@ class Fn:
     ) -> FunctionCall:
         """Build a native XQuery expression.
 
-        This function assesses whether two sequences are deep-equal to each other.
+        Test two sequences for deep equality.
 
         Parameters
         ----------
         parameter1 : AtomicInput
-            The first sequence of items, each item should be an atomic value or node.
+            First sequence of atomic values or nodes.
         parameter2 : AtomicInput
-            The sequence of items to compare to the first sequence of items, again each
-            item should be an atomic value or node.
+            Second sequence of atomic values or nodes.
         collation : str | XqyExpression | None, default unset
-            The optional name of a valid collation URI. For information on the collation
-            URI syntax, see the Search Developer's Guide .
+            Collation URI for string comparison; the default collation applies when
+            omitted.
             Omit to use the native default; None explicitly passes ().
 
         Returns
@@ -716,7 +699,7 @@ class Fn:
     def default_collation() -> FunctionCall:
         """Build a native XQuery expression.
 
-        Returns the value of the default collation property from the static context.
+        Return the default collation URI of the static context.
 
         Returns
         -------
@@ -737,16 +720,15 @@ class Fn:
     ) -> FunctionCall:
         """Build a native XQuery expression.
 
-        Returns the sequence that results from removing from $arg all but one of a set
-        of values that are eq to one other.
+        Return the input values with duplicates removed.
 
         Parameters
         ----------
         arg : AtomicInput
             A sequence of items.
         collation : str | XqyExpression | None, default unset
-            The optional name of a valid collation URI. For information on the collation
-            URI syntax, see the Search Developer's Guide .
+            Collation URI for string comparison; the default collation applies when
+            omitted.
             Omit to use the native default; None explicitly passes ().
 
         Returns
@@ -766,15 +748,13 @@ class Fn:
     ) -> FunctionCall:
         """Build a native XQuery expression.
 
-        Returns the document(s) stored in the database at the specified URI(s).
+        Return the documents at one or more URIs.
 
         Parameters
         ----------
         uri : StringInput, default unset
-            The URI of the document to retrieve. If you omit this parameter, returns all
-            of the documents in the database - this is only allowed if you're not using
-            xquery version 1.0 strict. If you specify a list of URIs, returns all of the
-            documents at the URIs specified in the list.
+            Document URI or URIs. Without it every document in the database is returned
+            (not allowed in strict XQuery 1.0).
             Omit to use the native default; None explicitly passes ().
 
         Returns
@@ -792,7 +772,7 @@ class Fn:
     def doc_available(uri: str | XqyExpression | None) -> FunctionCall:
         """Build a native XQuery expression.
 
-        If fn:doc($uri) returns a document node, this function returns true.
+        Test whether fn:doc would return a document for the URI.
 
         Parameters
         ----------
@@ -818,23 +798,17 @@ class Fn:
     ) -> FunctionCall:
         """Build a native XQuery expression.
 
-        Returns the document(s) stored in the database at the specified URI(s).
+        Return the documents at one or more URIs, resolving relative ones.
 
         Parameters
         ----------
         uris : XqyExpression | list[XqyExpression] | None
-            The $uris is a sequence of the URI(s) of the document(s) to be retrieved.
-            This parameter is mandatory. However you may pass a singleton sequence with
-            an empty string in it. In that case it will return the stylesheet that
-            contains this function call when called from XSLT stylesheet and all the
-            documents in the database when called from XQuery- this is allowed only when
-            you are not using version 1.0 strict. If any URI in this sequence is an
-            absolute URI, then it is used as is. If it is a relative URI, it is resolved
-            against a base URI specified in the second argument.
+            Document URIs to fetch; required. Relative URIs are resolved against the
+            base node, and a single empty string selects the calling stylesheet (XSLT)
+            or all documents (XQuery, not strict 1.0).
         base_node : NodeInput, default unset
-            If $base-node is supplied, its base URI is used to resolve relative URIs in
-            uri-sequence. If it is not supplied, the base URI of the node that contained
-            the fn:document() call is used.
+            Node whose base URI resolves relative URIs; defaults to the node holding the
+            call.
             Omit to use the native default; None explicitly passes ().
 
         Returns
@@ -852,7 +826,7 @@ class Fn:
     def document_uri(arg: NodeInput) -> FunctionCall:
         """Build a native XQuery expression.
 
-        Returns the value of the document-uri property for the specified node.
+        Return the document URI of a node.
 
         Parameters
         ----------
@@ -874,7 +848,7 @@ class Fn:
     def element_available(element_name: str | XqyExpression) -> FunctionCall:
         """Build a native XQuery expression.
 
-        Returns true if and only if the name of an XSLT instruction is passed in.
+        Test whether a name denotes a supported XSLT instruction.
 
         Parameters
         ----------
@@ -896,8 +870,7 @@ class Fn:
     def empty(sequence: AtomicInput) -> FunctionCall:
         """Build a native XQuery expression.
 
-        If the value of $arg is the empty sequence, the function returns true;
-        otherwise, the function returns false.
+        Test whether a sequence has no items.
 
         Parameters
         ----------
@@ -919,8 +892,7 @@ class Fn:
     def encode_for_uri(uri_part: str | XqyExpression) -> FunctionCall:
         """Build a native XQuery expression.
 
-        Invertible function that escapes characters required to be escaped inside path
-        segments of URIs.
+        Percent-encode a string for use as a URI path segment.
 
         Parameters
         ----------
@@ -947,18 +919,17 @@ class Fn:
     ) -> FunctionCall:
         """Build a native XQuery expression.
 
-        Returns true if the first parameter ends with the string from the second
-        parameter, otherwise returns false.
+        Test whether the first string ends with the second.
 
         Parameters
         ----------
         parameter1 : str | XqyExpression | None
             The parameter from which to test.
         parameter2 : str | XqyExpression | None
-            The string to test whether it is at the end of the first parameter.
+            Suffix to look for.
         collation : str | XqyExpression | None, default unset
-            The optional name of a valid collation URI. For information on the collation
-            URI syntax, see the Search Developer's Guide .
+            Collation URI for string comparison; the default collation applies when
+            omitted.
             Omit to use the native default; None explicitly passes ().
 
         Returns
@@ -980,13 +951,12 @@ class Fn:
     ) -> FunctionCall:
         """Build a native XQuery expression.
 
-        [1.0 and 1.0-ml only, 0.9-ml has a different signature] Throw the given error.
+        Raise an error (XQuery 1.0 and 1.0-ml signature).
 
         Parameters
         ----------
         error : XqyExpression | None, default unset
-            Error code, as an xs:QName . Note that this parameter does not exist in
-            0.9-ml.
+            Error code as an xs:QName; not part of the 0.9-ml signature.
             Omit to use the native default; None explicitly passes ().
         description : str | XqyExpression | None, default unset
             String description to be printed with the error.
@@ -1045,8 +1015,7 @@ class Fn:
         uri_part : str | XqyExpression
             A string representing an unescaped URI.
         escape_reserved : bool | XqyExpression
-            Specify a boolean value of true to return an escaped URI or a boolean value
-            of false to return an unescaped URI.
+            True escapes reserved characters as well; false leaves them as they are.
 
         Returns
         -------
@@ -1085,8 +1054,7 @@ class Fn:
     def exists(sequence: AtomicInput) -> FunctionCall:
         """Build a native XQuery expression.
 
-        If the value of $arg is not the empty sequence, the function returns true;
-        otherwise, the function returns false.
+        Test whether a sequence has at least one item.
 
         Parameters
         ----------
@@ -1128,8 +1096,7 @@ class Fn:
     ) -> FunctionCall:
         """Build a native XQuery expression.
 
-        Returns those items from the sequence $seq for which the supplied function
-        $function returns true.
+        Keep the items of a sequence for which the predicate function is true.
 
         Parameters
         ----------
@@ -1153,8 +1120,7 @@ class Fn:
     def floor(arg: float | XqyExpression | None) -> FunctionCall:
         """Build a native XQuery expression.
 
-        Returns the largest (closest to positive infinity) number with no fractional
-        part that is not greater than the value of $arg.
+        Round a number down to the nearest whole value.
 
         Parameters
         ----------
@@ -1180,9 +1146,7 @@ class Fn:
     ) -> FunctionCall:
         """Build a native XQuery expression.
 
-        Processes the supplied sequence from left to right, applying the supplied
-        function repeatedly to each item in turn, together with an accumulated result
-        value.
+        Reduce a sequence from the left with an accumulator function.
 
         Parameters
         ----------
@@ -1212,9 +1176,7 @@ class Fn:
     ) -> FunctionCall:
         """Build a native XQuery expression.
 
-        Processes the supplied sequence from right to left, applying the supplied
-        function repeatedly to each item in turn, together with an accumulated result
-        value.
+        Reduce a sequence from the right with an accumulator function.
 
         Parameters
         ----------
@@ -1254,12 +1216,8 @@ class Fn:
         value : datetime.date | XqyExpression
             The given date $value that needs to be formatted.
         picture : str | XqyExpression
-            The desired string representation of the given date $value . The picture
-            string is a sequence of characters, in which the characters represent
-            variables such as, decimal-separator-sign, grouping-sign, zero-digit-sign,
-            digit-sign, pattern-separator, percent sign and per-mille-sign. For details
-            on the picture string, see http://www.w3.org/TR/xslt20/#date-picture-string
-            .
+            Picture string; its markers select which components appear and how they are
+            formatted (XSLT 2.0 date picture syntax).
         language : str | XqyExpression | None, default unset
             The desired language for string representation of the date $value .
             Omit to use the native default; None explicitly passes ().
@@ -1267,8 +1225,7 @@ class Fn:
             The only calendar supported at this point is "Gregorian" or "AD".
             Omit to use the native default; None explicitly passes ().
         country : str | XqyExpression | None, default unset
-            $country is used the specification to take into account country specific
-            string representation.
+            Country code that selects country-specific conventions in the output.
             Omit to use the native default; None explicitly passes ().
 
         Returns
@@ -1307,12 +1264,8 @@ class Fn:
         value : datetime.datetime | XqyExpression
             The given dateTime $value that needs to be formatted.
         picture : str | XqyExpression
-            The desired string representation of the given dateTime $value . The picture
-            string is a sequence of characters, in which the characters represent
-            variables such as, decimal-separator-sign, grouping-sign, zero-digit-sign,
-            digit-sign, pattern-separator, percent sign and per-mille-sign. For details
-            on the picture string, see http://www.w3.org/TR/xslt20/#date-picture-string
-            .
+            Picture string; its markers select which components appear and how they are
+            formatted (XSLT 2.0 date picture syntax).
         language : str | XqyExpression | None, default unset
             The desired language for string representation of the dateTime $value .
             Omit to use the native default; None explicitly passes ().
@@ -1320,8 +1273,7 @@ class Fn:
             The only calendar supported at this point is "Gregorian" or "AD".
             Omit to use the native default; None explicitly passes ().
         country : str | XqyExpression | None, default unset
-            $country is used the specification to take into account country specific
-            string representation.
+            Country code that selects country-specific conventions in the output.
             Omit to use the native default; None explicitly passes ().
 
         Returns
@@ -1351,23 +1303,18 @@ class Fn:
     ) -> FunctionCall:
         """Build a native XQuery expression.
 
-        Returns a formatted string representation of value argument based on the
-        supplied picture.
+        Format a number according to a picture string.
 
         Parameters
         ----------
         value : float | XqyExpression
             The given numeric $value that needs to be formatted.
         picture : str | XqyExpression
-            The desired string representation of the given number $value . The picture
-            string is a sequence of characters, in which the characters represent
-            variables such as, decimal-separator-sign, grouping-sign, zero-digit-sign,
-            digit-sign, pattern-separator, percent sign and per-mille-sign. For details
-            on the format-number picture string, see
-            http://www.w3.org/TR/xslt20/#function-format-number .
+            Picture string with digit, separator, percent and similar markers (XSLT 2.0
+            format-number syntax).
         decimal_format_name : str | XqyExpression | None, default unset
-            Represents a named <xsl:decimal-format> instruction. It is used to assign
-            values to the variables mentioned above based on the picture string.
+            Name of an xsl:decimal-format declaration that defines the marker
+            characters.
             Omit to use the native default; None explicitly passes ().
 
         Returns
@@ -1399,12 +1346,8 @@ class Fn:
         value : datetime.time | XqyExpression
             The given time $value that needs to be formatted.
         picture : str | XqyExpression
-            The desired string representation of the given time $value . The picture
-            string is a sequence of characters, in which the characters represent
-            variables such as, decimal-separator-sign, grouping-sign, zero-digit-sign,
-            digit-sign, pattern-separator, percent sign and per-mille-sign. For details
-            on the picture string, see http://www.w3.org/TR/xslt20/#date-picture-string
-            .
+            Picture string; its markers select which components appear and how they are
+            formatted (XSLT 2.0 date picture syntax).
         language : str | XqyExpression | None, default unset
             The desired language for string representation of the time $value .
             Omit to use the native default; None explicitly passes ().
@@ -1412,8 +1355,7 @@ class Fn:
             The only calendar supported at this point is "Gregorian" or "AD".
             Omit to use the native default; None explicitly passes ().
         country : str | XqyExpression | None, default unset
-            $country is used the specification to take into account country specific
-            string representation.
+            Country code that selects country-specific conventions in the output.
             Omit to use the native default; None explicitly passes ().
 
         Returns
@@ -1438,7 +1380,7 @@ class Fn:
     def function_arity(function: XqyExpression) -> FunctionCall:
         """Build a native XQuery expression.
 
-        Returns the arity of the function(s) that the argument refers to.
+        Return how many arguments a function item takes.
 
         Parameters
         ----------
@@ -1464,23 +1406,15 @@ class Fn:
     ) -> FunctionCall:
         """Build a native XQuery expression.
 
-        Returns true if and only if there is an XQuery or XSLT function whose name and
-        optionally arity matches the value of the $function-name and the optional $arity
-        arguments.
+        Test whether a function with the given name, and optionally arity, is available.
 
         Parameters
         ----------
         function_name : str | XqyExpression
-            The $function-name is a string containing a lexical QName. It may be a name
-            of a builtin-type, type imported using xsl:import-schema, or an extension
-            type. This parameter is mandatory. The lexical QName is expanded using the
-            namespace declarations in scope for the expression. If the lexical QName is
-            unprefixed, then the standard function namespace is used in the expanded
-            QName.
+            Lexical QName of the function; an unprefixed name is in the standard
+            function namespace.
         arity : int | XqyExpression | None, default unset
-            If $arity parameter is present, then the function returns true if and only
-            if the function specified by the first argument has a signature that takes
-            $arity number of arguments.
+            Required number of arguments; any arity matches when omitted.
             Omit to use the native default; None explicitly passes ().
 
         Returns
@@ -1501,8 +1435,7 @@ class Fn:
     ) -> FunctionCall:
         """Build a native XQuery expression.
 
-        Returns a function with the given name and arity, or the empty sequence if none
-        exists.
+        Look up a function by name and arity; empty if there is none.
 
         Parameters
         ----------
@@ -1526,7 +1459,7 @@ class Fn:
     def function_name(function: XqyExpression) -> FunctionCall:
         """Build a native XQuery expression.
 
-        Returns the QName of the function(s) that the argument refers to.
+        Return the QName of a function item.
 
         Parameters
         ----------
@@ -1596,8 +1529,7 @@ class Fn:
     ) -> FunctionCall:
         """Build a native XQuery expression.
 
-        Returns an xs:integer between 0 and 23, both inclusive, representing the hours
-        component in the localized value of $arg.
+        Return the hour (0-23) of a dateTime.
 
         Parameters
         ----------
@@ -1619,8 +1551,7 @@ class Fn:
     def hours_from_duration(arg: str | XqyExpression | None) -> FunctionCall:
         """Build a native XQuery expression.
 
-        Returns an xs:integer representing the hours component in the canonical lexical
-        representation of the value of $arg.
+        Return the hours part of a duration.
 
         Parameters
         ----------
@@ -1642,8 +1573,7 @@ class Fn:
     def hours_from_time(arg: datetime.time | XqyExpression | None) -> FunctionCall:
         """Build a native XQuery expression.
 
-        Returns an xs:integer between 0 and 23, both inclusive, representing the value
-        of the hours component in the localized value of $arg.
+        Return the hour (0-23) of a time.
 
         Parameters
         ----------
@@ -1669,8 +1599,7 @@ class Fn:
     ) -> FunctionCall:
         """Build a native XQuery expression.
 
-        Returns the sequence of element nodes that have an ID value matching the value
-        of one or more of the IDREF values supplied in $arg.
+        Return the elements whose ID matches any of the given IDREF values.
 
         Parameters
         ----------
@@ -1699,8 +1628,7 @@ class Fn:
     ) -> FunctionCall:
         """Build a native XQuery expression.
 
-        Returns the sequence of element or attribute nodes that have an IDREF value
-        matching the value of one or more of the ID values supplied in $arg.
+        Return the elements and attributes whose IDREF matches any of the given IDs.
 
         Parameters
         ----------
@@ -1725,7 +1653,7 @@ class Fn:
     def implicit_timezone() -> FunctionCall:
         """Build a native XQuery expression.
 
-        Returns the value of the implicit timezone property from the dynamic context.
+        Return the implicit timezone of the dynamic context.
 
         Returns
         -------
@@ -1776,8 +1704,7 @@ class Fn:
     ) -> FunctionCall:
         """Build a native XQuery expression.
 
-        Returns a sequence of positive integers giving the positions within the sequence
-        $seqParam of items that are equal to $srchParam.
+        Return the 1-based positions of a value in a sequence.
 
         Parameters
         ----------
@@ -1808,15 +1735,14 @@ class Fn:
     ) -> FunctionCall:
         """Build a native XQuery expression.
 
-        Returns a new sequence constructed from the value of $target with the value of
-        $inserts inserted at the position specified by the value of $position.
+        Return a copy of a sequence with items inserted at a position.
 
         Parameters
         ----------
         target : AtomicInput
-            The sequence of items into which new items will be inserted.
+            Original sequence.
         position : int | XqyExpression
-            The position in the target sequence at which the new items will be added.
+            1-based insertion position.
         inserts : AtomicInput
             The items to insert into the target sequence.
 
@@ -1862,7 +1788,7 @@ class Fn:
     ) -> FunctionCall:
         """Build a native XQuery expression.
 
-        The key function does for keys what the id function does for IDs.
+        Return the nodes indexed by an XSLT key for the given value.
 
         Parameters
         ----------
@@ -1894,9 +1820,8 @@ class Fn:
     ) -> FunctionCall:
         """Build a native XQuery expression.
 
-        This function tests whether the language of $node, or the context node if the
-        second argument is omitted, as specified by xml:lang attributes is the same as,
-        or is a sublanguage of, the language specified by $testlang.
+        Test whether a node's xml:lang language matches, or is a sublanguage of, the
+        given language.
 
         Parameters
         ----------
@@ -1939,8 +1864,7 @@ class Fn:
     def local_name(arg: NodeInput | UnsetType = UNSET) -> FunctionCall:
         """Build a native XQuery expression.
 
-        Returns the local part of the name of $arg as an xs:string that will either be
-        the zero-length string or will have the lexical form of an xs:NCName.
+        Return the local name of a node, or an empty string.
 
         Parameters
         ----------
@@ -1985,8 +1909,7 @@ class Fn:
     def lower_case(string: str | XqyExpression | None) -> FunctionCall:
         """Build a native XQuery expression.
 
-        Returns the specified string converting all of the characters to lower-case
-        characters.
+        Convert a string to lower case.
 
         Parameters
         ----------
@@ -2011,8 +1934,7 @@ class Fn:
     ) -> FunctionCall:
         """Build a native XQuery expression.
 
-        Applies the function item $function to every item from the sequence $seq in
-        turn, returning the concatenation of the resulting sequences in order.
+        Apply a function to each item and concatenate the results.
 
         Parameters
         ----------
@@ -2040,9 +1962,8 @@ class Fn:
     ) -> FunctionCall:
         """Build a native XQuery expression.
 
-        Applies the function item $function to successive pairs of items taken one from
-        $seq1 and one from $seq2, returning the concatenation of the resulting sequences
-        in order.
+        Apply a function to items paired by position from two sequences and concatenate
+        the results.
 
         Parameters
         ----------
@@ -2073,8 +1994,7 @@ class Fn:
     ) -> FunctionCall:
         """Build a native XQuery expression.
 
-        Returns true if the specified $input matches the specified $pattern, otherwise
-        returns false.
+        Test whether a string matches a regular expression.
 
         Parameters
         ----------
@@ -2083,9 +2003,7 @@ class Fn:
         pattern : str | XqyExpression
             The regular expression to match.
         flags : str | XqyExpression | None, default unset
-            The flag representing how to interpret the regular expression. One of "s",
-            "m", "i", or "x", as defined in http://www.w3.org/TR/xpath-functions/#flags
-            .
+            Regex flag letters: any of "s", "m", "i" and "x".
             Omit to use the native default; None explicitly passes ().
 
         Returns
@@ -2114,16 +2032,15 @@ class Fn:
     ) -> FunctionCall:
         """Build a native XQuery expression.
 
-        Selects an item from the input sequence $arg whose value is greater than or
-        equal to the value of every other item in the input sequence.
+        Return the largest value in a sequence.
 
         Parameters
         ----------
         arg : AtomicInput
             The sequence of values whose maximum will be returned.
         collation : str | XqyExpression | None, default unset
-            The optional name of a valid collation URI. For information on the collation
-            URI syntax, see the Search Developer's Guide .
+            Collation URI for string comparison; the default collation applies when
+            omitted.
             Omit to use the native default; None explicitly passes ().
 
         Returns
@@ -2152,16 +2069,15 @@ class Fn:
     ) -> FunctionCall:
         """Build a native XQuery expression.
 
-        Selects an item from the input sequence $arg whose value is less than or equal
-        to the value of every other item in the input sequence.
+        Return the smallest value in a sequence.
 
         Parameters
         ----------
         arg : AtomicInput
             The sequence of values whose minimum will be returned.
         collation : str | XqyExpression | None, default unset
-            The optional name of a valid collation URI. For information on the collation
-            URI syntax, see the Search Developer's Guide .
+            Collation URI for string comparison; the default collation applies when
+            omitted.
             Omit to use the native default; None explicitly passes ().
 
         Returns
@@ -2181,8 +2097,7 @@ class Fn:
     ) -> FunctionCall:
         """Build a native XQuery expression.
 
-        Returns an xs:integer value between 0 and 59, both inclusive, representing the
-        minute component in the localized value of $arg.
+        Return the minute (0-59) of a dateTime.
 
         Parameters
         ----------
@@ -2204,8 +2119,7 @@ class Fn:
     def minutes_from_duration(arg: str | XqyExpression | None) -> FunctionCall:
         """Build a native XQuery expression.
 
-        Returns an xs:integer representing the minutes component in the canonical
-        lexical representation of the value of $arg.
+        Return the minutes part of a duration.
 
         Parameters
         ----------
@@ -2227,8 +2141,7 @@ class Fn:
     def minutes_from_time(arg: datetime.time | XqyExpression | None) -> FunctionCall:
         """Build a native XQuery expression.
 
-        Returns an xs:integer value between 0 to 59, both inclusive, representing the
-        value of the minutes component in the localized value of $arg.
+        Return the minute (0-59) of a time.
 
         Parameters
         ----------
@@ -2250,8 +2163,7 @@ class Fn:
     def month_from_date(arg: datetime.date | XqyExpression | None) -> FunctionCall:
         """Build a native XQuery expression.
 
-        Returns an xs:integer between 1 and 12, both inclusive, representing the month
-        component in the localized value of $arg.
+        Return the month (1-12) of a date.
 
         Parameters
         ----------
@@ -2275,8 +2187,7 @@ class Fn:
     ) -> FunctionCall:
         """Build a native XQuery expression.
 
-        Returns an xs:integer between 1 and 12, both inclusive, representing the month
-        component in the localized value of $arg.
+        Return the month (1-12) of a dateTime.
 
         Parameters
         ----------
@@ -2298,8 +2209,7 @@ class Fn:
     def months_from_duration(arg: str | XqyExpression | None) -> FunctionCall:
         """Build a native XQuery expression.
 
-        Returns an xs:integer representing the months component in the canonical lexical
-        representation of the value of $arg.
+        Return the months part of a duration.
 
         Parameters
         ----------
@@ -2321,8 +2231,7 @@ class Fn:
     def name(arg: NodeInput | UnsetType = UNSET) -> FunctionCall:
         """Build a native XQuery expression.
 
-        Returns the name of a node, as an xs:string that is either the zero-length
-        string, or has the lexical form of an xs:QName.
+        Return the name of a node as a lexical QName, or an empty string.
 
         Parameters
         ----------
@@ -2345,7 +2254,7 @@ class Fn:
     def namespace_uri(arg: NodeInput | UnsetType = UNSET) -> FunctionCall:
         """Build a native XQuery expression.
 
-        Returns the namespace URI of the xs:QName of the node specified by $arg.
+        Return the namespace URI of a node's name.
 
         Parameters
         ----------
@@ -2371,8 +2280,7 @@ class Fn:
     ) -> FunctionCall:
         """Build a native XQuery expression.
 
-        Returns the namespace URI of one of the in-scope namespaces for $element,
-        identified by its namespace prefix.
+        Resolve a prefix to a namespace URI using an element's in-scope namespaces.
 
         Parameters
         ----------
@@ -2418,7 +2326,7 @@ class Fn:
     def nilled(arg: NodeInput) -> FunctionCall:
         """Build a native XQuery expression.
 
-        Summary: Returns an xs:boolean indicating whether the argument node is "nilled".
+        Test whether a node is nilled (xsi:nil).
 
         Parameters
         ----------
@@ -2464,9 +2372,7 @@ class Fn:
     ) -> FunctionCall:
         """Build a native XQuery expression.
 
-        Returns the specified string with normalized whitespace, which strips off any
-        leading or trailing whitespace and replaces any other sequences of more than one
-        whitespace characters with a single space character (#x20).
+        Trim a string and collapse internal whitespace runs to single spaces.
 
         Parameters
         ----------
@@ -2493,16 +2399,14 @@ class Fn:
     ) -> FunctionCall:
         """Build a native XQuery expression.
 
-        Return the argument normalized according to the normalization criteria for a
-        normalization form identified by the value of $normalizationForm.
+        Apply Unicode normalization to a string.
 
         Parameters
         ----------
         arg : str | XqyExpression | None
             The string to normalize.
         normalization_form : str | XqyExpression | None, default unset
-            The form under which to normalize the specified string: NFC, NFD, NFKC, or
-            NFKD.
+            Normalization form: "NFC", "NFD", "NFKC" or "NFKD".
             Omit to use the native default; None explicitly passes ().
 
         Returns
@@ -2520,8 +2424,7 @@ class Fn:
     def not_(arg: AtomicInput) -> FunctionCall:
         """Build a native XQuery expression.
 
-        Returns true if the effective boolean value is false, and false if the effective
-        boolean value is true.
+        Negate the effective boolean value of the argument.
 
         Parameters
         ----------
@@ -2545,8 +2448,7 @@ class Fn:
     ) -> FunctionCall:
         """Build a native XQuery expression.
 
-        Returns the value indicated by $arg or, if $arg is not specified, the context
-        item after atomization, converted to an xs:double.
+        Convert a value, or the context item, to xs:double.
 
         Parameters
         ----------
@@ -2640,8 +2542,7 @@ class Fn:
         uri : str | XqyExpression | None
             A namespace URI, as a string.
         lexical : str | XqyExpression
-            A lexical qualified name (xs:QName), a string of the form "prefix:localname"
-            or "localname".
+            Name as "prefix:local" or "local".
 
         Returns
         -------
@@ -2661,15 +2562,14 @@ class Fn:
     ) -> FunctionCall:
         """Build a native XQuery expression.
 
-        Returns a new sequence constructed from the value of $target with the item at
-        the position specified by the value of $position removed.
+        Return a copy of a sequence without the item at a position.
 
         Parameters
         ----------
         target : AtomicInput
             The sequence of items from which items will be removed.
         position : int | XqyExpression
-            The position in the target sequence from which the items will be removed.
+            1-based position of the item to drop.
 
         Returns
         -------
@@ -2692,24 +2592,18 @@ class Fn:
     ) -> FunctionCall:
         """Build a native XQuery expression.
 
-        Returns a string constructed by replacing the specified $pattern on the $input
-        string with the specified $replacement string.
+        Replace regex matches in a string.
 
         Parameters
         ----------
         input : str | XqyExpression | None
             The string to start with.
         pattern : str | XqyExpression
-            The regular expression pattern to match. If the pattern does not match the
-            $input string, the function will return the $input string unchanged.
+            Regular expression; the input is returned unchanged when nothing matches.
         replacement : str | XqyExpression
-            The regular expression pattern to replace the $pattern with. It can also be
-            a capture expression (for more details, see http://www.w3.org/TR/xpath-
-            functions/#func-replace ).
+            Replacement text, which may reference captured groups as $1, $2 and so on.
         flags : str | XqyExpression | None, default unset
-            The flag representing how to interpret the regular expression. One of "s",
-            "m", "i", or "x", as defined in http://www.w3.org/TR/xpath-functions/#flags
-            .
+            Regex flag letters: any of "s", "m", "i" and "x".
             Omit to use the native default; None explicitly passes ().
 
         Returns
@@ -2730,18 +2624,14 @@ class Fn:
     ) -> FunctionCall:
         """Build a native XQuery expression.
 
-        Returns an xs:QName value (that is, an expanded QName) by taking an xs:string
-        that has the lexical form of an xs:QName (a string in the form "prefix:local-
-        name" or "local-name") and resolving it using the in-scope namespaces for a
-        given element.
+        Expand a lexical QName using an element's in-scope namespaces.
 
         Parameters
         ----------
         qname : str | XqyExpression | None
             A string of the form "prefix:local-name".
         element : NodeInput
-            An element providing the in-scope namespaces to use to resolve the qualified
-            name.
+            Element whose namespaces resolve the prefix.
 
         Returns
         -------
@@ -2832,7 +2722,7 @@ class Fn:
     def round(arg: float | XqyExpression | None) -> FunctionCall:
         """Build a native XQuery expression.
 
-        Returns the number with no fractional part that is closest to the argument.
+        Round a number to the nearest whole value.
 
         Parameters
         ----------
@@ -2858,15 +2748,14 @@ class Fn:
     ) -> FunctionCall:
         """Build a native XQuery expression.
 
-        The value returned is the nearest (that is, numerically closest) numeric to $arg
-        that is a multiple of ten to the power of minus $precision.
+        Round a number using banker's rounding at the given precision.
 
         Parameters
         ----------
         arg : float | XqyExpression | None
             A numeric value to round.
         precision : int | XqyExpression | None, default unset
-            The precision to which to round the value.
+            Number of decimal places to keep; 0 (whole numbers) when omitted.
             Omit to use the native default; None explicitly passes ().
 
         Returns
@@ -2886,8 +2775,7 @@ class Fn:
     ) -> FunctionCall:
         """Build a native XQuery expression.
 
-        Returns an xs:decimal value between 0 and 60.999..., both inclusive representing
-        the seconds and fractional seconds in the localized value of $arg.
+        Return the seconds, with fraction, of a dateTime.
 
         Parameters
         ----------
@@ -2909,8 +2797,7 @@ class Fn:
     def seconds_from_duration(arg: str | XqyExpression | None) -> FunctionCall:
         """Build a native XQuery expression.
 
-        Returns an xs:decimal representing the seconds component in the canonical
-        lexical representation of the value of $arg.
+        Return the seconds part of a duration.
 
         Parameters
         ----------
@@ -2932,8 +2819,7 @@ class Fn:
     def seconds_from_time(arg: datetime.time | XqyExpression | None) -> FunctionCall:
         """Build a native XQuery expression.
 
-        Returns an xs:decimal value between 0 and 60.999..., both inclusive,
-        representing the seconds and fractional seconds in the localized value of $arg.
+        Return the seconds, with fraction, of a time.
 
         Parameters
         ----------
@@ -2960,18 +2846,17 @@ class Fn:
     ) -> FunctionCall:
         """Build a native XQuery expression.
 
-        Returns true if the first parameter starts with the string from the second
-        parameter, otherwise returns false.
+        Test whether the first string starts with the second.
 
         Parameters
         ----------
         parameter1 : str | XqyExpression | None
             The string from which to test.
         parameter2 : str | XqyExpression | None
-            The string to test whether it is at the beginning of the first parameter.
+            Prefix to look for.
         collation : str | XqyExpression | None, default unset
-            The optional name of a valid collation URI. For information on the collation
-            URI syntax, see the Search Developer's Guide .
+            Collation URI for string comparison; the default collation applies when
+            omitted.
             Omit to use the native default; None explicitly passes ().
 
         Returns
@@ -2989,7 +2874,7 @@ class Fn:
     def static_base_uri() -> FunctionCall:
         """Build a native XQuery expression.
 
-        Returns the value of the base-uri property from the static context.
+        Return the static base URI.
 
         Returns
         -------
@@ -3032,8 +2917,7 @@ class Fn:
     ) -> FunctionCall:
         """Build a native XQuery expression.
 
-        Returns an xs:string created by concatenating the members of the $parameter1
-        sequence using $parameter2 as a separator.
+        Join strings with a separator.
 
         Parameters
         ----------
@@ -3082,7 +2966,7 @@ class Fn:
     def string_to_codepoints(arg: str | XqyExpression) -> FunctionCall:
         """Build a native XQuery expression.
 
-        Returns the sequence of Unicode code points that constitute an xs:string.
+        Return the code points of a string as integers.
 
         Parameters
         ----------
@@ -3109,9 +2993,7 @@ class Fn:
     ) -> FunctionCall:
         """Build a native XQuery expression.
 
-        Returns the contiguous sequence of items in the value of $sourceSeq beginning at
-        the position indicated by the value of $startingLoc and continuing for the
-        number of items indicated by the value of $length.
+        Return a slice of a sequence by start position and optional length.
 
         Parameters
         ----------
@@ -3143,8 +3025,7 @@ class Fn:
     ) -> FunctionCall:
         """Build a native XQuery expression.
 
-        Returns a substring starting from the $startingLoc and continuing for $length
-        characters.
+        Return part of a string by start position and optional length.
 
         Parameters
         ----------
@@ -3176,8 +3057,7 @@ class Fn:
     ) -> FunctionCall:
         """Build a native XQuery expression.
 
-        Returns the substring created by taking all of the input characters that occur
-        after the specified $after characters.
+        Return the part of a string after the first occurrence of another string.
 
         Parameters
         ----------
@@ -3186,8 +3066,8 @@ class Fn:
         after : str | XqyExpression | None
             The string after which the substring is created.
         collation : str | XqyExpression | None, default unset
-            The optional name of a valid collation URI. For information on the collation
-            URI syntax, see the Search Developer's Guide .
+            Collation URI for string comparison; the default collation applies when
+            omitted.
             Omit to use the native default; None explicitly passes ().
 
         Returns
@@ -3210,8 +3090,7 @@ class Fn:
     ) -> FunctionCall:
         """Build a native XQuery expression.
 
-        Returns the substring created by taking all of the input characters that occur
-        before the specified $before characters.
+        Return the part of a string before the first occurrence of another string.
 
         Parameters
         ----------
@@ -3220,8 +3099,8 @@ class Fn:
         before : str | XqyExpression | None
             The string before which the substring is created.
         collation : str | XqyExpression | None, default unset
-            The optional name of a valid collation URI. For information on the collation
-            URI syntax, see the Search Developer's Guide .
+            Collation URI for string comparison; the default collation applies when
+            omitted.
             Omit to use the native default; None explicitly passes ().
 
         Returns
@@ -3257,8 +3136,8 @@ class Fn:
         arg : AtomicInput
             The sequence of values to be summed.
         zero : str | int | float | bool | XqyExpression | None, default unset
-            The value to return as zero if the input sequence is the empty sequence.
-            This parameter is not available in the 0.9-ml XQuery dialect.
+            Result for an empty input, 0 when omitted; unavailable in the 0.9-ml
+            dialect.
             Omit to use the native default; None explicitly passes ().
 
         Returns
@@ -3276,16 +3155,12 @@ class Fn:
     def system_property(property_name: str | XqyExpression) -> FunctionCall:
         """Build a native XQuery expression.
 
-        Returns a string representing the value of the system property identified by the
-        name.
+        Return the value of an XSLT system property.
 
         Parameters
         ----------
         property_name : str | XqyExpression
-            The name of the property whose value is to be returned. Valid names are:
-            xsl:version xsl:vendor xsl:vendor-url xsl:product-name xsl:product-version
-            xsl:is-schema-aware xsl:supports-serialization xsl:supports-backwards-
-            compatibility xsl:supports-namespace-axis
+            Property QName such as "xsl:version", "xsl:vendor" or "xsl:product-name".
 
         Returns
         -------
@@ -3397,8 +3272,7 @@ class Fn:
     ) -> FunctionCall:
         """Build a native XQuery expression.
 
-        Returns a sequence of strings constructed by breaking the specified input into
-        substrings separated by the specified $pattern.
+        Split a string at regex matches.
 
         Parameters
         ----------
@@ -3407,9 +3281,7 @@ class Fn:
         pattern : str | XqyExpression
             The regular expression pattern from which to separate the tokens.
         flags : str | XqyExpression | None, default unset
-            The flag representing how to interpret the regular expression. One of "s",
-            "m", "i", or "x", as defined in http://www.w3.org/TR/xpath-functions/#flags
-            .
+            Regex flag letters: any of "s", "m", "i" and "x".
             Omit to use the native default; None explicitly passes ().
 
         Returns
@@ -3430,11 +3302,8 @@ class Fn:
     ) -> FunctionCall:
         """Build a native XQuery expression.
 
-        Return the input $value unchanged and, if $label is the name of an enabled
-        server event, log event to the App Server log file
-        <install_dir>/Logs/<port>_ErrorLog.txt; where <install_dir> is the MarkLogic
-        install directory, and <port> is the port number of the current App Server or
-        "TaskServer" if the current request is running on the Task Server.
+        Return the value unchanged, logging it to the App Server error log when the
+        label is an enabled trace event.
 
         Parameters
         ----------
@@ -3462,9 +3331,7 @@ class Fn:
     ) -> FunctionCall:
         """Build a native XQuery expression.
 
-        Returns a string where every character in $src that occurs in some position in
-        the $mapString is translated into the $transString character in the
-        corresponding location of the $mapString character.
+        Replace characters of a string one by one using a character map.
 
         Parameters
         ----------
@@ -3473,8 +3340,7 @@ class Fn:
         map_string : str | XqyExpression | None
             The string representing characters to be translated.
         trans_string : str | XqyExpression | None
-            The string representing the characters to which the $mapString characters
-            are translated.
+            Replacement characters, matched by position to map_string.
 
         Returns
         -------
@@ -3508,17 +3374,12 @@ class Fn:
     def type_available(type_name: str | XqyExpression) -> FunctionCall:
         """Build a native XQuery expression.
 
-        Returns true if and only if there is a type whose name matches the value of the
-        $type-name argument is present in the static context.
+        Test whether a type with the given name is in the static context.
 
         Parameters
         ----------
         type_name : str | XqyExpression
-            The $type-name is a string containing a lexical QName. It may be a name of a
-            builtin-type, type imported using xsl:import-schema, or an extension type.
-            This parameter is mandatory. The lexical QName is expanded using the
-            namespace declarations in scope for the expression. If the lexical QName is
-            unprefixed, then the default namespace is used in the expanded QName.
+            Lexical QName of the type; an unprefixed name uses the default namespace.
 
         Returns
         -------
@@ -3563,25 +3424,17 @@ class Fn:
     ) -> FunctionCall:
         """Build a native XQuery expression.
 
-        Reads a file stored in the database as either text or binary file and returns
-        its contents as a string.
+        Read a text or binary database document as a string.
 
         Parameters
         ----------
         href : str | XqyExpression
-            The $href is a string containing a URI reference. It must identify a
-            resource that can be read as text. If the URI is a relative URI then it is
-            resolved relative to the base URI from the static context.
+            URI of the database document to read; a relative URI is resolved against the
+            static base URI.
         encoding : str | XqyExpression | None, default unset
-            If $encoding parameter is present and the URI points to a "text" file, the
-            encoding is ignored since all the files are in UTF-8 in the database.
-            However, if the URI points to a binary file, then an attempt is made to
-            convert it from the specified encoding and the string value of the results
-            of the conversion is returned. If the conversion fails, an exception is
-            returned. The $encoding parameter must be passed when the URI resolves to a
-            binary resource. An automatic encoding detector will be used if the value
-            auto is specified. If $encoding is not present, the encoding defaults to
-            UTF-8.
+            Encoding used to decode a binary document, or "auto" to detect it; required
+            for binary documents and ignored for text documents, which are stored as
+            UTF-8. UTF-8 is assumed when omitted; a failed conversion raises an error.
             Omit to use the native default; None explicitly passes ().
 
         Returns
@@ -3603,22 +3456,16 @@ class Fn:
     ) -> FunctionCall:
         """Build a native XQuery expression.
 
-        Returns true if a call to unparsed-text would succeed with identical arguments.
+        Test whether unparsed-text would succeed for the same arguments.
 
         Parameters
         ----------
         href : str | XqyExpression
-            The $href is a string containing a URI reference. It must identify a
-            resource that can be read as text. If the URI is a relative URI then it is
-            resolved relative to the base URI from the static context.
+            URI of the database document to read; a relative URI is resolved against the
+            static base URI.
         encoding : str | XqyExpression | None, default unset
-            If $encoding parameter is present and the URI points to a "text" file, the
-            encoding is ignored since all the files are in UTF-8 in the database.
-            However, if the URI points to a binary file, then an attempt will be made to
-            convert it to the specified encoding and if the conversion succeeds it
-            returns true. If the conversion fails, an exception is returned. The
-            $encoding parameter must be passed when the URI resolves to a binary
-            resource.
+            Encoding used to decode a binary document; required for binary documents and
+            ignored for text documents.
             Omit to use the native default; None explicitly passes ().
 
         Returns
@@ -3636,8 +3483,7 @@ class Fn:
     def upper_case(string: str | XqyExpression | None) -> FunctionCall:
         """Build a native XQuery expression.
 
-        Returns the specified string converting all of the characters to upper-case
-        characters.
+        Convert a string to upper case.
 
         Parameters
         ----------
@@ -3659,8 +3505,7 @@ class Fn:
     def year_from_date(arg: datetime.date | XqyExpression | None) -> FunctionCall:
         """Build a native XQuery expression.
 
-        Returns an xs:integer representing the year component in the localized value of
-        $arg.
+        Return the year of a date.
 
         Parameters
         ----------
@@ -3684,8 +3529,7 @@ class Fn:
     ) -> FunctionCall:
         """Build a native XQuery expression.
 
-        Returns an xs:integer representing the year component in the localized value of
-        $arg.
+        Return the year of a dateTime.
 
         Parameters
         ----------
@@ -3707,8 +3551,7 @@ class Fn:
     def years_from_duration(arg: str | XqyExpression | None) -> FunctionCall:
         """Build a native XQuery expression.
 
-        Returns an xs:integer representing the years component in the canonical lexical
-        representation of the value of $arg.
+        Return the years part of a duration.
 
         Parameters
         ----------

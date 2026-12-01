@@ -65,12 +65,9 @@ class ResourcesApi:
         accept : str | None
             The literal Accept header, sent unchanged. None sends no header.
         database : str | None
-            Perform this operation on the named content database
-            instead of the default content database associated with the REST API
-            instance. The database can be identified by name or by database id.
+            Content database name or ID to use instead of the REST server's default.
         txid : str | None
-            The transaction identifier of the multi-statement transaction
-            in which to service this request.
+            Identifier of an open multi-statement transaction to run the request in.
         timeout : httpx.Timeout | float | None, default unset
             A per-request timeout for this call. Unset uses the client's
             configured timeout; None disables every HTTP timeout; a number sets
@@ -130,18 +127,15 @@ class ResourcesApi:
             Pre-encoded request body, sent unchanged. A non-None body requires
             an explicit content_type; use the service for JSON serialization.
         content_type : str | None
-            The type of the request body. The accepted values are service
-            dependent. No type is inferred. ``multipart/mixed`` with a boundary
+            Media type of the request body; which types work depends on the extension.
+            No type is inferred. ``multipart/mixed`` with a boundary
             sends several documents.
         accept : str | None
             The literal Accept header, sent unchanged. None sends no header.
         database : str | None
-            Perform this operation on the named content database
-            instead of the default content database associated with the REST API
-            instance. The database can be identified by name or by database id.
+            Content database name or ID to use instead of the REST server's default.
         txid : str | None
-            The transaction identifier of the multi-statement transaction
-            in which to service this request.
+            Identifier of an open multi-statement transaction to run the request in.
         timeout : httpx.Timeout | float | None, default unset
             A per-request timeout for this call. Unset uses the client's
             configured timeout; None disables every HTTP timeout; a number sets
@@ -204,18 +198,15 @@ class ResourcesApi:
             Pre-encoded request body, sent unchanged. A non-None body requires
             an explicit content_type; use the service for JSON serialization.
         content_type : str | None
-            The type of the request body. The accepted values are service
-            dependent. No type is inferred. ``multipart/mixed`` with a boundary
+            Media type of the request body; which types work depends on the extension.
+            No type is inferred. ``multipart/mixed`` with a boundary
             sends several documents.
         accept : str | None
             The literal Accept header, sent unchanged. None sends no header.
         database : str | None
-            Perform this operation on the named content database
-            instead of the default content database associated with the REST API
-            instance. The database can be identified by name or by database id.
+            Content database name or ID to use instead of the REST server's default.
         txid : str | None
-            The transaction identifier of the multi-statement transaction
-            in which to service this request.
+            Identifier of an open multi-statement transaction to run the request in.
         timeout : httpx.Timeout | float | None, default unset
             A per-request timeout for this call. Unset uses the client's
             configured timeout; None disables every HTTP timeout; a number sets
@@ -275,12 +266,9 @@ class ResourcesApi:
         accept : str | None
             The literal Accept header, sent unchanged. None sends no header.
         database : str | None
-            Perform this operation on the named content database
-            instead of the default content database associated with the REST API
-            instance. The database can be identified by name or by database id.
+            Content database name or ID to use instead of the REST server's default.
         txid : str | None
-            The transaction identifier of the multi-statement transaction
-            in which to service this request.
+            Identifier of an open multi-statement transaction to run the request in.
         timeout : httpx.Timeout | float | None, default unset
             A per-request timeout for this call. Unset uses the client's
             configured timeout; None disables every HTTP timeout; a number sets
@@ -357,12 +345,9 @@ class AsyncResourcesApi:
         accept : str | None
             The literal Accept header, sent unchanged. None sends no header.
         database : str | None
-            Perform this operation on the named content database
-            instead of the default content database associated with the REST API
-            instance. The database can be identified by name or by database id.
+            Content database name or ID to use instead of the REST server's default.
         txid : str | None
-            The transaction identifier of the multi-statement transaction
-            in which to service this request.
+            Identifier of an open multi-statement transaction to run the request in.
         timeout : httpx.Timeout | float | None, default unset
             A per-request timeout for this call. Unset uses the client's
             configured timeout; None disables every HTTP timeout; a number sets
@@ -422,18 +407,15 @@ class AsyncResourcesApi:
             Pre-encoded request body, sent unchanged. A non-None body requires
             an explicit content_type; use the service for JSON serialization.
         content_type : str | None
-            The type of the request body. The accepted values are service
-            dependent. No type is inferred. ``multipart/mixed`` with a boundary
+            Media type of the request body; which types work depends on the extension.
+            No type is inferred. ``multipart/mixed`` with a boundary
             sends several documents.
         accept : str | None
             The literal Accept header, sent unchanged. None sends no header.
         database : str | None
-            Perform this operation on the named content database
-            instead of the default content database associated with the REST API
-            instance. The database can be identified by name or by database id.
+            Content database name or ID to use instead of the REST server's default.
         txid : str | None
-            The transaction identifier of the multi-statement transaction
-            in which to service this request.
+            Identifier of an open multi-statement transaction to run the request in.
         timeout : httpx.Timeout | float | None, default unset
             A per-request timeout for this call. Unset uses the client's
             configured timeout; None disables every HTTP timeout; a number sets
@@ -496,18 +478,15 @@ class AsyncResourcesApi:
             Pre-encoded request body, sent unchanged. A non-None body requires
             an explicit content_type; use the service for JSON serialization.
         content_type : str | None
-            The type of the request body. The accepted values are service
-            dependent. No type is inferred. ``multipart/mixed`` with a boundary
+            Media type of the request body; which types work depends on the extension.
+            No type is inferred. ``multipart/mixed`` with a boundary
             sends several documents.
         accept : str | None
             The literal Accept header, sent unchanged. None sends no header.
         database : str | None
-            Perform this operation on the named content database
-            instead of the default content database associated with the REST API
-            instance. The database can be identified by name or by database id.
+            Content database name or ID to use instead of the REST server's default.
         txid : str | None
-            The transaction identifier of the multi-statement transaction
-            in which to service this request.
+            Identifier of an open multi-statement transaction to run the request in.
         timeout : httpx.Timeout | float | None, default unset
             A per-request timeout for this call. Unset uses the client's
             configured timeout; None disables every HTTP timeout; a number sets
@@ -567,12 +546,9 @@ class AsyncResourcesApi:
         accept : str | None
             The literal Accept header, sent unchanged. None sends no header.
         database : str | None
-            Perform this operation on the named content database
-            instead of the default content database associated with the REST API
-            instance. The database can be identified by name or by database id.
+            Content database name or ID to use instead of the REST server's default.
         txid : str | None
-            The transaction identifier of the multi-statement transaction
-            in which to service this request.
+            Identifier of an open multi-statement transaction to run the request in.
         timeout : httpx.Timeout | float | None, default unset
             A per-request timeout for this call. Unset uses the client's
             configured timeout; None disables every HTTP timeout; a number sets

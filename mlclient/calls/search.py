@@ -126,8 +126,8 @@ class SearchGetCall(_SearchCall):
     An ApiCall implementation representing a single GET request
     to the /v1/search endpoint.
 
-    Search the database using a string query, structured query, or cts:query.
-    You can request search results and/or matching documents in the response.
+    Search documents with a string, structured or cts query; the response holds
+    search results, the matching documents, or both.
     Documentation of the REST Resource API: https://docs.marklogic.com/REST/GET/v1/search
     """
 
@@ -158,61 +158,46 @@ class SearchGetCall(_SearchCall):
         q : str
             A string query expressed in the Search API grammar.
         structured_query : str
-            A structured query or cts:query as a string. That is, a serialized
-            representation of a search:query element or a cts:query.
+            Serialized structured query (search:query) or cts:query, as XML or JSON
+            text.
         start : int
-            The index of the first result to return. Results are numbered
-            beginning with 1. Default: 1.
+            One-based position of the first result to return (server default 1).
         page_length : int
-            The maximum number of results to return in this request.
-            Default: 10, or the length configured by the query options.
+            Number of results per page; the server uses 10 or the page length set in the
+            query options.
         options : str
-            The name of query options previously created via a PUT or POST
-            request to the /v1/config/query service.
+            Name of persistent query options installed through /v1/config/query.
         view : str
-            The view of the search results to return in the response.
-            Accepted values: facets, results, metadata, all, none.
-            Default: all for a normal search, none for a multi-document read.
+            Parts of the search response to include: facets, results, metadata, all or
+            none. The server includes all for a search and none for a multi-document
+            read.
         category : str | list
-            The category of data to fetch about the matching documents. Category
-            can be specified multiple times to retrieve any combination of content
-            and metadata. Valid categories: content (default), metadata,
-            metadata-values, collections, permissions, properties, and quality.
-            Use metadata to request all categories except content. You can only
-            use this parameter when making a multi-document read request.
+            Multi-document reads only: what to return for each match - content
+            (default), metadata (every category except content), metadata-values,
+            collections, permissions, properties or quality; several may be combined.
         database : str
-            Perform this operation on the named content database instead
-            of the default content database associated with the REST API instance.
-            Using an alternative database requires the "eval-in" privilege.
+            Content database to use instead of the REST server's default; requires the
+            ``eval-in`` privilege.
         data_format : str
-            For a normal search operation, an Accept header override; it affects
-            the content type of the response search results. For a multi-document
-            read, it specifies the content type of returned metadata and the search
-            results (if requested); it has no effect on returned document content.
-            Accepted values: json or xml. Default: xml.
+            ``json`` or ``xml``; the server defaults to ``xml``. For a search it sets
+            the result format in place of the Accept header; for a multi-document read
+            it sets the format of metadata and search results, not of document content.
         txid : str
-            The transaction identifier of the multi-statement transaction in which
-            to service this request.
+            Identifier of an open multi-statement transaction to run the request in.
         collection : str | list
-            Filter search results to include only matches in the named collection.
-            If you specify this parameter multiple times, the collections are
-            OR related.
+            Collection name(s) the matches must belong to; several names match any of
+            them.
         directory : str
-            Filter search results to include only matches from documents in
-            the specified database directory.
+            Database directory the matching documents must be in.
         transform : str
-            Names a search result transformation previously installed via
-            the /transforms service.
+            Name of an installed transform applied to the response.
         transform_params : dict
-            A transform parameter names and values. For example, { "myparam": 1 }.
-            Transform parameters are passed to the transform named in the transform
-            parameter.
+            Transform parameter names and values, passed to the named transform.
         timestamp : str
-            A timestamp returned in the ML-Effective-Timestamp header of a previous
-            request. Use this parameter to iteratively fetch search results based
-            on the contents of the database at a fixed point-in-time.
+            Point-in-time to read at, typically the ML-Effective-Timestamp value of an
+            earlier response.
         forest_name : str | list
-            The name of forest(s) to which results should be limited.
+            Forest name(s) to restrict the results to.
         multipart : bool, default False
             Request a multi-document read (Accept: multipart/mixed) returning
             matching content and/or metadata instead of only search results.
@@ -252,9 +237,8 @@ class SearchPostCall(_SearchCall):
     An ApiCall implementation representing a single POST request
     to the /v1/search endpoint.
 
-    Search the database using a string query, structured query, a cts:query,
-    or a combined query in the POST body. Returns search results, matching
-    content and/or metadata, or both.
+    The body carries a string, structured, cts or combined query; the response
+    holds search results, the content or metadata of matches, or both.
     Documentation of the REST Resource API: https://docs.marklogic.com/REST/POST/v1/search
     """
 
@@ -285,56 +269,45 @@ class SearchPostCall(_SearchCall):
         body : str | dict
             A string, structured, cts or combined query in XML or JSON format.
         q : str
-            A string query conforming to the Search API grammar.
-            This query is AND'd with the query(s) in the request body.
+            Search API string query, combined with the body query using AND.
         start : int
-            The index of the first result to return. The first result is index 1.
-            Default: 1.
+            One-based position of the first result to return (server default 1).
         page_length : int
-            The maximum number of results to return in this request.
-            Default: 10, or the length configured by the query options.
+            Number of results per page; the server uses 10 or the page length set in the
+            query options.
         options : str
-            The name of query options previously created via a PUT or POST
-            request to the /v1/config/query service.
+            Name of persistent query options installed through /v1/config/query.
         view : str
-            The view of the search results to return in the response.
-            Accepted values: facets, results, metadata, all, none.
-            Default: all for a normal search, none for a multi-document read.
+            Parts of the search response to include: facets, results, metadata, all or
+            none. The server includes all for a search and none for a multi-document
+            read.
         category : str | list
-            The category of data to fetch about the matching documents. Valid
-            categories: content (default), metadata, metadata-values, collections,
-            permissions, properties, and quality. You can only use this parameter
-            when making a multi-document read request.
+            Multi-document reads only: what to return for each match - content
+            (default), metadata (every category except content), metadata-values,
+            collections, permissions, properties or quality; several may be combined.
         database : str
-            Perform this operation on the named content database instead
-            of the default content database associated with the REST API instance.
-            Using an alternative database requires the "eval-in" privilege.
+            Content database to use instead of the REST server's default; requires the
+            ``eval-in`` privilege.
         data_format : str
-            Indicates the input and/or output content type, in conjunction with
-            or instead of the Content-type and Accept headers. The format
-            parameter always takes precedence over the Accept header.
-            Accepted values: json or xml.
+            ``json`` or ``xml``; sets the request and response format together with, or
+            instead of, the Content-Type and Accept headers, and wins over Accept.
         txid : str
-            The transaction identifier of the multi-statement transaction in which
-            to service this request.
+            Identifier of an open multi-statement transaction to run the request in.
         collection : str | list
-            Filter search results so they include only matches in the named
-            collection. Multiple collections are OR related.
+            Collection name(s) the matches must belong to; several names match any of
+            them.
         directory : str
-            Filter search results so they only include matches from documents in
-            the specified database directory.
+            Database directory the matching documents must be in.
         transform : str
-            Names a search result transformation previously installed via
-            the /transforms service. On a multi-document read request, the
-            transform is applied to each returned document as well as the search
-            response (if a search response is requested).
+            Name of an installed transform applied to the response; for a multi-document
+            read it also runs on every returned document.
         transform_params : dict
-            A transform parameter names and values. For example, { "myparam": 1 }.
+            Transform parameter names and values, passed to the named transform.
         timestamp : str
-            A timestamp returned in the ML-Effective-Timestamp header of a previous
-            request, to fetch search results at a fixed point-in-time.
+            Point-in-time to read at, typically the ML-Effective-Timestamp value of an
+            earlier response.
         forest_name : str | list
-            The name of forest(s) to which results should be limited.
+            Forest name(s) to restrict the results to.
         multipart : bool, default False
             Request a multi-document read (Accept: multipart/mixed) returning
             matching content and/or metadata instead of only search results.
@@ -410,12 +383,10 @@ class SearchDeleteCall(ApiCall):
         Parameters
         ----------
         database : str
-            Perform this operation on the named content database instead
-            of the default content database associated with the REST API instance.
-            Using an alternative database requires the "eval-in" privilege.
+            Content database to use instead of the REST server's default; requires the
+            ``eval-in`` privilege.
         txid : str
-            The transaction identifier of the multi-statement transaction in which
-            to service this request.
+            Identifier of an open multi-statement transaction to run the request in.
         collection : str
             Remove documents in the named collection.
         directory : str

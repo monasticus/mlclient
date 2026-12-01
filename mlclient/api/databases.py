@@ -48,7 +48,8 @@ class DatabasesApi:
         Parameters
         ----------
         data_format : str
-            The format of the returned data. Can be either html, json, or xml (default).
+            Response format, ``html``, ``json`` or ``xml`` (default, also for None); it
+            also sets the Accept header.
         view : str
             A specific view of the returned data.
             Can be schema, properties-schema, metrics, package, describe, or default.
@@ -118,17 +119,17 @@ class DatabasesApi:
     ) -> Response:
         """Retrieve information on the specified database.
 
-        The database can be identified either by ID or name.
+        The database is given by id or name.
 
         Documentation: https://docs.marklogic.com/REST/GET/manage/v2/databases/[id-or-name]
 
         Parameters
         ----------
         database : str
-            A database identifier. The database can be identified either by ID or name.
+            Database name or ID.
         data_format : str
-            The format of the returned data. Can be either html, json, or xml (default).
-            This parameter is not meaningful with view=edit.
+            Response format, ``html``, ``json`` or ``xml`` (default, also for None); it
+            also sets the Accept header. Ignored with view=edit.
         view : str
             A specific view of the returned data.
             Can be: properties-schema, package, describe, config, counts, edit, status,
@@ -163,15 +164,14 @@ class DatabasesApi:
     ) -> Response:
         """Clear or configure the specified database.
 
-        Can be used to clear the contents of the named database and to perform
-        various configuration operations on the database.
+        Runs an operation, such as clearing its content, on the database.
 
         Documentation: https://docs.marklogic.com/REST/POST/manage/v2/databases/[id-or-name]
 
         Parameters
         ----------
         database : str
-            A database identifier. The database can be identified either by ID or name.
+            Database name or ID.
         body : str | dict
             A database properties in XML or JSON format.
         timeout : httpx.Timeout | float | None, default unset
@@ -209,13 +209,11 @@ class DatabasesApi:
         Parameters
         ----------
         database : str
-            A database identifier. The database can be identified either by ID or name.
+            Database name or ID.
         forest_delete : str
-            Specifies to delete the forests attached to the database.
-            If unspecified, the forests will not be affected.
-            If "configuration" is specified, the forest configuration will be removed
-            but public forest data will remain.
-            If "data" is specified, the forest configuration and data will be removed.
+            What happens to the database's forests: untouched when omitted,
+            "configuration" drops only their configuration and keeps the data files,
+            "data" drops both.
         timeout : httpx.Timeout | float | None, default unset
             A per-request timeout for this call. Unset uses the client's
             configured timeout; None disables every HTTP timeout; a number sets
@@ -251,10 +249,10 @@ class DatabasesApi:
         Parameters
         ----------
         database : str
-            A database identifier. The database can be identified either by ID or name.
+            Database name or ID.
         data_format : str
-            The format of the returned data. Can be either json or xml (default).
-            This parameter overrides the Accept header if both are present.
+            Response format, ``html``, ``json`` or ``xml`` (default, also for None); it
+            also sets the Accept header.
         timeout : httpx.Timeout | float | None, default unset
             A per-request timeout for this call. Unset uses the client's
             configured timeout; None disables every HTTP timeout; a number sets
@@ -290,7 +288,7 @@ class DatabasesApi:
         Parameters
         ----------
         database : str
-            A database identifier. The database can be identified either by ID or name.
+            Database name or ID.
         body : str | dict
             A database properties in XML or JSON format.
         timeout : httpx.Timeout | float | None, default unset
@@ -335,7 +333,8 @@ class AsyncDatabasesApi:
         Parameters
         ----------
         data_format : str
-            The format of the returned data. Can be either html, json, or xml (default).
+            Response format, ``html``, ``json`` or ``xml`` (default, also for None); it
+            also sets the Accept header.
         view : str
             A specific view of the returned data.
             Can be schema, properties-schema, metrics, package, describe, or default.
@@ -405,17 +404,17 @@ class AsyncDatabasesApi:
     ) -> Response:
         """Retrieve information on the specified database.
 
-        The database can be identified either by ID or name.
+        The database is given by id or name.
 
         Documentation: https://docs.marklogic.com/REST/GET/manage/v2/databases/[id-or-name]
 
         Parameters
         ----------
         database : str
-            A database identifier. The database can be identified either by ID or name.
+            Database name or ID.
         data_format : str
-            The format of the returned data. Can be either html, json, or xml (default).
-            This parameter is not meaningful with view=edit.
+            Response format, ``html``, ``json`` or ``xml`` (default, also for None); it
+            also sets the Accept header. Ignored with view=edit.
         view : str
             A specific view of the returned data.
             Can be: properties-schema, package, describe, config, counts, edit, status,
@@ -450,15 +449,14 @@ class AsyncDatabasesApi:
     ) -> Response:
         """Clear or configure the specified database.
 
-        Can be used to clear the contents of the named database and to perform
-        various configuration operations on the database.
+        Runs an operation, such as clearing its content, on the database.
 
         Documentation: https://docs.marklogic.com/REST/POST/manage/v2/databases/[id-or-name]
 
         Parameters
         ----------
         database : str
-            A database identifier. The database can be identified either by ID or name.
+            Database name or ID.
         body : str | dict
             A database properties in XML or JSON format.
         timeout : httpx.Timeout | float | None, default unset
@@ -496,13 +494,11 @@ class AsyncDatabasesApi:
         Parameters
         ----------
         database : str
-            A database identifier. The database can be identified either by ID or name.
+            Database name or ID.
         forest_delete : str
-            Specifies to delete the forests attached to the database.
-            If unspecified, the forests will not be affected.
-            If "configuration" is specified, the forest configuration will be removed
-            but public forest data will remain.
-            If "data" is specified, the forest configuration and data will be removed.
+            What happens to the database's forests: untouched when omitted,
+            "configuration" drops only their configuration and keeps the data files,
+            "data" drops both.
         timeout : httpx.Timeout | float | None, default unset
             A per-request timeout for this call. Unset uses the client's
             configured timeout; None disables every HTTP timeout; a number sets
@@ -538,10 +534,10 @@ class AsyncDatabasesApi:
         Parameters
         ----------
         database : str
-            A database identifier. The database can be identified either by ID or name.
+            Database name or ID.
         data_format : str
-            The format of the returned data. Can be either json or xml (default).
-            This parameter overrides the Accept header if both are present.
+            Response format, ``html``, ``json`` or ``xml`` (default, also for None); it
+            also sets the Accept header.
         timeout : httpx.Timeout | float | None, default unset
             A per-request timeout for this call. Unset uses the client's
             configured timeout; None disables every HTTP timeout; a number sets
@@ -577,7 +573,7 @@ class AsyncDatabasesApi:
         Parameters
         ----------
         database : str
-            A database identifier. The database can be identified either by ID or name.
+            Database name or ID.
         body : str | dict
             A database properties in XML or JSON format.
         timeout : httpx.Timeout | float | None, default unset

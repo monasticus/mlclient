@@ -55,8 +55,8 @@ class GroupsApi:
         Parameters
         ----------
         data_format : str
-            The format of the returned data. Can be either html, json, or xml (default).
-            This value overrides the Accept header if both are present.
+            Response format, ``html``, ``json`` or ``xml`` (default, also for None); it
+            also sets the Accept header.
         view : str
             A specific view of the returned data. Can be schema, describe,
             or default. The schema view requires XML format.
@@ -141,8 +141,8 @@ class GroupsApi:
         group : str
             A group identifier. The group can be identified either by ID or name.
         data_format : str
-            The format of the returned data. Can be either html, json, or xml (default).
-            This value overrides the Accept header if both are present.
+            Response format, ``html``, ``json`` or ``xml`` (default, also for None); it
+            also sets the Accept header.
         view : str
             A specific view of the returned data. Can be properties-schema,
             describe, config, counts, edit, status, or default. The edit view
@@ -267,8 +267,8 @@ class GroupsApi:
         group : str
             A group identifier. The group can be identified either by ID or name.
         data_format : str
-            The format of the returned data. Can be either html, json, or xml (default).
-            This parameter overrides the Accept header if both are present.
+            Response format, ``html``, ``json`` or ``xml`` (default, also for None); it
+            also sets the Accept header.
         timeout : httpx.Timeout | float | None, default unset
             Per-request HTTP timeout. Unset uses the client configuration;
             None disables it; a number sets all four components; an
@@ -354,8 +354,8 @@ class AsyncGroupsApi:
         Parameters
         ----------
         data_format : str
-            The format of the returned data. Can be either html, json, or xml (default).
-            This value overrides the Accept header if both are present.
+            Response format, ``html``, ``json`` or ``xml`` (default, also for None); it
+            also sets the Accept header.
         view : str
             A specific view of the returned data. Can be schema, describe,
             or default. The schema view requires XML format.
@@ -440,8 +440,8 @@ class AsyncGroupsApi:
         group : str
             A group identifier. The group can be identified either by ID or name.
         data_format : str
-            The format of the returned data. Can be either html, json, or xml (default).
-            This value overrides the Accept header if both are present.
+            Response format, ``html``, ``json`` or ``xml`` (default, also for None); it
+            also sets the Accept header.
         view : str
             A specific view of the returned data. Can be properties-schema,
             describe, config, counts, edit, status, or default. The edit view
@@ -566,8 +566,8 @@ class AsyncGroupsApi:
         group : str
             A group identifier. The group can be identified either by ID or name.
         data_format : str
-            The format of the returned data. Can be either html, json, or xml (default).
-            This parameter overrides the Accept header if both are present.
+            Response format, ``html``, ``json`` or ``xml`` (default, also for None); it
+            also sets the Accept header.
         timeout : httpx.Timeout | float | None, default unset
             Per-request HTTP timeout. Unset uses the client configuration;
             None disables it; a number sets all four components; an

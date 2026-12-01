@@ -48,32 +48,28 @@ class ForestsApi:
     ) -> Response:
         """Retrieve data about the forests in the cluster.
 
-        The data returned depends on the view. If no view is specified, this
-        request returns a summary of the forests in the cluster.
+        The view parameter selects the level of detail, a summary by default.
 
         Documentation: https://docs.marklogic.com/REST/GET/manage/v2/forests
 
         Parameters
         ----------
         data_format : str
-            The format of the returned data. Can be either html, json, or xml (default).
+            Response format, ``html``, ``json`` or ``xml`` (default, also for None); it
+            also sets the Accept header.
         view : str
             A specific view of the returned data.
             Can be either describe, default, status, metrics, schema, storage,
             or properties-schema.
         database : str
-            Returns a summary of the forests for the specified database.
-            The database can be identified either by id or name.
+            Database (id or name) to limit the list to.
         group : str
-            Returns a summary of the forests for the specified group.
-            The group can be identified either by id or name.
+            Group (id or name) to limit the list to.
         host : str
-            Returns a summary of the forests for the specified host.
-            The host can be identified either by id or name.
+            Host (id or name) to limit the list to.
         full_refs : bool
-            If set to true, full detail is returned for all relationship references.
-            A value of false (the default) indicates to return detail only for first
-            references.
+            Whether to expand every relationship reference rather than only the first
+            ones (default false).
         timeout : httpx.Timeout | float | None, default unset
             A per-request timeout for this call. Unset uses the client's
             configured timeout; None disables every HTTP timeout; a number sets
@@ -109,10 +105,9 @@ class ForestsApi:
         wait_for_forest_to_mount: bool | None = None,
         timeout: httpx.Timeout | float | UnsetType | None = UNSET,
     ) -> Response:
-        """Create a new forest, including replicas if specified.
+        """Create a forest, with any replicas the body describes.
 
-        If a database id or database is included, attach the new forest(s)
-        to the database.
+        A database named in the body gets the new forest attached.
 
         Documentation: https://docs.marklogic.com/REST/POST/manage/v2/forests
 
@@ -121,8 +116,7 @@ class ForestsApi:
         body : str | dict
             A forest properties in XML or JSON format.
         wait_for_forest_to_mount : bool
-            Whether to wait for the new forest to mount before sending a response
-            to this request. Allowed values: true (default) or false.
+            Whether the response waits until the new forest is mounted (default true).
         timeout : httpx.Timeout | float | None, default unset
             A per-request timeout for this call. Unset uses the client's
             configured timeout; None disables every HTTP timeout; a number sets
@@ -153,10 +147,10 @@ class ForestsApi:
         *,
         timeout: httpx.Timeout | float | UnsetType | None = UNSET,
     ) -> Response:
-        """Perform an operation on one or more forests.
+        """Run a bulk operation on forests.
 
-        Such as combining multiple forests into a single new one, or migrating
-        the data in the forests to a new data directory.
+        For example merging several forests into one or moving forest data to another
+        directory.
 
         Documentation: https://docs.marklogic.com/REST/PUT/manage/v2/forests
 
@@ -195,16 +189,17 @@ class ForestsApi:
     ) -> Response:
         """Retrieve information about a forest.
 
-        The forest can be identified either by ID or name.
+        The forest is given by id or name.
 
         Documentation: https://docs.marklogic.com/REST/GET/manage/v2/forests/[id-or-name]
 
         Parameters
         ----------
         forest : str
-            A forest identifier. The forest can be identified either by ID or name.
+            Forest id or name.
         data_format : str
-            The format of the returned data. Can be either html, json, or xml (default).
+            Response format, ``html``, ``json`` or ``xml`` (default, also for None); it
+            also sets the Accept header.
         view : str
             A specific view of the returned data.
             Can be properties-schema, config, edit, package, describe, status,
@@ -237,18 +232,17 @@ class ForestsApi:
         *,
         timeout: httpx.Timeout | float | UnsetType | None = UNSET,
     ) -> Response:
-        """Initiate a state change on a forest, such as a merge, restart, or attach.
+        """Change the state of one forest, for example merge, restart or attach.
 
         Documentation: https://docs.marklogic.com/REST/POST/manage/v2/forests/[id-or-name]
 
         Parameters
         ----------
         forest : str
-            A forest identifier. The forest can be identified either by ID or name.
+            Forest id or name.
         body : dict
-            A list of properties. Need to include the 'state' property (the type
-            of state change to initiate).
-            Allowed values: clear, merge, restart, attach, detach, retire, employ.
+            Form properties; must contain 'state', one of clear, merge, restart, attach,
+            detach, retire or employ.
         timeout : httpx.Timeout | float | None, default unset
             A per-request timeout for this call. Unset uses the client's
             configured timeout; None disables every HTTP timeout; a number sets
@@ -285,16 +279,13 @@ class ForestsApi:
         Parameters
         ----------
         forest : str
-            A forest identifier. The forest can be identified either by ID or name.
+            Forest id or name.
         level : str
-            The type of state change to initiate. Allowed values: full, config-only.
-            A config-only deletion removes only the forest configuration;
-            the data contained in the forest remains on disk.
-            A full deletion removes both the forest configuration and the data.
+            Deletion depth: config-only drops the forest configuration but leaves its
+            files on disk, full drops both.
         replicas : str
-            Determines how to process the replicas.
-            Allowed values: detach to detach the replica but keep it; delete to detach
-            and delete the replica.
+            What to do with replicas: detach keeps them as standalone forests, delete
+            removes them as well.
         timeout : httpx.Timeout | float | None, default unset
             A per-request timeout for this call. Unset uses the client's
             configured timeout; None disables every HTTP timeout; a number sets
@@ -330,10 +321,10 @@ class ForestsApi:
         Parameters
         ----------
         forest : str
-            A forest identifier. The forest can be identified either by ID or name.
+            Forest id or name.
         data_format : str
-            The format of the returned data. Can be either json or xml (default).
-            This parameter overrides the Accept header if both are present.
+            Response format, ``html``, ``json`` or ``xml`` (default, also for None); it
+            also sets the Accept header.
         timeout : httpx.Timeout | float | None, default unset
             A per-request timeout for this call. Unset uses the client's
             configured timeout; None disables every HTTP timeout; a number sets
@@ -369,7 +360,7 @@ class ForestsApi:
         Parameters
         ----------
         forest : str
-            A forest identifier. The forest can be identified either by ID or name.
+            Forest id or name.
         body : str | dict
             A forest properties in XML or JSON format.
         timeout : httpx.Timeout | float | None, default unset
@@ -413,32 +404,28 @@ class AsyncForestsApi:
     ) -> Response:
         """Retrieve data about the forests in the cluster.
 
-        The data returned depends on the view. If no view is specified, this
-        request returns a summary of the forests in the cluster.
+        The view parameter selects the level of detail, a summary by default.
 
         Documentation: https://docs.marklogic.com/REST/GET/manage/v2/forests
 
         Parameters
         ----------
         data_format : str
-            The format of the returned data. Can be either html, json, or xml (default).
+            Response format, ``html``, ``json`` or ``xml`` (default, also for None); it
+            also sets the Accept header.
         view : str
             A specific view of the returned data.
             Can be either describe, default, status, metrics, schema, storage,
             or properties-schema.
         database : str
-            Returns a summary of the forests for the specified database.
-            The database can be identified either by id or name.
+            Database (id or name) to limit the list to.
         group : str
-            Returns a summary of the forests for the specified group.
-            The group can be identified either by id or name.
+            Group (id or name) to limit the list to.
         host : str
-            Returns a summary of the forests for the specified host.
-            The host can be identified either by id or name.
+            Host (id or name) to limit the list to.
         full_refs : bool
-            If set to true, full detail is returned for all relationship references.
-            A value of false (the default) indicates to return detail only for first
-            references.
+            Whether to expand every relationship reference rather than only the first
+            ones (default false).
         timeout : httpx.Timeout | float | None, default unset
             A per-request timeout for this call. Unset uses the client's
             configured timeout; None disables every HTTP timeout; a number sets
@@ -474,10 +461,9 @@ class AsyncForestsApi:
         wait_for_forest_to_mount: bool | None = None,
         timeout: httpx.Timeout | float | UnsetType | None = UNSET,
     ) -> Response:
-        """Create a new forest, including replicas if specified.
+        """Create a forest, with any replicas the body describes.
 
-        If a database id or database is included, attach the new forest(s)
-        to the database.
+        A database named in the body gets the new forest attached.
 
         Documentation: https://docs.marklogic.com/REST/POST/manage/v2/forests
 
@@ -486,8 +472,7 @@ class AsyncForestsApi:
         body : str | dict
             A forest properties in XML or JSON format.
         wait_for_forest_to_mount : bool
-            Whether to wait for the new forest to mount before sending a response
-            to this request. Allowed values: true (default) or false.
+            Whether the response waits until the new forest is mounted (default true).
         timeout : httpx.Timeout | float | None, default unset
             A per-request timeout for this call. Unset uses the client's
             configured timeout; None disables every HTTP timeout; a number sets
@@ -518,10 +503,10 @@ class AsyncForestsApi:
         *,
         timeout: httpx.Timeout | float | UnsetType | None = UNSET,
     ) -> Response:
-        """Perform an operation on one or more forests.
+        """Run a bulk operation on forests.
 
-        Such as combining multiple forests into a single new one, or migrating
-        the data in the forests to a new data directory.
+        For example merging several forests into one or moving forest data to another
+        directory.
 
         Documentation: https://docs.marklogic.com/REST/PUT/manage/v2/forests
 
@@ -560,16 +545,17 @@ class AsyncForestsApi:
     ) -> Response:
         """Retrieve information about a forest.
 
-        The forest can be identified either by ID or name.
+        The forest is given by id or name.
 
         Documentation: https://docs.marklogic.com/REST/GET/manage/v2/forests/[id-or-name]
 
         Parameters
         ----------
         forest : str
-            A forest identifier. The forest can be identified either by ID or name.
+            Forest id or name.
         data_format : str
-            The format of the returned data. Can be either html, json, or xml (default).
+            Response format, ``html``, ``json`` or ``xml`` (default, also for None); it
+            also sets the Accept header.
         view : str
             A specific view of the returned data.
             Can be properties-schema, config, edit, package, describe, status,
@@ -602,18 +588,17 @@ class AsyncForestsApi:
         *,
         timeout: httpx.Timeout | float | UnsetType | None = UNSET,
     ) -> Response:
-        """Initiate a state change on a forest, such as a merge, restart, or attach.
+        """Change the state of one forest, for example merge, restart or attach.
 
         Documentation: https://docs.marklogic.com/REST/POST/manage/v2/forests/[id-or-name]
 
         Parameters
         ----------
         forest : str
-            A forest identifier. The forest can be identified either by ID or name.
+            Forest id or name.
         body : dict
-            A list of properties. Need to include the 'state' property (the type
-            of state change to initiate).
-            Allowed values: clear, merge, restart, attach, detach, retire, employ.
+            Form properties; must contain 'state', one of clear, merge, restart, attach,
+            detach, retire or employ.
         timeout : httpx.Timeout | float | None, default unset
             A per-request timeout for this call. Unset uses the client's
             configured timeout; None disables every HTTP timeout; a number sets
@@ -650,16 +635,13 @@ class AsyncForestsApi:
         Parameters
         ----------
         forest : str
-            A forest identifier. The forest can be identified either by ID or name.
+            Forest id or name.
         level : str
-            The type of state change to initiate. Allowed values: full, config-only.
-            A config-only deletion removes only the forest configuration;
-            the data contained in the forest remains on disk.
-            A full deletion removes both the forest configuration and the data.
+            Deletion depth: config-only drops the forest configuration but leaves its
+            files on disk, full drops both.
         replicas : str
-            Determines how to process the replicas.
-            Allowed values: detach to detach the replica but keep it; delete to detach
-            and delete the replica.
+            What to do with replicas: detach keeps them as standalone forests, delete
+            removes them as well.
         timeout : httpx.Timeout | float | None, default unset
             A per-request timeout for this call. Unset uses the client's
             configured timeout; None disables every HTTP timeout; a number sets
@@ -695,10 +677,10 @@ class AsyncForestsApi:
         Parameters
         ----------
         forest : str
-            A forest identifier. The forest can be identified either by ID or name.
+            Forest id or name.
         data_format : str
-            The format of the returned data. Can be either json or xml (default).
-            This parameter overrides the Accept header if both are present.
+            Response format, ``html``, ``json`` or ``xml`` (default, also for None); it
+            also sets the Accept header.
         timeout : httpx.Timeout | float | None, default unset
             A per-request timeout for this call. Unset uses the client's
             configured timeout; None disables every HTTP timeout; a number sets
@@ -734,7 +716,7 @@ class AsyncForestsApi:
         Parameters
         ----------
         forest : str
-            A forest identifier. The forest can be identified either by ID or name.
+            Forest id or name.
         body : str | dict
             A forest properties in XML or JSON format.
         timeout : httpx.Timeout | float | None, default unset

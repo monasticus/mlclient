@@ -38,7 +38,7 @@ class DatabasesGetCall(ApiCall):
     An ApiCall implementation representing a single GET request
     to the /manage/v2/databases endpoint.
 
-    This resource address returns a summary of the databases in the cluster.
+    Lists the cluster's databases.
     Documentation of the REST Resource API: https://docs.marklogic.com/REST/GET/manage/v2/databases
     """
 
@@ -69,7 +69,8 @@ class DatabasesGetCall(ApiCall):
         Parameters
         ----------
         data_format : str
-            The format of the returned data. Can be either html, json, or xml (default).
+            Response format, ``html``, ``json`` or ``xml`` (default, also for None); it
+            also sets the Accept header.
         view : str
             A specific view of the returned data.
             Can be schema, properties-schema, metrics, package, describe, or default.
@@ -124,7 +125,7 @@ class DatabasesPostCall(ApiCall):
     An ApiCall implementation representing a single POST request
     to the /manage/v2/databases endpoint.
 
-    This resource address creates a new database in the cluster.
+    Adds a database to the cluster.
     Documentation of the REST Resource API: https://docs.marklogic.com/REST/POST/manage/v2/databases
     """
 
@@ -178,8 +179,7 @@ class DatabaseGetCall(ApiCall):
     An ApiCall implementation representing a single GET request
     to the /manage/v2/databases/{id|name} endpoint.
 
-    This resource address returns information on the specified database.
-    The database can be identified either by ID or name.
+    Reads one database, given by id or name.
     Documentation of the REST Resource API:
     https://docs.marklogic.com/REST/GET/manage/v2/databases/[id-or-name]
     """
@@ -215,10 +215,10 @@ class DatabaseGetCall(ApiCall):
         Parameters
         ----------
         database : str
-            A database identifier. The database can be identified either by ID or name.
+            Database name or ID.
         data_format : str
-            The format of the returned data. Can be either html, json, or xml (default).
-            This parameter is not meaningful with view=edit.
+            Response format, ``html``, ``json`` or ``xml`` (default, also for None); it
+            also sets the Accept header. Ignored with view=edit.
         view : str
             A specific view of the returned data.
             Can be: properties-schema, package, describe, config, counts, edit, status,
@@ -275,9 +275,8 @@ class DatabasePostCall(ApiCall):
     An ApiCall implementation representing a single POST request
     to the /manage/v2/databases/{id|name} endpoint.
 
-    This resource address can be used to clear the contents of the named database
-    and to perform various configuration operations on the database.
-    The database can be identified either by id or name.
+    Runs an operation, such as clearing its content, on one database given by id or
+    name.
     Documentation of the REST Resource API:
     https://docs.marklogic.com/REST/POST/manage/v2/databases/[id-or-name]
     """
@@ -296,7 +295,7 @@ class DatabasePostCall(ApiCall):
         Parameters
         ----------
         database : str
-            A database identifier. The database can be identified either by ID or name.
+            Database name or ID.
         body : str | dict
             A database properties in XML or JSON format.
         """
@@ -336,8 +335,7 @@ class DatabaseDeleteCall(ApiCall):
     An ApiCall implementation representing a single DELETE request
     to the /manage/v2/databases/{id|name} endpoint.
 
-    This resource address deletes the named database from the cluster.
-    The database can be identified either by id or name.
+    Removes one database, given by id or name, from the cluster.
     Documentation of the REST Resource API: https://docs.marklogic.com/REST/DELETE/manage/v2/databases/[id-or-name]
     """
 
@@ -359,13 +357,11 @@ class DatabaseDeleteCall(ApiCall):
         Parameters
         ----------
         database : str
-            A database identifier. The database can be identified either by ID or name.
+            Database name or ID.
         forest_delete : str
-            Specifies to delete the forests attached to the database.
-            If unspecified, the forests will not be affected.
-            If "configuration" is specified, the forest configuration will be removed
-            but public forest data will remain.
-            If "data" is specified, the forest configuration and data will be removed.
+            What happens to the database's forests: untouched when omitted,
+            "configuration" drops only their configuration and keeps the data files,
+            "data" drops both.
         """
         self._validate_params(forest_delete)
         super().__init__(method=constants.METHOD_DELETE)
@@ -402,8 +398,7 @@ class DatabasePropertiesGetCall(ApiCall):
     An ApiCall implementation representing a single GET request
     to the /manage/v2/databases/{id|name}/properties endpoint.
 
-    This resource address returns the modifiable properties of the named database.
-    The database can be identified either by ID or name.
+    Reads the editable properties of one database, given by id or name.
     Documentation of the REST Resource API:
     https://docs.marklogic.com/REST/GET/manage/v2/databases/[id-or-name]/properties
     """
@@ -426,10 +421,10 @@ class DatabasePropertiesGetCall(ApiCall):
         Parameters
         ----------
         database : str
-            A database identifier. The database can be identified either by ID or name.
+            Database name or ID.
         data_format : str
-            The format of the returned data. Can be either json or xml (default).
-            This parameter overrides the Accept header if both are present.
+            Response format, ``html``, ``json`` or ``xml`` (default, also for None); it
+            also sets the Accept header.
         """
         data_format = data_format if data_format is not None else "xml"
         self._validate_params(data_format)
@@ -473,9 +468,8 @@ class DatabasePropertiesPutCall(ApiCall):
     An ApiCall implementation representing a single PUT request
     to the /manage/v2/databases/{id|name}/properties endpoint.
 
-    This resource address modifies the properties of the named database.
-    The list of modifiable properties can be returned by the GET version
-    of this endpoint. The database can be identified either by id or name.
+    Updates the editable properties (as listed by the GET variant) of one database,
+    given by id or name.
     Documentation of the REST Resource API:
     https://docs.marklogic.com/REST/PUT/manage/v2/databases/[id-or-name]/properties
     """
@@ -494,7 +488,7 @@ class DatabasePropertiesPutCall(ApiCall):
         Parameters
         ----------
         database : str
-            A database identifier. The database can be identified either by ID or name.
+            Database name or ID.
         body : str | dict
             A database properties in XML or JSON format.
         """

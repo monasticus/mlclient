@@ -24,9 +24,8 @@ class Xdmp:
         Parameters
         ----------
         searchable : str | XqyExpression
-            The expression to check. This must be a partially searchable XPath
-            expression or a cts:search expression. Path strings are wrapped
-            internally and validated by MarkLogic before evaluation.
+            Expression to test: a partially searchable XPath or a cts:search call. Path
+            strings are wrapped internally and validated by MarkLogic before evaluation.
 
         Returns
         -------

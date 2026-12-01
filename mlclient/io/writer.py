@@ -57,7 +57,7 @@ class DocumentsWriter:
             Documents before it are already written.
         RuntimeError
             On Python versions before 3.13, if the output directory or a
-            document path contains a symbolic link loop.
+            written path contains a symbolic link loop.
         """
         for document in documents:
             await cls.write_document(document, output_path)
@@ -86,14 +86,26 @@ class DocumentsWriter:
         Raises
         ------
         ValueError
-            If the document URI maps to a path outside ``output_path``, also
-            through a symbolic link, or to the output directory itself. Nothing
-            is written then.
+            If the document URI maps to a path outside ``output_path``, or a
+            file it writes resolves outside it through a symbolic link, or the
+            URI maps to the output directory itself. Nothing is written then.
         RuntimeError
-            On Python versions before 3.13, if the output directory or the
-            document path contains a symbolic link loop.
+            On Python versions before 3.13, if the output directory or a
+            written path contains a symbolic link loop.
         """
-        doc_path = cls._document_path(cast("str", document.uri), Path(output_path))
+        uri = cast("str", document.uri)
+        doc_path = cls._document_path(uri, Path(output_path))
+        sidecar = (
+            None
+            if document.metadata is None
+            else cls._metadata_sidecar(document.metadata, doc_path)
+        )
+        written_paths = [doc_path.parent]
+        if document.content_bytes is not None:
+            written_paths.append(doc_path)
+        if sidecar is not None:
+            written_paths.append(sidecar[0])
+        cls._reject_symlinks_leaving_output(uri, Path(output_path), written_paths)
         doc_path.parent.mkdir(parents=True, exist_ok=True)
 
         if document.content_bytes is not None:
@@ -101,8 +113,11 @@ class DocumentsWriter:
             async with aiofiles.open(doc_path, mode="wb") as file:
                 await file.write(document.content_bytes)
 
-        if document.metadata is not None:
-            await cls._write_metadata(document.metadata, doc_path)
+        if sidecar is not None:
+            metadata_path, payload = sidecar
+            logger.fine("Writing metadata into file [%s]", metadata_path)
+            async with aiofiles.open(metadata_path, mode="wb") as file:
+                await file.write(payload)
 
     @classmethod
     def _document_path(
@@ -116,9 +131,8 @@ class DocumentsWriter:
         directory. Resolves the output directory first, preserving the meaning
         of symbolic links followed by ``..``. URI segments are then normalized
         lexically against that absolute directory, so ``..`` segments that stay
-        inside it are allowed. Finally the document file and both possible
-        metadata sidecars are resolved through existing symbolic links, which
-        must lead inside the output directory too.
+        inside it are allowed. Symbolic links below the output directory are
+        checked separately, for the files actually written.
 
         Parameters
         ----------
@@ -135,12 +149,11 @@ class DocumentsWriter:
         Raises
         ------
         ValueError
-            If the path is outside the output directory (``..`` segments, a
-            URI starting with ``//`` or a symbolic link leading outside) or is
-            the output directory itself.
+            If the path is outside the output directory (``..`` segments or a
+            URI starting with ``//``) or is the output directory itself.
         RuntimeError
-            On Python versions before 3.13, if the output directory or the
-            document path contains a symbolic link loop.
+            On Python versions before 3.13, if the output directory path
+            contains a symbolic link loop.
         """
         output_dir = output_path.resolve()
         doc_path = Path(os.path.normpath(output_dir / uri.removeprefix("/")))
@@ -150,32 +163,34 @@ class DocumentsWriter:
                 f"directory [{output_path}]"
             )
             raise ValueError(msg)
-        written_paths = (
-            doc_path,
-            doc_path.with_suffix(cls._JSON_METADATA_SUFFIX),
-            doc_path.with_suffix(cls._XML_METADATA_SUFFIX),
-        )
-        # ponytail: checked before writing, a symlink created meanwhile is missed
-        if not all(path.resolve().is_relative_to(output_dir) for path in written_paths):
-            msg = (
-                f"Document URI [{uri}] maps to a path outside the output directory "
-                f"[{output_path}]"
-            )
-            raise ValueError(msg)
+        if not doc_path.is_relative_to(output_dir):
+            raise ValueError(cls._outside_output_message(uri, output_path))
         return doc_path
 
     @classmethod
-    async def _write_metadata(
+    def _metadata_sidecar(
         cls,
         metadata: Metadata,
         doc_path: Path,
-    ) -> None:
-        """Write a document's metadata sidecar next to its content file.
+    ) -> tuple[Path, bytes]:
+        """Choose the path and payload of a document's metadata sidecar.
 
         Prefers the raw payload when available to avoid a re-serialization
         round-trip, picking the sidecar suffix from its format. Falls back to a
         JSON serialization when the metadata was built from fields or has
         already been parsed.
+
+        Parameters
+        ----------
+        metadata : Metadata
+            The document's metadata.
+        doc_path : Path
+            The path of the document file the sidecar accompanies.
+
+        Returns
+        -------
+        tuple[Path, bytes]
+            The sidecar path and the bytes to write into it.
         """
         raw = metadata.raw()
         if raw is not None:
@@ -188,11 +203,56 @@ class DocumentsWriter:
         else:
             payload = metadata.to_json_string().encode("utf-8")
             suffix = cls._JSON_METADATA_SUFFIX
+        return doc_path.with_suffix(suffix), payload
 
-        metadata_path = doc_path.with_suffix(suffix)
-        logger.fine("Writing metadata into file [%s]", metadata_path)
-        async with aiofiles.open(metadata_path, mode="wb") as file:
-            await file.write(payload)
+    @classmethod
+    def _reject_symlinks_leaving_output(
+        cls,
+        uri: str,
+        output_path: Path,
+        written_paths: list[Path],
+    ) -> None:
+        """Reject a write whose paths lead outside the output directory.
+
+        Each path is resolved through its existing symbolic links, so a linked
+        directory on the way or a file that is itself a link counts where it
+        points. Paths the write does not touch are not checked, so links there
+        do not block it.
+
+        Parameters
+        ----------
+        uri : str
+            The document URI, for the error message.
+        output_path : Path
+            A path to the output directory.
+        written_paths : list[Path]
+            The directory that will be created and the files that will be
+            written.
+
+        Raises
+        ------
+        ValueError
+            If any path resolves outside the output directory.
+        RuntimeError
+            On Python versions before 3.13, if a path contains a symbolic link
+            loop.
+        """
+        output_dir = output_path.resolve()
+        # ponytail: checked before writing, a symlink created meanwhile is missed
+        if not all(path.resolve().is_relative_to(output_dir) for path in written_paths):
+            raise ValueError(cls._outside_output_message(uri, output_path))
+
+    @classmethod
+    def _outside_output_message(
+        cls,
+        uri: str,
+        output_path: Path,
+    ) -> str:
+        """Describe a document URI that maps outside the output directory."""
+        return (
+            f"Document URI [{uri}] maps to a path outside the output directory "
+            f"[{output_path}]"
+        )
 
     @classmethod
     def _is_xml(

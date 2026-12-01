@@ -329,3 +329,51 @@ async def test_write_document_into_symlinked_output_directory(tmp_path):
     await DocumentsWriter.write_document(doc, tmp_path / "out")
 
     assert (tmp_path / "real" / "dir" / "doc-1.xml").read_bytes() == b"<root/>"
+
+
+XML_METADATA = b'<rapi:metadata xmlns:rapi="http://marklogic.com/rest-api"/>'
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize(
+    ("unused_link", "doc", "expected_files"),
+    [
+        (
+            "doc-1.metadata.xml",
+            Document.xml("/doc-1.xml", "<root/>"),
+            ["doc-1.xml"],
+        ),
+        (
+            "doc-1.metadata.xml",
+            Document.xml("/doc-1.xml", "<root/>", metadata=Metadata(collections=[])),
+            ["doc-1.metadata.json", "doc-1.xml"],
+        ),
+        (
+            "doc-1.metadata.json",
+            Document.xml("/doc-1.xml", "<root/>", metadata=Metadata(raw=XML_METADATA)),
+            ["doc-1.metadata.xml", "doc-1.xml"],
+        ),
+        (
+            "doc-1.xml",
+            Document.metadata_update("/doc-1.xml", Metadata(collections=[])),
+            ["doc-1.metadata.json"],
+        ),
+    ],
+)
+async def test_write_document_ignores_symlink_at_path_it_does_not_write(
+    tmp_path,
+    unused_link,
+    doc,
+    expected_files,
+):
+    output_path = tmp_path / "out"
+    output_path.mkdir()
+    victim = tmp_path / "victim.xml"
+    victim.write_bytes(b"KEEP")
+    (output_path / unused_link).symlink_to(victim)
+
+    await DocumentsWriter.write_document(doc, output_path)
+
+    written_files = [path for path in output_path.iterdir() if not path.is_symlink()]
+    assert sorted(path.name for path in written_files) == expected_files
+    assert victim.read_bytes() == b"KEEP"

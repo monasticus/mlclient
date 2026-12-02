@@ -56,8 +56,9 @@ ml version
 ```
 
 The `local` environment is the default. Use `-e dev` for another environment.
-`eval`, `invoke`, `http` and `sample` pretty-print XML and JSON with two-space indentation;
-pass `--no-pretty` to keep the original formatting.
+`eval`, `invoke` and `sample` pretty-print XML and JSON with two-space indentation;
+pass `--no-pretty` to keep the original formatting. `http` prints the original
+body by default; use `--pretty` to format it.
 A connection selector chooses where the request is sent; an operation target
 chooses what the server acts on. The distinction is explained below and on each
 command page.
@@ -79,6 +80,8 @@ Explicit names replace `local` and repeated names are used once.
 
 | Task | Command |
 | --- | --- |
+| Upgrade MLClient and installed skills | [`ml self update`](self/update.md) |
+| Install AI knowledge | [`ml install skill`](install/skill.md) |
 | Create or inspect project configuration | [`ml env`](env/index.md), with [`init`](env/init.md) and [`show`](env/show.md) |
 | Run XQuery or JavaScript | [`ml eval`](eval.md) |
 | Run a module installed in MarkLogic | [`ml invoke`](invoke.md) |

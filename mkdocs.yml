@@ -116,6 +116,12 @@ nav:
           - copy: cli/env/copy.md
           - remove: cli/env/remove.md
           - compare: cli/env/compare.md
+      - self:
+          - Overview: cli/self/index.md
+          - update: cli/self/update.md
+      - install:
+          - Overview: cli/install/index.md
+          - skill: cli/install/skill.md
       - eval: cli/eval.md
       - invoke: cli/invoke.md
       - http: cli/http.md
@@ -126,6 +132,7 @@ nav:
       - health: cli/health.md
       - version: cli/version.md
       - url: cli/url.md
+  - AI agents: ai-agents.md
   - Recipes: recipes.md
   - API reference: reference/
   - Community:

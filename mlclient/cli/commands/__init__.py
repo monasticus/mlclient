@@ -1,6 +1,8 @@
 """Command names and import paths for the CLI command loader."""
 
 COMMANDS: dict[str, str] = {
+    "self update": "mlclient.cli.commands.self_update.SelfUpdateCommand",
+    "install skill": "mlclient.cli.commands.install_skill.InstallSkillCommand",
     "logs": "mlclient.cli.commands.logs.LogsCommand",
     "eval": "mlclient.cli.commands.eval.EvalCommand",
     "invoke": "mlclient.cli.commands.invoke.InvokeCommand",

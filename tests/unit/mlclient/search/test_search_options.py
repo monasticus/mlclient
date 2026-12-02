@@ -11,7 +11,7 @@ from xml.etree.ElementTree import fromstring, register_namespace, tostring
 
 import pytest
 
-from mlclient.search import options
+from mlclient.search import opt, options, sq
 from mlclient.search.options import (
     ContainerConstraint,
     Control,
@@ -181,11 +181,24 @@ def test_search_options_control_rejects_a_non_finite_float(value):
     [
         (
             lambda: SearchOptions(WordConstraint("label", "label")),
-            ("word constraint target must be an Element, JsonProperty or Field"),
+            (
+                "word constraint target must be sq.element(...), "
+                "sq.json_property(...) or sq.field(...), not str"
+            ),
         ),
         (
             lambda: SearchOptions(ValueConstraint("label", None)),
-            ("value constraint target must be an Element, JsonProperty or Field"),
+            (
+                "value constraint target must be sq.element(...), "
+                "sq.json_property(...) or sq.field(...), not NoneType"
+            ),
+        ),
+        (
+            lambda: opt.value_constraint("formula", opt.value(sq.element("formula"))),
+            (
+                "value constraint target must be sq.element(...), "
+                "sq.json_property(...) or sq.field(...), not Value"
+            ),
         ),
         (
             lambda: SearchOptions(ContainerConstraint("place", Field("place"))),

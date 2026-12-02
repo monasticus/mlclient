@@ -1,9 +1,9 @@
 xquery version "1.0-ml";
 module namespace extension = "http://marklogic.com/rest-api/resource/catalog";
 
-import module namespace catalog = "urn:example:catalog"
+import module namespace catalog = "https://example.com/catalog"
     at "/catalog-example/catalog-lib.xqy";
-import module namespace const = "urn:example:catalog:constants"
+import module namespace const = "https://example.com/catalog/constants"
     at "/catalog-example/constants.xqy";
 
 declare namespace rapi = "http://marklogic.com/rest-api";

@@ -1657,7 +1657,10 @@ def _term_target(
         not an Attribute of an Element target.
     """
     if not isinstance(target, (Element, JsonProperty, Field)):
-        message = f"{kind} constraint target must be an Element, JsonProperty or Field"
+        message = (
+            f"{kind} constraint target must be sq.element(...), "
+            f"sq.json_property(...) or sq.field(...), not {type(target).__name__}"
+        )
         raise TypeError(message)
     if attribute is not None and (
         not isinstance(target, Element) or not isinstance(attribute, Attribute)

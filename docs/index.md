@@ -33,11 +33,13 @@ hosts, async usage and CLI setup.
 | --- | --- |
 | Python API | Connect to MarkLogic, administer servers and work with data from Python scripts, services and custom tools. |
 | CLI | Access connection, administration and development tools from the terminal or shell scripts. |
+| AI agents | Teach your coding agent MLClient and MarkLogic's REST API with `ml install skill`. |
 
 [The Python guide](guides/clients.md) helps choose between `ml.documents`,
 `ml.rest.documents` and `ml.http`. [The CLI guide](cli/index.md) gets a project
 connected without writing Python. [Recipes](recipes.md) show metadata cleanup,
-concurrent evaluations and a custom application API.
+concurrent evaluations and a custom application API. [AI agents](ai-agents.md)
+installs MLClient knowledge for Claude Code, Codex, Cursor or GitHub Copilot.
 Repeat `-e` to compare environments with `eval`, `invoke`, `http`, `sample`, `health`,
 `version` or `url`, for example `ml health -e dev -e test`.
 
@@ -62,6 +64,7 @@ MLClient began roughly eight months before the MarkLogic Python Client and
 continued as an independent project after a development break. Its focus includes
 async usage, composable client layers and command-line workflows. The
 [background page](community/about.md) explains the motivation and links to the MarkLogic
-client as another option.
+client as another option. MLClient is not affiliated with or endorsed by Progress
+Software Corporation; MarkLogic is a trademark of Progress Software Corporation.
 
 To help improve the project, read the [contribution guide](community/contributing.md).

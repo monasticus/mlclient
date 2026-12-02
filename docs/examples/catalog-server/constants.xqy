@@ -1,5 +1,5 @@
 xquery version "1.0-ml";
-module namespace const = "urn:example:catalog:constants";
+module namespace const = "https://example.com/catalog/constants";
 
 declare variable $const:METHOD_GET as xs:string := "GET";
 declare variable $const:METHOD_POST as xs:string := "POST";

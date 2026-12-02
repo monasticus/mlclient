@@ -59,7 +59,7 @@ ml = "mlclient.cli:main"
 
 [tool.poetry]
 packages = [{include = "mlclient"}]
-include = ["mlclient/resources/*", "mlclient/py.typed"]
+include = [{path = "mlclient/resources", format = ["sdist", "wheel"]}, "mlclient/py.typed"]
 
 [tool.poetry.group.dev.dependencies]
 ruff = "*"

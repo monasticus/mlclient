@@ -1,7 +1,7 @@
 xquery version "1.0-ml";
-module namespace catalog = "urn:example:catalog";
+module namespace catalog = "https://example.com/catalog";
 
-import module namespace const = "urn:example:catalog:constants"
+import module namespace const = "https://example.com/catalog/constants"
     at "/catalog-example/constants.xqy";
 
 declare private variable $catalog:INVALID_SKU_MESSAGE as xs:string :=

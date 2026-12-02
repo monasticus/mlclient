@@ -107,6 +107,8 @@ ml trace-events                           # Inspect the group's trace events
 ml url qc                                 # Print and copy the QConsole URL
 ml health                                 # Check HealthCheck readiness
 ml version                                # Read the server version
+ml install skill claude                   # Teach a coding agent MLClient
+ml self update                            # Upgrade MLClient and its skills
 ```
 
 You can import an ml-gradle configuration or discover App Servers from a host.
@@ -120,6 +122,17 @@ Repeat `-e` to compare environments with `eval`, `invoke`, `http`, `sample`, `he
 `version` or `url`, for example `ml health -e dev -e test`.
 
 Read the [CLI guide](https://monasticus.github.io/mlclient/latest/cli/).
+
+## Use it from a coding agent
+
+```sh
+ml install skill claude    # or codex, cursor, copilot
+```
+
+The installed skill teaches the agent the CLI and Python API, correct sync and
+async usage, and which MLClient method covers each MarkLogic REST endpoint.
+`ml self update` upgrades MLClient and refreshes installed skills. See
+[AI agents](https://monasticus.github.io/mlclient/latest/ai-agents/).
 
 ## Background and stability
 
@@ -136,5 +149,7 @@ Starting with 1.0.0, stable public APIs and CLI commands follow SemVer.
 See the [stability policy](https://monasticus.github.io/mlclient/latest/community/stability/)
 and [release notes](https://github.com/monasticus/mlclient/releases).
 
-MLClient is independently maintained and licensed under MIT. Contributions are
-welcome: see [CONTRIBUTING.md](CONTRIBUTING.md).
+MLClient is independently maintained and licensed under MIT. It is not affiliated
+with or endorsed by Progress Software Corporation; MarkLogic is a trademark of
+Progress Software Corporation. Contributions are welcome: see
+[CONTRIBUTING.md](CONTRIBUTING.md).

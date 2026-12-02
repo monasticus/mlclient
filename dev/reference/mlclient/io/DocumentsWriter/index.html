@@ -16390,10 +16390,13 @@
     <div class="doc doc-contents ">
 
         <p>Write documents to files under a path.</p>
-<p>Each document is written to <code>output_path</code> joined with its URI. When a
-document carries metadata, a <code>.metadata.json</code> or <code>.metadata.xml</code>
-sidecar is written alongside it - the suffix matches the format of the
-metadata payload so a round-trip through DocumentsLoader preserves it.</p>
+<p>Each document is written to <code>output_path</code> joined with its URI, without
+the URI's leading <code>/</code> when present: <code>/dir/doc.xml</code> and <code>dir/doc.xml</code>
+are both written to <code>&lt;output_path&gt;/dir/doc.xml</code>. When a document carries
+metadata, a <code>.metadata.json</code> or <code>.metadata.xml</code> sidecar is written
+alongside it - the suffix matches the format of the metadata payload so a
+round-trip through DocumentsLoader preserves it. DocumentsLoader loads
+both URI forms back as <code>/dir/doc.xml</code>.</p>
 
 
 <p><span class="doc-section-title">Parameters:</span></p>
@@ -16428,7 +16431,7 @@ metadata payload so a round-trip through DocumentsLoader preserves it.</p>
                 <code>output_path</code>
             </td>
             <td>
-                  <code><span title="str">str</span></code>
+                  <code><span title="str">str</span> | <span title="pathlib.Path">Path</span></code>
             </td>
             <td>
               <div class="doc-md-description">
@@ -16443,10 +16446,45 @@ metadata payload so a round-trip through DocumentsLoader preserves it.</p>
     </table>
 
 
+<p><span class="doc-section-title">Raises:</span></p>
+    <table>
+      <thead>
+        <tr>
+          <th>Type</th>
+          <th>Description</th>
+        </tr>
+      </thead>
+      <tbody>
+          <tr class="doc-section-item">
+            <td>
+                  <code><span title="ValueError">ValueError</span></code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>If a document URI maps to a path outside <code>output_path</code>, also
+through a symbolic link, or to the output directory itself.
+Documents before it are already written.</p>
+              </div>
+            </td>
+          </tr>
+          <tr class="doc-section-item">
+            <td>
+                  <code><span title="RuntimeError">RuntimeError</span></code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>On Python versions before 3.13, if the output directory or a
+written path contains a symbolic link loop.</p>
+              </div>
+            </td>
+          </tr>
+      </tbody>
+    </table>
+
+
             <details class="mkdocstrings-source">
               <summary>Source code in <code>mlclient/io/writer.py</code></summary>
-              <div class="highlight"><table class="highlighttable"><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal"><a href="#__codelineno-0-28">28</a></span>
-<span class="normal"><a href="#__codelineno-0-29">29</a></span>
+              <div class="highlight"><table class="highlighttable"><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal"><a href="#__codelineno-0-29">29</a></span>
 <span class="normal"><a href="#__codelineno-0-30">30</a></span>
 <span class="normal"><a href="#__codelineno-0-31">31</a></span>
 <span class="normal"><a href="#__codelineno-0-32">32</a></span>
@@ -16466,28 +16504,55 @@ metadata payload so a round-trip through DocumentsLoader preserves it.</p>
 <span class="normal"><a href="#__codelineno-0-46">46</a></span>
 <span class="normal"><a href="#__codelineno-0-47">47</a></span>
 <span class="normal"><a href="#__codelineno-0-48">48</a></span>
-<span class="normal"><a href="#__codelineno-0-49">49</a></span></pre></div></td><td class="code"><div><pre><span></span><code><a id="__codelineno-0-28" name="__codelineno-0-28"></a><span class="nd">@classmethod</span>
-<a id="__codelineno-0-29" name="__codelineno-0-29"></a><span class="k">async</span> <span class="k">def</span><span class="w"> </span><span class="nf">write</span><span class="p">(</span>
-<a id="__codelineno-0-30" name="__codelineno-0-30"></a>    <span class="bp">cls</span><span class="p">,</span>
-<a id="__codelineno-0-31" name="__codelineno-0-31"></a>    <span class="n">documents</span><span class="p">:</span> <span class="n">Iterable</span><span class="p">[</span><span class="n">Document</span><span class="p">],</span>
-<a id="__codelineno-0-32" name="__codelineno-0-32"></a>    <span class="n">output_path</span><span class="p">:</span> <span class="nb">str</span> <span class="o">|</span> <span class="n">Path</span><span class="p">,</span>
-<a id="__codelineno-0-33" name="__codelineno-0-33"></a><span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
-<a id="__codelineno-0-34" name="__codelineno-0-34"></a><span class="w">    </span><span class="sd">&quot;&quot;&quot;Write documents to files under a path.</span>
-<a id="__codelineno-0-35" name="__codelineno-0-35"></a>
-<a id="__codelineno-0-36" name="__codelineno-0-36"></a><span class="sd">    Each document is written to ``output_path`` joined with its URI. When a</span>
-<a id="__codelineno-0-37" name="__codelineno-0-37"></a><span class="sd">    document carries metadata, a ``.metadata.json`` or ``.metadata.xml``</span>
-<a id="__codelineno-0-38" name="__codelineno-0-38"></a><span class="sd">    sidecar is written alongside it - the suffix matches the format of the</span>
-<a id="__codelineno-0-39" name="__codelineno-0-39"></a><span class="sd">    metadata payload so a round-trip through DocumentsLoader preserves it.</span>
-<a id="__codelineno-0-40" name="__codelineno-0-40"></a>
-<a id="__codelineno-0-41" name="__codelineno-0-41"></a><span class="sd">    Parameters</span>
-<a id="__codelineno-0-42" name="__codelineno-0-42"></a><span class="sd">    ----------</span>
-<a id="__codelineno-0-43" name="__codelineno-0-43"></a><span class="sd">    documents : Iterable[Document]</span>
-<a id="__codelineno-0-44" name="__codelineno-0-44"></a><span class="sd">        The documents to write.</span>
-<a id="__codelineno-0-45" name="__codelineno-0-45"></a><span class="sd">    output_path : str</span>
-<a id="__codelineno-0-46" name="__codelineno-0-46"></a><span class="sd">        A path to the output directory.</span>
-<a id="__codelineno-0-47" name="__codelineno-0-47"></a><span class="sd">    &quot;&quot;&quot;</span>
-<a id="__codelineno-0-48" name="__codelineno-0-48"></a>    <span class="k">for</span> <span class="n">document</span> <span class="ow">in</span> <span class="n">documents</span><span class="p">:</span>
-<a id="__codelineno-0-49" name="__codelineno-0-49"></a>        <span class="k">await</span> <span class="bp">cls</span><span class="o">.</span><span class="n">write_document</span><span class="p">(</span><span class="n">document</span><span class="p">,</span> <span class="n">output_path</span><span class="p">)</span>
+<span class="normal"><a href="#__codelineno-0-49">49</a></span>
+<span class="normal"><a href="#__codelineno-0-50">50</a></span>
+<span class="normal"><a href="#__codelineno-0-51">51</a></span>
+<span class="normal"><a href="#__codelineno-0-52">52</a></span>
+<span class="normal"><a href="#__codelineno-0-53">53</a></span>
+<span class="normal"><a href="#__codelineno-0-54">54</a></span>
+<span class="normal"><a href="#__codelineno-0-55">55</a></span>
+<span class="normal"><a href="#__codelineno-0-56">56</a></span>
+<span class="normal"><a href="#__codelineno-0-57">57</a></span>
+<span class="normal"><a href="#__codelineno-0-58">58</a></span>
+<span class="normal"><a href="#__codelineno-0-59">59</a></span>
+<span class="normal"><a href="#__codelineno-0-60">60</a></span>
+<span class="normal"><a href="#__codelineno-0-61">61</a></span>
+<span class="normal"><a href="#__codelineno-0-62">62</a></span>
+<span class="normal"><a href="#__codelineno-0-63">63</a></span></pre></div></td><td class="code"><div><pre><span></span><code><a id="__codelineno-0-29" name="__codelineno-0-29"></a><span class="nd">@classmethod</span>
+<a id="__codelineno-0-30" name="__codelineno-0-30"></a><span class="k">async</span> <span class="k">def</span><span class="w"> </span><span class="nf">write</span><span class="p">(</span>
+<a id="__codelineno-0-31" name="__codelineno-0-31"></a>    <span class="bp">cls</span><span class="p">,</span>
+<a id="__codelineno-0-32" name="__codelineno-0-32"></a>    <span class="n">documents</span><span class="p">:</span> <span class="n">Iterable</span><span class="p">[</span><span class="n">Document</span><span class="p">],</span>
+<a id="__codelineno-0-33" name="__codelineno-0-33"></a>    <span class="n">output_path</span><span class="p">:</span> <span class="nb">str</span> <span class="o">|</span> <span class="n">Path</span><span class="p">,</span>
+<a id="__codelineno-0-34" name="__codelineno-0-34"></a><span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
+<a id="__codelineno-0-35" name="__codelineno-0-35"></a><span class="w">    </span><span class="sd">&quot;&quot;&quot;Write documents to files under a path.</span>
+<a id="__codelineno-0-36" name="__codelineno-0-36"></a>
+<a id="__codelineno-0-37" name="__codelineno-0-37"></a><span class="sd">    Each document is written to ``output_path`` joined with its URI, without</span>
+<a id="__codelineno-0-38" name="__codelineno-0-38"></a><span class="sd">    the URI&#39;s leading ``/`` when present: ``/dir/doc.xml`` and ``dir/doc.xml``</span>
+<a id="__codelineno-0-39" name="__codelineno-0-39"></a><span class="sd">    are both written to ``&lt;output_path&gt;/dir/doc.xml``. When a document carries</span>
+<a id="__codelineno-0-40" name="__codelineno-0-40"></a><span class="sd">    metadata, a ``.metadata.json`` or ``.metadata.xml`` sidecar is written</span>
+<a id="__codelineno-0-41" name="__codelineno-0-41"></a><span class="sd">    alongside it - the suffix matches the format of the metadata payload so a</span>
+<a id="__codelineno-0-42" name="__codelineno-0-42"></a><span class="sd">    round-trip through DocumentsLoader preserves it. DocumentsLoader loads</span>
+<a id="__codelineno-0-43" name="__codelineno-0-43"></a><span class="sd">    both URI forms back as ``/dir/doc.xml``.</span>
+<a id="__codelineno-0-44" name="__codelineno-0-44"></a>
+<a id="__codelineno-0-45" name="__codelineno-0-45"></a><span class="sd">    Parameters</span>
+<a id="__codelineno-0-46" name="__codelineno-0-46"></a><span class="sd">    ----------</span>
+<a id="__codelineno-0-47" name="__codelineno-0-47"></a><span class="sd">    documents : Iterable[Document]</span>
+<a id="__codelineno-0-48" name="__codelineno-0-48"></a><span class="sd">        The documents to write.</span>
+<a id="__codelineno-0-49" name="__codelineno-0-49"></a><span class="sd">    output_path : str | Path</span>
+<a id="__codelineno-0-50" name="__codelineno-0-50"></a><span class="sd">        A path to the output directory.</span>
+<a id="__codelineno-0-51" name="__codelineno-0-51"></a>
+<a id="__codelineno-0-52" name="__codelineno-0-52"></a><span class="sd">    Raises</span>
+<a id="__codelineno-0-53" name="__codelineno-0-53"></a><span class="sd">    ------</span>
+<a id="__codelineno-0-54" name="__codelineno-0-54"></a><span class="sd">    ValueError</span>
+<a id="__codelineno-0-55" name="__codelineno-0-55"></a><span class="sd">        If a document URI maps to a path outside ``output_path``, also</span>
+<a id="__codelineno-0-56" name="__codelineno-0-56"></a><span class="sd">        through a symbolic link, or to the output directory itself.</span>
+<a id="__codelineno-0-57" name="__codelineno-0-57"></a><span class="sd">        Documents before it are already written.</span>
+<a id="__codelineno-0-58" name="__codelineno-0-58"></a><span class="sd">    RuntimeError</span>
+<a id="__codelineno-0-59" name="__codelineno-0-59"></a><span class="sd">        On Python versions before 3.13, if the output directory or a</span>
+<a id="__codelineno-0-60" name="__codelineno-0-60"></a><span class="sd">        written path contains a symbolic link loop.</span>
+<a id="__codelineno-0-61" name="__codelineno-0-61"></a><span class="sd">    &quot;&quot;&quot;</span>
+<a id="__codelineno-0-62" name="__codelineno-0-62"></a>    <span class="k">for</span> <span class="n">document</span> <span class="ow">in</span> <span class="n">documents</span><span class="p">:</span>
+<a id="__codelineno-0-63" name="__codelineno-0-63"></a>        <span class="k">await</span> <span class="bp">cls</span><span class="o">.</span><span class="n">write_document</span><span class="p">(</span><span class="n">document</span><span class="p">,</span> <span class="n">output_path</span><span class="p">)</span>
 </code></pre></div></td></tr></table></div>
             </details>
     </div>
@@ -16515,10 +16580,11 @@ metadata payload so a round-trip through DocumentsLoader preserves it.</p>
     <div class="doc doc-contents ">
 
         <p>Write a single document to a file under a path.</p>
-<p>For content-bearing documents writes the content body and, when
-present, a metadata sidecar. For metadata-only documents
-(<code>MetadataDocument</code>, whose <code>content_bytes</code> is None) writes the
-sidecar without a content file.</p>
+<p>The file path is <code>output_path</code> joined with the document URI, without
+the URI's leading <code>/</code> when present. For content-bearing documents
+writes the content body and, when present, a metadata sidecar. For
+metadata-only documents (<code>MetadataDocument</code>, whose <code>content_bytes</code>
+is None) writes the sidecar without a content file.</p>
 
 
 <p><span class="doc-section-title">Parameters:</span></p>
@@ -16553,7 +16619,7 @@ sidecar without a content file.</p>
                 <code>output_path</code>
             </td>
             <td>
-                  <code><span title="str">str</span></code>
+                  <code><span title="str">str</span> | <span title="pathlib.Path">Path</span></code>
             </td>
             <td>
               <div class="doc-md-description">
@@ -16568,67 +16634,155 @@ sidecar without a content file.</p>
     </table>
 
 
+<p><span class="doc-section-title">Raises:</span></p>
+    <table>
+      <thead>
+        <tr>
+          <th>Type</th>
+          <th>Description</th>
+        </tr>
+      </thead>
+      <tbody>
+          <tr class="doc-section-item">
+            <td>
+                  <code><span title="ValueError">ValueError</span></code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>If the document URI maps to a path outside <code>output_path</code>, or a
+file it writes resolves outside it through a symbolic link, or the
+URI maps to the output directory itself. Nothing is written then.</p>
+              </div>
+            </td>
+          </tr>
+          <tr class="doc-section-item">
+            <td>
+                  <code><span title="RuntimeError">RuntimeError</span></code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>On Python versions before 3.13, if the output directory or a
+written path contains a symbolic link loop.</p>
+              </div>
+            </td>
+          </tr>
+      </tbody>
+    </table>
+
+
             <details class="mkdocstrings-source">
               <summary>Source code in <code>mlclient/io/writer.py</code></summary>
-              <div class="highlight"><table class="highlighttable"><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal"><a href="#__codelineno-0-51">51</a></span>
-<span class="normal"><a href="#__codelineno-0-52">52</a></span>
-<span class="normal"><a href="#__codelineno-0-53">53</a></span>
-<span class="normal"><a href="#__codelineno-0-54">54</a></span>
-<span class="normal"><a href="#__codelineno-0-55">55</a></span>
-<span class="normal"><a href="#__codelineno-0-56">56</a></span>
-<span class="normal"><a href="#__codelineno-0-57">57</a></span>
-<span class="normal"><a href="#__codelineno-0-58">58</a></span>
-<span class="normal"><a href="#__codelineno-0-59">59</a></span>
-<span class="normal"><a href="#__codelineno-0-60">60</a></span>
-<span class="normal"><a href="#__codelineno-0-61">61</a></span>
-<span class="normal"><a href="#__codelineno-0-62">62</a></span>
-<span class="normal"><a href="#__codelineno-0-63">63</a></span>
-<span class="normal"><a href="#__codelineno-0-64">64</a></span>
-<span class="normal"><a href="#__codelineno-0-65">65</a></span>
-<span class="normal"><a href="#__codelineno-0-66">66</a></span>
-<span class="normal"><a href="#__codelineno-0-67">67</a></span>
-<span class="normal"><a href="#__codelineno-0-68">68</a></span>
-<span class="normal"><a href="#__codelineno-0-69">69</a></span>
-<span class="normal"><a href="#__codelineno-0-70">70</a></span>
-<span class="normal"><a href="#__codelineno-0-71">71</a></span>
-<span class="normal"><a href="#__codelineno-0-72">72</a></span>
-<span class="normal"><a href="#__codelineno-0-73">73</a></span>
-<span class="normal"><a href="#__codelineno-0-74">74</a></span>
-<span class="normal"><a href="#__codelineno-0-75">75</a></span>
-<span class="normal"><a href="#__codelineno-0-76">76</a></span>
-<span class="normal"><a href="#__codelineno-0-77">77</a></span>
-<span class="normal"><a href="#__codelineno-0-78">78</a></span>
-<span class="normal"><a href="#__codelineno-0-79">79</a></span>
-<span class="normal"><a href="#__codelineno-0-80">80</a></span></pre></div></td><td class="code"><div><pre><span></span><code><a id="__codelineno-0-51" name="__codelineno-0-51"></a><span class="nd">@classmethod</span>
-<a id="__codelineno-0-52" name="__codelineno-0-52"></a><span class="k">async</span> <span class="k">def</span><span class="w"> </span><span class="nf">write_document</span><span class="p">(</span>
-<a id="__codelineno-0-53" name="__codelineno-0-53"></a>    <span class="bp">cls</span><span class="p">,</span>
-<a id="__codelineno-0-54" name="__codelineno-0-54"></a>    <span class="n">document</span><span class="p">:</span> <span class="n">Document</span><span class="p">,</span>
-<a id="__codelineno-0-55" name="__codelineno-0-55"></a>    <span class="n">output_path</span><span class="p">:</span> <span class="nb">str</span> <span class="o">|</span> <span class="n">Path</span><span class="p">,</span>
-<a id="__codelineno-0-56" name="__codelineno-0-56"></a><span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
-<a id="__codelineno-0-57" name="__codelineno-0-57"></a><span class="w">    </span><span class="sd">&quot;&quot;&quot;Write a single document to a file under a path.</span>
-<a id="__codelineno-0-58" name="__codelineno-0-58"></a>
-<a id="__codelineno-0-59" name="__codelineno-0-59"></a><span class="sd">    For content-bearing documents writes the content body and, when</span>
-<a id="__codelineno-0-60" name="__codelineno-0-60"></a><span class="sd">    present, a metadata sidecar. For metadata-only documents</span>
-<a id="__codelineno-0-61" name="__codelineno-0-61"></a><span class="sd">    (``MetadataDocument``, whose ``content_bytes`` is None) writes the</span>
-<a id="__codelineno-0-62" name="__codelineno-0-62"></a><span class="sd">    sidecar without a content file.</span>
-<a id="__codelineno-0-63" name="__codelineno-0-63"></a>
-<a id="__codelineno-0-64" name="__codelineno-0-64"></a><span class="sd">    Parameters</span>
-<a id="__codelineno-0-65" name="__codelineno-0-65"></a><span class="sd">    ----------</span>
-<a id="__codelineno-0-66" name="__codelineno-0-66"></a><span class="sd">    document : Document</span>
-<a id="__codelineno-0-67" name="__codelineno-0-67"></a><span class="sd">        The document to write.</span>
-<a id="__codelineno-0-68" name="__codelineno-0-68"></a><span class="sd">    output_path : str</span>
-<a id="__codelineno-0-69" name="__codelineno-0-69"></a><span class="sd">        A path to the output directory.</span>
-<a id="__codelineno-0-70" name="__codelineno-0-70"></a><span class="sd">    &quot;&quot;&quot;</span>
-<a id="__codelineno-0-71" name="__codelineno-0-71"></a>    <span class="n">doc_path</span> <span class="o">=</span> <span class="n">Path</span><span class="p">(</span><span class="n">output_path</span><span class="p">)</span> <span class="o">/</span> <span class="n">cast</span><span class="p">(</span><span class="s2">&quot;str&quot;</span><span class="p">,</span> <span class="n">document</span><span class="o">.</span><span class="n">uri</span><span class="p">)[</span><span class="mi">1</span><span class="p">:]</span>
-<a id="__codelineno-0-72" name="__codelineno-0-72"></a>    <span class="n">doc_path</span><span class="o">.</span><span class="n">parent</span><span class="o">.</span><span class="n">mkdir</span><span class="p">(</span><span class="n">parents</span><span class="o">=</span><span class="kc">True</span><span class="p">,</span> <span class="n">exist_ok</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
-<a id="__codelineno-0-73" name="__codelineno-0-73"></a>
-<a id="__codelineno-0-74" name="__codelineno-0-74"></a>    <span class="k">if</span> <span class="n">document</span><span class="o">.</span><span class="n">content_bytes</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
-<a id="__codelineno-0-75" name="__codelineno-0-75"></a>        <span class="n">logger</span><span class="o">.</span><span class="n">fine</span><span class="p">(</span><span class="s2">&quot;Writing data into file [</span><span class="si">%s</span><span class="s2">]&quot;</span><span class="p">,</span> <span class="n">doc_path</span><span class="p">)</span>
-<a id="__codelineno-0-76" name="__codelineno-0-76"></a>        <span class="k">async</span> <span class="k">with</span> <span class="n">aiofiles</span><span class="o">.</span><span class="n">open</span><span class="p">(</span><span class="n">doc_path</span><span class="p">,</span> <span class="n">mode</span><span class="o">=</span><span class="s2">&quot;wb&quot;</span><span class="p">)</span> <span class="k">as</span> <span class="n">file</span><span class="p">:</span>
-<a id="__codelineno-0-77" name="__codelineno-0-77"></a>            <span class="k">await</span> <span class="n">file</span><span class="o">.</span><span class="n">write</span><span class="p">(</span><span class="n">document</span><span class="o">.</span><span class="n">content_bytes</span><span class="p">)</span>
+              <div class="highlight"><table class="highlighttable"><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal"><a href="#__codelineno-0-65"> 65</a></span>
+<span class="normal"><a href="#__codelineno-0-66"> 66</a></span>
+<span class="normal"><a href="#__codelineno-0-67"> 67</a></span>
+<span class="normal"><a href="#__codelineno-0-68"> 68</a></span>
+<span class="normal"><a href="#__codelineno-0-69"> 69</a></span>
+<span class="normal"><a href="#__codelineno-0-70"> 70</a></span>
+<span class="normal"><a href="#__codelineno-0-71"> 71</a></span>
+<span class="normal"><a href="#__codelineno-0-72"> 72</a></span>
+<span class="normal"><a href="#__codelineno-0-73"> 73</a></span>
+<span class="normal"><a href="#__codelineno-0-74"> 74</a></span>
+<span class="normal"><a href="#__codelineno-0-75"> 75</a></span>
+<span class="normal"><a href="#__codelineno-0-76"> 76</a></span>
+<span class="normal"><a href="#__codelineno-0-77"> 77</a></span>
+<span class="normal"><a href="#__codelineno-0-78"> 78</a></span>
+<span class="normal"><a href="#__codelineno-0-79"> 79</a></span>
+<span class="normal"><a href="#__codelineno-0-80"> 80</a></span>
+<span class="normal"><a href="#__codelineno-0-81"> 81</a></span>
+<span class="normal"><a href="#__codelineno-0-82"> 82</a></span>
+<span class="normal"><a href="#__codelineno-0-83"> 83</a></span>
+<span class="normal"><a href="#__codelineno-0-84"> 84</a></span>
+<span class="normal"><a href="#__codelineno-0-85"> 85</a></span>
+<span class="normal"><a href="#__codelineno-0-86"> 86</a></span>
+<span class="normal"><a href="#__codelineno-0-87"> 87</a></span>
+<span class="normal"><a href="#__codelineno-0-88"> 88</a></span>
+<span class="normal"><a href="#__codelineno-0-89"> 89</a></span>
+<span class="normal"><a href="#__codelineno-0-90"> 90</a></span>
+<span class="normal"><a href="#__codelineno-0-91"> 91</a></span>
+<span class="normal"><a href="#__codelineno-0-92"> 92</a></span>
+<span class="normal"><a href="#__codelineno-0-93"> 93</a></span>
+<span class="normal"><a href="#__codelineno-0-94"> 94</a></span>
+<span class="normal"><a href="#__codelineno-0-95"> 95</a></span>
+<span class="normal"><a href="#__codelineno-0-96"> 96</a></span>
+<span class="normal"><a href="#__codelineno-0-97"> 97</a></span>
+<span class="normal"><a href="#__codelineno-0-98"> 98</a></span>
+<span class="normal"><a href="#__codelineno-0-99"> 99</a></span>
+<span class="normal"><a href="#__codelineno-0-100">100</a></span>
+<span class="normal"><a href="#__codelineno-0-101">101</a></span>
+<span class="normal"><a href="#__codelineno-0-102">102</a></span>
+<span class="normal"><a href="#__codelineno-0-103">103</a></span>
+<span class="normal"><a href="#__codelineno-0-104">104</a></span>
+<span class="normal"><a href="#__codelineno-0-105">105</a></span>
+<span class="normal"><a href="#__codelineno-0-106">106</a></span>
+<span class="normal"><a href="#__codelineno-0-107">107</a></span>
+<span class="normal"><a href="#__codelineno-0-108">108</a></span>
+<span class="normal"><a href="#__codelineno-0-109">109</a></span>
+<span class="normal"><a href="#__codelineno-0-110">110</a></span>
+<span class="normal"><a href="#__codelineno-0-111">111</a></span>
+<span class="normal"><a href="#__codelineno-0-112">112</a></span>
+<span class="normal"><a href="#__codelineno-0-113">113</a></span>
+<span class="normal"><a href="#__codelineno-0-114">114</a></span>
+<span class="normal"><a href="#__codelineno-0-115">115</a></span>
+<span class="normal"><a href="#__codelineno-0-116">116</a></span>
+<span class="normal"><a href="#__codelineno-0-117">117</a></span>
+<span class="normal"><a href="#__codelineno-0-118">118</a></span>
+<span class="normal"><a href="#__codelineno-0-119">119</a></span>
+<span class="normal"><a href="#__codelineno-0-120">120</a></span></pre></div></td><td class="code"><div><pre><span></span><code><a id="__codelineno-0-65" name="__codelineno-0-65"></a><span class="nd">@classmethod</span>
+<a id="__codelineno-0-66" name="__codelineno-0-66"></a><span class="k">async</span> <span class="k">def</span><span class="w"> </span><span class="nf">write_document</span><span class="p">(</span>
+<a id="__codelineno-0-67" name="__codelineno-0-67"></a>    <span class="bp">cls</span><span class="p">,</span>
+<a id="__codelineno-0-68" name="__codelineno-0-68"></a>    <span class="n">document</span><span class="p">:</span> <span class="n">Document</span><span class="p">,</span>
+<a id="__codelineno-0-69" name="__codelineno-0-69"></a>    <span class="n">output_path</span><span class="p">:</span> <span class="nb">str</span> <span class="o">|</span> <span class="n">Path</span><span class="p">,</span>
+<a id="__codelineno-0-70" name="__codelineno-0-70"></a><span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
+<a id="__codelineno-0-71" name="__codelineno-0-71"></a><span class="w">    </span><span class="sd">&quot;&quot;&quot;Write a single document to a file under a path.</span>
+<a id="__codelineno-0-72" name="__codelineno-0-72"></a>
+<a id="__codelineno-0-73" name="__codelineno-0-73"></a><span class="sd">    The file path is ``output_path`` joined with the document URI, without</span>
+<a id="__codelineno-0-74" name="__codelineno-0-74"></a><span class="sd">    the URI&#39;s leading ``/`` when present. For content-bearing documents</span>
+<a id="__codelineno-0-75" name="__codelineno-0-75"></a><span class="sd">    writes the content body and, when present, a metadata sidecar. For</span>
+<a id="__codelineno-0-76" name="__codelineno-0-76"></a><span class="sd">    metadata-only documents (``MetadataDocument``, whose ``content_bytes``</span>
+<a id="__codelineno-0-77" name="__codelineno-0-77"></a><span class="sd">    is None) writes the sidecar without a content file.</span>
 <a id="__codelineno-0-78" name="__codelineno-0-78"></a>
-<a id="__codelineno-0-79" name="__codelineno-0-79"></a>    <span class="k">if</span> <span class="n">document</span><span class="o">.</span><span class="n">metadata</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
-<a id="__codelineno-0-80" name="__codelineno-0-80"></a>        <span class="k">await</span> <span class="bp">cls</span><span class="o">.</span><span class="n">_write_metadata</span><span class="p">(</span><span class="n">document</span><span class="o">.</span><span class="n">metadata</span><span class="p">,</span> <span class="n">doc_path</span><span class="p">)</span>
+<a id="__codelineno-0-79" name="__codelineno-0-79"></a><span class="sd">    Parameters</span>
+<a id="__codelineno-0-80" name="__codelineno-0-80"></a><span class="sd">    ----------</span>
+<a id="__codelineno-0-81" name="__codelineno-0-81"></a><span class="sd">    document : Document</span>
+<a id="__codelineno-0-82" name="__codelineno-0-82"></a><span class="sd">        The document to write.</span>
+<a id="__codelineno-0-83" name="__codelineno-0-83"></a><span class="sd">    output_path : str | Path</span>
+<a id="__codelineno-0-84" name="__codelineno-0-84"></a><span class="sd">        A path to the output directory.</span>
+<a id="__codelineno-0-85" name="__codelineno-0-85"></a>
+<a id="__codelineno-0-86" name="__codelineno-0-86"></a><span class="sd">    Raises</span>
+<a id="__codelineno-0-87" name="__codelineno-0-87"></a><span class="sd">    ------</span>
+<a id="__codelineno-0-88" name="__codelineno-0-88"></a><span class="sd">    ValueError</span>
+<a id="__codelineno-0-89" name="__codelineno-0-89"></a><span class="sd">        If the document URI maps to a path outside ``output_path``, or a</span>
+<a id="__codelineno-0-90" name="__codelineno-0-90"></a><span class="sd">        file it writes resolves outside it through a symbolic link, or the</span>
+<a id="__codelineno-0-91" name="__codelineno-0-91"></a><span class="sd">        URI maps to the output directory itself. Nothing is written then.</span>
+<a id="__codelineno-0-92" name="__codelineno-0-92"></a><span class="sd">    RuntimeError</span>
+<a id="__codelineno-0-93" name="__codelineno-0-93"></a><span class="sd">        On Python versions before 3.13, if the output directory or a</span>
+<a id="__codelineno-0-94" name="__codelineno-0-94"></a><span class="sd">        written path contains a symbolic link loop.</span>
+<a id="__codelineno-0-95" name="__codelineno-0-95"></a><span class="sd">    &quot;&quot;&quot;</span>
+<a id="__codelineno-0-96" name="__codelineno-0-96"></a>    <span class="n">uri</span> <span class="o">=</span> <span class="n">cast</span><span class="p">(</span><span class="s2">&quot;str&quot;</span><span class="p">,</span> <span class="n">document</span><span class="o">.</span><span class="n">uri</span><span class="p">)</span>
+<a id="__codelineno-0-97" name="__codelineno-0-97"></a>    <span class="n">doc_path</span> <span class="o">=</span> <span class="bp">cls</span><span class="o">.</span><span class="n">_document_path</span><span class="p">(</span><span class="n">uri</span><span class="p">,</span> <span class="n">Path</span><span class="p">(</span><span class="n">output_path</span><span class="p">))</span>
+<a id="__codelineno-0-98" name="__codelineno-0-98"></a>    <span class="n">sidecar</span> <span class="o">=</span> <span class="p">(</span>
+<a id="__codelineno-0-99" name="__codelineno-0-99"></a>        <span class="kc">None</span>
+<a id="__codelineno-0-100" name="__codelineno-0-100"></a>        <span class="k">if</span> <span class="n">document</span><span class="o">.</span><span class="n">metadata</span> <span class="ow">is</span> <span class="kc">None</span>
+<a id="__codelineno-0-101" name="__codelineno-0-101"></a>        <span class="k">else</span> <span class="bp">cls</span><span class="o">.</span><span class="n">_metadata_sidecar</span><span class="p">(</span><span class="n">document</span><span class="o">.</span><span class="n">metadata</span><span class="p">,</span> <span class="n">doc_path</span><span class="p">)</span>
+<a id="__codelineno-0-102" name="__codelineno-0-102"></a>    <span class="p">)</span>
+<a id="__codelineno-0-103" name="__codelineno-0-103"></a>    <span class="n">written_paths</span> <span class="o">=</span> <span class="p">[</span><span class="n">doc_path</span><span class="o">.</span><span class="n">parent</span><span class="p">]</span>
+<a id="__codelineno-0-104" name="__codelineno-0-104"></a>    <span class="k">if</span> <span class="n">document</span><span class="o">.</span><span class="n">content_bytes</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
+<a id="__codelineno-0-105" name="__codelineno-0-105"></a>        <span class="n">written_paths</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="n">doc_path</span><span class="p">)</span>
+<a id="__codelineno-0-106" name="__codelineno-0-106"></a>    <span class="k">if</span> <span class="n">sidecar</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
+<a id="__codelineno-0-107" name="__codelineno-0-107"></a>        <span class="n">written_paths</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="n">sidecar</span><span class="p">[</span><span class="mi">0</span><span class="p">])</span>
+<a id="__codelineno-0-108" name="__codelineno-0-108"></a>    <span class="bp">cls</span><span class="o">.</span><span class="n">_reject_symlinks_leaving_output</span><span class="p">(</span><span class="n">uri</span><span class="p">,</span> <span class="n">Path</span><span class="p">(</span><span class="n">output_path</span><span class="p">),</span> <span class="n">written_paths</span><span class="p">)</span>
+<a id="__codelineno-0-109" name="__codelineno-0-109"></a>    <span class="n">doc_path</span><span class="o">.</span><span class="n">parent</span><span class="o">.</span><span class="n">mkdir</span><span class="p">(</span><span class="n">parents</span><span class="o">=</span><span class="kc">True</span><span class="p">,</span> <span class="n">exist_ok</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
+<a id="__codelineno-0-110" name="__codelineno-0-110"></a>
+<a id="__codelineno-0-111" name="__codelineno-0-111"></a>    <span class="k">if</span> <span class="n">document</span><span class="o">.</span><span class="n">content_bytes</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
+<a id="__codelineno-0-112" name="__codelineno-0-112"></a>        <span class="n">logger</span><span class="o">.</span><span class="n">fine</span><span class="p">(</span><span class="s2">&quot;Writing data into file [</span><span class="si">%s</span><span class="s2">]&quot;</span><span class="p">,</span> <span class="n">doc_path</span><span class="p">)</span>
+<a id="__codelineno-0-113" name="__codelineno-0-113"></a>        <span class="k">async</span> <span class="k">with</span> <span class="n">aiofiles</span><span class="o">.</span><span class="n">open</span><span class="p">(</span><span class="n">doc_path</span><span class="p">,</span> <span class="n">mode</span><span class="o">=</span><span class="s2">&quot;wb&quot;</span><span class="p">)</span> <span class="k">as</span> <span class="n">file</span><span class="p">:</span>
+<a id="__codelineno-0-114" name="__codelineno-0-114"></a>            <span class="k">await</span> <span class="n">file</span><span class="o">.</span><span class="n">write</span><span class="p">(</span><span class="n">document</span><span class="o">.</span><span class="n">content_bytes</span><span class="p">)</span>
+<a id="__codelineno-0-115" name="__codelineno-0-115"></a>
+<a id="__codelineno-0-116" name="__codelineno-0-116"></a>    <span class="k">if</span> <span class="n">sidecar</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
+<a id="__codelineno-0-117" name="__codelineno-0-117"></a>        <span class="n">metadata_path</span><span class="p">,</span> <span class="n">payload</span> <span class="o">=</span> <span class="n">sidecar</span>
+<a id="__codelineno-0-118" name="__codelineno-0-118"></a>        <span class="n">logger</span><span class="o">.</span><span class="n">fine</span><span class="p">(</span><span class="s2">&quot;Writing metadata into file [</span><span class="si">%s</span><span class="s2">]&quot;</span><span class="p">,</span> <span class="n">metadata_path</span><span class="p">)</span>
+<a id="__codelineno-0-119" name="__codelineno-0-119"></a>        <span class="k">async</span> <span class="k">with</span> <span class="n">aiofiles</span><span class="o">.</span><span class="n">open</span><span class="p">(</span><span class="n">metadata_path</span><span class="p">,</span> <span class="n">mode</span><span class="o">=</span><span class="s2">&quot;wb&quot;</span><span class="p">)</span> <span class="k">as</span> <span class="n">file</span><span class="p">:</span>
+<a id="__codelineno-0-120" name="__codelineno-0-120"></a>            <span class="k">await</span> <span class="n">file</span><span class="o">.</span><span class="n">write</span><span class="p">(</span><span class="n">payload</span><span class="p">)</span>
 </code></pre></div></td></tr></table></div>
             </details>
     </div>

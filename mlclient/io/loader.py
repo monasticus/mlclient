@@ -33,10 +33,12 @@ class DocumentsLoader:
     ) -> Generator[Document]:
         """Load documents from files under a path.
 
-        When the path points to a file - yields a single Document with URI set to
-        the file name. Otherwise, yields documents with URIs without the input path
-        at the beginning. Both options can be customized with the uri_prefix
-        parameter.
+        When the path points to a file - yields a single Document with URI
+        ``<uri_prefix>/<file name>``. Otherwise, yields a Document per file with
+        URI ``<uri_prefix>/<file path relative to the directory>``, using ``/``
+        separators. With the default empty prefix, files written by
+        DocumentsWriter load back with their original URIs, except that a URI
+        written without a leading ``/`` loads back with one.
         File bytes are stored as-is on the resulting Document; structural parsing
         (XML, JSON) happens lazily on first ``.content`` access.
         Metadata is identified for a file at the same level with .metadata.json or
@@ -55,10 +57,8 @@ class DocumentsLoader:
             A generator of Document instances
         """
         if Path(path).is_file():
-            file_path = path
-            file = Path(path)
-            uri = file_path.replace(str(file.parent), uri_prefix)
-            yield cls.load_document(file_path, uri)
+            uri = f"{uri_prefix}/{Path(path).name}"
+            yield cls.load_document(path, uri)
         else:
             logger.debug("Loading documents from [%s] directory", path)
             for dir_path, _, file_names in os.walk(path):
@@ -67,7 +67,8 @@ class DocumentsLoader:
                         continue
 
                     file_path = str(Path(dir_path) / file_name)
-                    uri = file_path.replace(path, uri_prefix)
+                    relative_path = Path(file_path).relative_to(path).as_posix()
+                    uri = f"{uri_prefix}/{relative_path}"
                     yield cls.load_document(file_path, uri)
 
     @classmethod

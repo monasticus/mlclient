@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import json
 import logging
+from pathlib import Path
 
 import pytest
 
@@ -128,3 +129,251 @@ async def test_io_honors_an_application_fine_method(tmp_path, monkeypatch):
         f"Document [{tmp_path / 'document.xml'}] loaded with metadata "
         f"[{tmp_path / 'document.metadata.json'}]",
     ]
+
+
+@pytest.mark.asyncio
+async def test_write_document_with_relative_uri_keeps_its_first_character(tmp_path):
+    doc = Document.create("catalog-item/doc-1.xml", "<root/>")
+
+    await DocumentsWriter.write_document(doc, str(tmp_path))
+
+    assert (tmp_path / "catalog-item/doc-1.xml").read_bytes() == b"<root/>"
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize(
+    "uri",
+    [
+        "/../outside.xml",
+        "../outside.xml",
+        "/dir/../../outside.xml",
+        "//outside.xml",
+    ],
+)
+async def test_write_document_rejects_uri_escaping_output_directory(tmp_path, uri):
+    output_path = tmp_path / "output"
+    doc = Document.create(uri, "<root/>")
+
+    with pytest.raises(ValueError, match="outside the output directory") as error:
+        await DocumentsWriter.write_document(doc, output_path)
+
+    assert str(error.value) == (
+        f"Document URI [{uri}] maps to a path outside the output directory "
+        f"[{output_path}]"
+    )
+    assert list(tmp_path.iterdir()) == []
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("uri", ["/", "/dir/.."])
+async def test_write_document_rejects_uri_mapping_to_output_directory(tmp_path, uri):
+    doc = Document.create(uri, "<root/>")
+
+    with pytest.raises(ValueError, match="does not name a file") as error:
+        await DocumentsWriter.write_document(doc, tmp_path)
+
+    assert str(error.value) == (
+        f"Document URI [{uri}] does not name a file under the output directory "
+        f"[{tmp_path}]"
+    )
+
+
+@pytest.mark.asyncio
+async def test_write_document_allows_dot_segments_staying_inside(tmp_path):
+    doc = Document.create("/dir/../doc-1.xml", "<root/>")
+
+    await DocumentsWriter.write_document(doc, tmp_path)
+
+    assert (tmp_path / "doc-1.xml").read_bytes() == b"<root/>"
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("output_path", ["out", "out/"])
+async def test_written_documents_load_back_with_the_same_uris(
+    tmp_path,
+    monkeypatch,
+    output_path,
+):
+    monkeypatch.chdir(tmp_path)
+    docs = [
+        Document.create("/about/doc-1.xml", "<root/>"),
+        Document.create("/dir/doc-2.json", {"name": "Smith"}),
+    ]
+
+    await DocumentsWriter.write(docs, output_path)
+    loaded = DocumentsLoader.load(output_path)
+
+    assert sorted(doc.uri for doc in loaded) == ["/about/doc-1.xml", "/dir/doc-2.json"]
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("uri", ["../victim.xml", "/../victim.xml"])
+@pytest.mark.parametrize(
+    ("output_path", "victim_path"),
+    [
+        (".", "../victim.xml"),
+        (Path(), "../victim.xml"),
+        ("out/..", "../victim.xml"),
+        ("..", "../../victim.xml"),
+    ],
+)
+async def test_relative_output_directory_rejects_parent_escape_before_writing(
+    tmp_path,
+    monkeypatch,
+    output_path,
+    victim_path,
+    uri,
+):
+    working_directory = tmp_path / "work" / "inside"
+    (working_directory / "out").mkdir(parents=True)
+    monkeypatch.chdir(working_directory)
+    victim = working_directory / victim_path
+    victim.write_bytes(b"KEEP")
+    metadata_path = victim.with_suffix(".metadata.json")
+    doc = Document.xml(uri, "<changed/>", metadata=Metadata(collections=["export"]))
+
+    with pytest.raises(ValueError, match="outside the output directory") as error:
+        await DocumentsWriter.write_document(doc, output_path)
+
+    assert str(error.value) == (
+        f"Document URI [{uri}] maps to a path outside the output directory "
+        f"[{output_path}]"
+    )
+    assert victim.read_bytes() == b"KEEP"
+    assert not metadata_path.exists()
+
+
+@pytest.mark.asyncio
+async def test_writer_and_loader_preserve_output_directory_with_symlink_and_parent(
+    tmp_path,
+    monkeypatch,
+):
+    actual_directory = tmp_path / "actual" / "child"
+    actual_directory.mkdir(parents=True)
+    (tmp_path / "link").symlink_to(actual_directory, target_is_directory=True)
+    monkeypatch.chdir(tmp_path)
+    doc = Document.binary(
+        "/nested/data.bin",
+        b"\x00\xff",
+        metadata=Metadata(collections=["export"]),
+    )
+
+    await DocumentsWriter.write_document(doc, "link/../export")
+
+    written = tmp_path / "actual" / "export" / "nested" / "data.bin"
+    assert written.read_bytes() == b"\x00\xff"
+    assert written.with_suffix(".metadata.json").is_file()
+    assert not (tmp_path / "export").exists()
+    loaded = list(DocumentsLoader.load("link/../export"))
+    assert len(loaded) == 1
+    assert loaded[0].uri == "/nested/data.bin"
+    assert loaded[0].content_bytes == b"\x00\xff"
+    assert loaded[0].metadata.collections() == ["export"]
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize(
+    ("link", "uri"),
+    [
+        ("link", "/link/new/doc-1.xml"),
+        ("doc-1.xml", "/doc-1.xml"),
+        ("doc-1.metadata.json", "/doc-1.xml"),
+    ],
+)
+async def test_write_document_rejects_symlink_leaving_output_directory(
+    tmp_path,
+    link,
+    uri,
+):
+    output_path = tmp_path / "out"
+    output_path.mkdir()
+    outside = tmp_path / "outside"
+    outside.mkdir()
+    victim = outside / "victim.xml"
+    victim.write_bytes(b"KEEP")
+    link_target = outside if link == "link" else victim
+    (output_path / link).symlink_to(link_target)
+    doc = Document.xml(uri, "<changed/>", metadata=Metadata(collections=["export"]))
+
+    with pytest.raises(ValueError, match="outside the output directory") as error:
+        await DocumentsWriter.write_document(doc, output_path)
+
+    assert str(error.value) == (
+        f"Document URI [{uri}] maps to a path outside the output directory "
+        f"[{output_path}]"
+    )
+    assert sorted(path.name for path in outside.iterdir()) == ["victim.xml"]
+    assert victim.read_bytes() == b"KEEP"
+
+
+@pytest.mark.asyncio
+async def test_write_document_follows_symlink_staying_inside_output_directory(
+    tmp_path,
+):
+    output_path = tmp_path / "out"
+    (output_path / "real").mkdir(parents=True)
+    (output_path / "alias").symlink_to(output_path / "real")
+    doc = Document.create("/alias/doc-1.xml", "<root/>")
+
+    await DocumentsWriter.write_document(doc, output_path)
+
+    assert (output_path / "real" / "doc-1.xml").read_bytes() == b"<root/>"
+
+
+@pytest.mark.asyncio
+async def test_write_document_into_symlinked_output_directory(tmp_path):
+    (tmp_path / "real").mkdir()
+    (tmp_path / "out").symlink_to(tmp_path / "real")
+    doc = Document.create("/dir/doc-1.xml", "<root/>")
+
+    await DocumentsWriter.write_document(doc, tmp_path / "out")
+
+    assert (tmp_path / "real" / "dir" / "doc-1.xml").read_bytes() == b"<root/>"
+
+
+XML_METADATA = b'<rapi:metadata xmlns:rapi="http://marklogic.com/rest-api"/>'
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize(
+    ("unused_link", "doc", "expected_files"),
+    [
+        (
+            "doc-1.metadata.xml",
+            Document.xml("/doc-1.xml", "<root/>"),
+            ["doc-1.xml"],
+        ),
+        (
+            "doc-1.metadata.xml",
+            Document.xml("/doc-1.xml", "<root/>", metadata=Metadata(collections=[])),
+            ["doc-1.metadata.json", "doc-1.xml"],
+        ),
+        (
+            "doc-1.metadata.json",
+            Document.xml("/doc-1.xml", "<root/>", metadata=Metadata(raw=XML_METADATA)),
+            ["doc-1.metadata.xml", "doc-1.xml"],
+        ),
+        (
+            "doc-1.xml",
+            Document.metadata_update("/doc-1.xml", Metadata(collections=[])),
+            ["doc-1.metadata.json"],
+        ),
+    ],
+)
+async def test_write_document_ignores_symlink_at_path_it_does_not_write(
+    tmp_path,
+    unused_link,
+    doc,
+    expected_files,
+):
+    output_path = tmp_path / "out"
+    output_path.mkdir()
+    victim = tmp_path / "victim.xml"
+    victim.write_bytes(b"KEEP")
+    (output_path / unused_link).symlink_to(victim)
+
+    await DocumentsWriter.write_document(doc, output_path)
+
+    written_files = [path for path in output_path.iterdir() if not path.is_symlink()]
+    assert sorted(path.name for path in written_files) == expected_files
+    assert victim.read_bytes() == b"KEEP"

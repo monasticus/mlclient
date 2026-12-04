@@ -40,6 +40,11 @@ For more databases, bound concurrency as shown in the
 For multiple documents in one database, use `await ml.documents.read(uris)`.
 [Pool limits](../advanced/http/limits.md) control active connections, not how many tasks you create.
 
+Requests that share one transaction (`txid`) do not run concurrently: MarkLogic
+runs the requests of a transaction one at a time, so four 1-second requests
+sent together take 4 seconds in one transaction and 1 second without one.
+Concurrent work needs separate transactions, or none.
+
 ## Use an environment
 
 ```python

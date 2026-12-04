@@ -10,7 +10,15 @@ import pytest
 
 from mlclient import AsyncMLClient, MLClient
 from mlclient.exceptions import MarkLogicError
-from mlclient.models import Metadata, MetadataDocument, Permission, XMLDocument
+from mlclient.models import (
+    BinaryDocument,
+    JSONDocument,
+    Metadata,
+    MetadataDocument,
+    Permission,
+    TextDocument,
+    XMLDocument,
+)
 from tests.integration.mlclient.services.conftest import (
     READER,
     STORED,
@@ -43,6 +51,84 @@ _EVAL_IN_PRIVILEGE = {
     "action": "http://marklogic.com/xdmp/privileges/xdmp-eval-in",
     "kind": "execute",
 }
+
+
+@pytest.mark.parametrize("asynchronous", [False, True])
+@pytest.mark.parametrize("metadata_reset_ok", [False, True])
+@pytest.mark.parametrize(
+    "document",
+    [
+        XMLDocument(b"<root/>", "/no-extension"),
+        JSONDocument({"answer": 42}, "/no-extension"),
+        BinaryDocument(b"<root/>", "/no-extension"),
+        TextDocument("hello", "/no-extension"),
+    ],
+)
+def test_write_preserves_the_document_type_without_a_uri_extension(
+    ml,
+    documents_database,
+    asynchronous,
+    document,
+    metadata_reset_ok,
+):
+    db, _ = documents_database
+    document = document.copy(
+        uri=f"/typed/{uuid4().hex}{document.uri}",
+        metadata=Metadata(collections=["c-new"]),
+    )
+    if asynchronous:
+
+        async def write():
+            async with AsyncMLClient() as client:
+                await client.documents.write(
+                    document,
+                    database=db,
+                    metadata_reset_ok=metadata_reset_ok,
+                )
+
+        asyncio.run(write())
+    else:
+        ml.documents.write(document, database=db, metadata_reset_ok=metadata_reset_ok)
+
+    stored = ml.documents.read(document.uri, database=db)
+    assert stored.doc_type == document.doc_type
+    if isinstance(document, XMLDocument):
+        assert stored.content.getroot().tag == document.content.getroot().tag
+    else:
+        assert stored.content == document.content
+
+
+@pytest.mark.parametrize("asynchronous", [False, True])
+@pytest.mark.parametrize("body", [b"", b"   "])
+@pytest.mark.parametrize(
+    "document_class",
+    [TextDocument, BinaryDocument],
+)
+def test_write_and_read_preserve_empty_or_whitespace_content(
+    ml,
+    documents_database,
+    asynchronous,
+    body,
+    document_class,
+):
+    db, _ = documents_database
+    suffix = ".txt" if document_class is TextDocument else ".bin"
+    document = document_class(body, f"/empty/{uuid4().hex}{suffix}")
+    if asynchronous:
+
+        async def write():
+            async with AsyncMLClient() as client:
+                await client.documents.write(document, database=db)
+                stored = await client.documents.read(document.uri, database=db)
+                assert stored.doc_type == document.doc_type
+                assert stored.content == document.content
+
+        asyncio.run(write())
+    else:
+        ml.documents.write(document, database=db)
+        stored = ml.documents.read(document.uri, database=db)
+        assert stored.doc_type == document.doc_type
+        assert stored.content == document.content
 
 
 @pytest.fixture(scope="module")

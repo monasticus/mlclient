@@ -120,6 +120,11 @@ class DocumentsReader:
         list[tuple]
             One ``(headers, body)`` pair per part; [] for an empty body.
         """
+        if not resp.content and resp.headers.get(
+            constants.HEADER_NAME_ML_DOCUMENT_FORMAT,
+        ) in ("text", "binary"):
+            MLResponseParser.raise_for_status(resp)
+            return [(resp.headers, b"")]
         parsed_resp = MLResponseParser.parse_with_headers(resp, output_type=bytes)
         if not isinstance(parsed_resp, list):
             headers, _ = parsed_resp

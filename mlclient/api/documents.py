@@ -354,7 +354,7 @@ class DocumentsApi:
             attempt the retry policy allows. The default policy does not retry
             read timeouts.
         WrongParametersError
-            If the body is missing or blank, a str or bytes body has no
+            If the body is missing, a str or bytes body has no
             content_type, an enumerated value is not supported, metadata
             parameters are combined with metadata in the body or with a
             metadata-only category, a category for a body with metadata lacks
@@ -882,7 +882,7 @@ class AsyncDocumentsApi:
             attempt the retry policy allows. The default policy does not retry
             read timeouts.
         WrongParametersError
-            If the body is missing or blank, a str or bytes body has no
+            If the body is missing, a str or bytes body has no
             content_type, an enumerated value is not supported, metadata
             parameters are combined with metadata in the body or with a
             metadata-only category, a category for a body with metadata lacks

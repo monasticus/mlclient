@@ -48,30 +48,6 @@ ml_mocker.with_delete_side_effect(
 )
 
 
-def _last_post_response():
-    request = ml_mocker.router.calls.last.request
-    assert request.method == "POST"
-    return ml_doc_mocker.post_documents_side_effect(request).json()
-
-
-def _mock_documents_put(
-    params: dict[str, str],
-    *,
-    status_code: int = 201,
-    body: dict | None = None,
-) -> respx.Route:
-    mocker = MLRespXMocker(use_router=False, strict_params=True)
-    mocker.with_url("http://localhost:8000/v1/documents")
-    for name, value in params.items():
-        mocker.with_request_param(name, value)
-    mocker.with_response_code(status_code)
-    if body is None:
-        mocker.with_empty_response_body()
-    else:
-        mocker.with_response_body(body)
-    return mocker.mock_put()
-
-
 @pytest.fixture(autouse=True)
 def ml() -> MLClient:
     return MLClient()
@@ -1353,10 +1329,14 @@ def test_create_binary_document(ml):
 def test_create_metadata_document_when_doc_exists(ml):
     uri = "/some/dir/doc1.xml"
     doc = MetadataDocument(uri, Metadata(collections=["test-collection"]))
-    route = _mock_documents_put(
-        {"uri": uri, "category": "collections"},
-        status_code=204,
-    )
+    ml_mocker = MLRespXMocker(use_router=False, strict_params=True)
+    ml_mocker.with_url("http://localhost:8000/v1/documents")
+    ml_mocker.with_method("PUT")
+    ml_mocker.with_request_param("uri", uri)
+    ml_mocker.with_request_param("category", "collections")
+    ml_mocker.with_response_code(204)
+    ml_mocker.with_empty_response_body()
+    route = ml_mocker.mock_response()
 
     result = ml.documents.write(doc)
 
@@ -1374,10 +1354,14 @@ def test_create_metadata_document_when_doc_does_not_exists(ml):
         "RESTAPI-NODOCUMENT: (err:FOER0000) Resource or document does not exist:  "
         f"category: collections message: {uri}"
     )
-    _mock_documents_put(
-        {"uri": uri, "category": "collections"},
-        status_code=404,
-        body={
+    ml_mocker = MLRespXMocker(use_router=False, strict_params=True)
+    ml_mocker.with_url("http://localhost:8000/v1/documents")
+    ml_mocker.with_method("PUT")
+    ml_mocker.with_request_param("uri", uri)
+    ml_mocker.with_request_param("category", "collections")
+    ml_mocker.with_response_code(404)
+    ml_mocker.with_response_body(
+        {
             "errorResponse": {
                 "statusCode": 404,
                 "status": "Not Found",
@@ -1386,6 +1370,7 @@ def test_create_metadata_document_when_doc_does_not_exists(ml):
             },
         },
     )
+    ml_mocker.mock_response()
 
     with pytest.raises(MarkLogicError) as err:
         ml.documents.write(doc)
@@ -1771,7 +1756,14 @@ def test_create_multiple_documents_using_custom_database(ml):
 @respx.mock
 def test_write_forwards_txid(ml):
     doc = XMLDocument(b"<root/>", "/some/dir/doc1.xml")
-    _mock_documents_put({"uri": "/some/dir/doc1.xml", "txid": "txn-123"})
+    ml_mocker = MLRespXMocker(use_router=False, strict_params=True)
+    ml_mocker.with_url("http://localhost:8000/v1/documents")
+    ml_mocker.with_method("PUT")
+    ml_mocker.with_request_param("uri", "/some/dir/doc1.xml")
+    ml_mocker.with_request_param("txid", "txn-123")
+    ml_mocker.with_response_code(201)
+    ml_mocker.with_empty_response_body()
+    ml_mocker.mock_response()
 
     ml.documents.write(doc, txid="txn-123")
 
@@ -1888,10 +1880,12 @@ def test_read_metadata_only_sets_temporal_collection(ml):
 
 @respx.mock
 def test_delete_preserves_bodyless_http_failure(ml):
-    route = respx.delete(
-        "http://localhost:8000/v1/documents",
-        params={"uri": "/example.json"},
-    ).respond(403)
+    mocker = MLRespXMocker(use_router=False, strict_params=True)
+    mocker.with_url("http://localhost:8000/v1/documents")
+    mocker.with_request_param("uri", "/example.json")
+    mocker.with_response_code(403)
+    mocker.with_empty_response_body()
+    route = mocker.mock_delete()
 
     with pytest.raises(httpx.HTTPStatusError) as raised:
         ml.documents.delete("/example.json")
@@ -2552,7 +2546,13 @@ def test_read_stream_scope_kwargs_clear_service_transaction():
 
 @respx.mock
 def test_write_without_scope():
-    _mock_documents_put({"uri": "/some/dir/doc1.xml"})
+    ml_mocker = MLRespXMocker(use_router=False, strict_params=True)
+    ml_mocker.with_url("http://localhost:8000/v1/documents")
+    ml_mocker.with_method("PUT")
+    ml_mocker.with_request_param("uri", "/some/dir/doc1.xml")
+    ml_mocker.with_response_code(201)
+    ml_mocker.with_empty_response_body()
+    ml_mocker.mock_response()
 
     with MLClient() as ml:
         documents = ml.documents
@@ -2565,9 +2565,15 @@ def test_write_without_scope():
 
 @respx.mock
 def test_write_with_scope_kwargs():
-    _mock_documents_put(
-        {"uri": "/some/dir/doc1.xml", "database": "request-db", "txid": "request-tx"},
-    )
+    ml_mocker = MLRespXMocker(use_router=False, strict_params=True)
+    ml_mocker.with_url("http://localhost:8000/v1/documents")
+    ml_mocker.with_method("PUT")
+    ml_mocker.with_request_param("uri", "/some/dir/doc1.xml")
+    ml_mocker.with_request_param("database", "request-db")
+    ml_mocker.with_request_param("txid", "request-tx")
+    ml_mocker.with_response_code(201)
+    ml_mocker.with_empty_response_body()
+    ml_mocker.mock_response()
 
     with MLClient() as ml:
         documents = ml.documents
@@ -2582,9 +2588,15 @@ def test_write_with_scope_kwargs():
 
 @respx.mock
 def test_write_inherits_service_scope():
-    _mock_documents_put(
-        {"uri": "/some/dir/doc1.xml", "database": "service-db", "txid": "service-tx"},
-    )
+    ml_mocker = MLRespXMocker(use_router=False, strict_params=True)
+    ml_mocker.with_url("http://localhost:8000/v1/documents")
+    ml_mocker.with_method("PUT")
+    ml_mocker.with_request_param("uri", "/some/dir/doc1.xml")
+    ml_mocker.with_request_param("database", "service-db")
+    ml_mocker.with_request_param("txid", "service-tx")
+    ml_mocker.with_response_code(201)
+    ml_mocker.with_empty_response_body()
+    ml_mocker.mock_response()
 
     with MLClient() as ml:
         documents = ml.documents(database="service-db", txid="service-tx")
@@ -2597,9 +2609,15 @@ def test_write_inherits_service_scope():
 
 @respx.mock
 def test_write_scope_kwargs_override_service_scope():
-    _mock_documents_put(
-        {"uri": "/some/dir/doc1.xml", "database": "request-db", "txid": "request-tx"},
-    )
+    ml_mocker = MLRespXMocker(use_router=False, strict_params=True)
+    ml_mocker.with_url("http://localhost:8000/v1/documents")
+    ml_mocker.with_method("PUT")
+    ml_mocker.with_request_param("uri", "/some/dir/doc1.xml")
+    ml_mocker.with_request_param("database", "request-db")
+    ml_mocker.with_request_param("txid", "request-tx")
+    ml_mocker.with_response_code(201)
+    ml_mocker.with_empty_response_body()
+    ml_mocker.mock_response()
 
     with MLClient() as ml:
         documents = ml.documents(database="service-db", txid="service-tx")
@@ -2614,7 +2632,14 @@ def test_write_scope_kwargs_override_service_scope():
 
 @respx.mock
 def test_write_scope_kwargs_clear_service_database():
-    _mock_documents_put({"uri": "/some/dir/doc1.xml", "txid": "service-tx"})
+    ml_mocker = MLRespXMocker(use_router=False, strict_params=True)
+    ml_mocker.with_url("http://localhost:8000/v1/documents")
+    ml_mocker.with_method("PUT")
+    ml_mocker.with_request_param("uri", "/some/dir/doc1.xml")
+    ml_mocker.with_request_param("txid", "service-tx")
+    ml_mocker.with_response_code(201)
+    ml_mocker.with_empty_response_body()
+    ml_mocker.mock_response()
 
     with MLClient() as ml:
         documents = ml.documents(database="service-db", txid="service-tx")
@@ -2628,7 +2653,14 @@ def test_write_scope_kwargs_clear_service_database():
 
 @respx.mock
 def test_write_scope_kwargs_clear_service_transaction():
-    _mock_documents_put({"uri": "/some/dir/doc1.xml", "database": "service-db"})
+    ml_mocker = MLRespXMocker(use_router=False, strict_params=True)
+    ml_mocker.with_url("http://localhost:8000/v1/documents")
+    ml_mocker.with_method("PUT")
+    ml_mocker.with_request_param("uri", "/some/dir/doc1.xml")
+    ml_mocker.with_request_param("database", "service-db")
+    ml_mocker.with_response_code(201)
+    ml_mocker.with_empty_response_body()
+    ml_mocker.mock_response()
 
     with MLClient() as ml:
         documents = ml.documents(database="service-db", txid="service-tx")
@@ -2883,3 +2915,41 @@ def test_clearing_scope_on_service_copy_preserves_original_scope():
         cleared_scope_service = original_service(database=None, txid=None)
         cleared_scope_service.delete("/some/dir/doc1.xml")
         original_service.delete("/some/dir/doc1.xml")
+
+
+@pytest.mark.parametrize(
+    ("uri", "document_type", "content_type", "content"),
+    [
+        ("/empty.txt", DocumentType.TEXT, "text/plain", ""),
+        ("/empty.bin", DocumentType.BINARY, "application/octet-stream", b""),
+    ],
+)
+@respx.mock
+def test_read_preserves_an_empty_document(
+    ml,
+    uri,
+    document_type,
+    content_type,
+    content,
+):
+    mocker = MLRespXMocker(use_router=False, strict_params=True)
+    mocker.with_url("http://localhost:8000/v1/documents")
+    mocker.with_request_param("uri", uri)
+    mocker.with_request_param("format", "json")
+    mocker.with_response_code(200)
+    mocker.with_response_content_type(content_type)
+    mocker.with_response_header("vnd.marklogic.document-format", document_type.value)
+    mocker.with_empty_response_body()
+    mocker.mock_get()
+
+    document = ml.documents.read(uri)
+
+    assert document.uri == uri
+    assert document.doc_type == document_type
+    assert document.content == content
+
+
+def _last_post_response():
+    request = ml_mocker.router.calls.last.request
+    assert request.method == "POST"
+    return ml_doc_mocker.post_documents_side_effect(request).json()

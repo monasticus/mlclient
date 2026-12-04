@@ -10,7 +10,7 @@ def default_documents_put_call():
     return DocumentsPutCall(uri="/a.json", body={"a": 1})
 
 
-@pytest.mark.parametrize("body", [None, "", "  ", b""])
+@pytest.mark.parametrize("body", [None])
 def test_validation_body_param(body):
     with pytest.raises(exceptions.WrongParametersError) as err:
         DocumentsPutCall(uri="/a.json", body=body, content_type="application/json")
@@ -329,3 +329,12 @@ def test_fully_parametrized_call():
         "trans:tag": "w",
     }
     assert call.body == "<a/>"
+
+
+@pytest.mark.parametrize("body", ["", "  ", b"", b"  "])
+@pytest.mark.parametrize("content_type", ["text/plain", "application/octet-stream"])
+def test_empty_or_whitespace_document_content_is_preserved(body, content_type):
+    call = DocumentsPutCall(uri="/a", body=body, content_type=content_type)
+
+    assert call.body == body
+    assert call.headers["Content-Type"] == content_type

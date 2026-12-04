@@ -70,6 +70,10 @@ CHANGES = {
         {"delete_metadata_values": "k-stored"},
         {"metadata_values": {}},
     ),
+    "emptying-normalized-properties": (
+        {"properties": {"removed": None}, "quality": 7},
+        {"properties": {}, "quality": 7},
+    ),
     "emptying-split": (
         {"delete_collections": "c-stored", "quality": 7},
         {"collections": [], "quality": 7},

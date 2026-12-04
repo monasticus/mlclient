@@ -1,7 +1,7 @@
 from __future__ import annotations
 
 import asyncio
-import copy
+import time
 from collections.abc import Iterator
 from contextlib import contextmanager
 from uuid import uuid4
@@ -11,23 +11,16 @@ import pytest
 from mlclient import AsyncMLClient, MLClient
 from mlclient.exceptions import MarkLogicError
 from mlclient.models import Metadata, MetadataDocument, Permission, XMLDocument
+from tests.integration.mlclient.services.conftest import (
+    READER,
+    STORED,
+    TEMPORAL_CONTENT,
+    WRITER,
+    expected_metadata,
+    unique_uris,
+    without_system_metadata,
+)
 
-TEMPORAL_INDEXES = ("systemStart", "systemEnd", "validStart", "validEnd")
-TEMPORAL_CONTENT = (
-    b"<root><systemStart/><systemEnd/>"
-    b"<validStart>2026-01-01T00:00:00Z</validStart>"
-    b"<validEnd>2027-01-01T00:00:00Z</validEnd>"
-    b"<v>%d</v></root>"
-)
-READER = Permission("rest-reader", {Permission.READ})
-WRITER = Permission("rest-writer", {Permission.UPDATE})
-STORED = Metadata(
-    collections=["c-stored"],
-    permissions=[READER, WRITER],
-    properties={"p-stored": "v"},
-    quality=3,
-    metadata_values={"k-stored": "v"},
-)
 CHANGES = {
     "nothing": {},
     "collections": {"collections": ["c-new"]},
@@ -45,6 +38,11 @@ CHANGES = {
     "mixed": {"collections": ["c-new"], "quality": 7, "properties": {}},
 }
 WRITTEN_AS = ("alone", "with-another-document", "metadata-only")
+_EVAL_IN_PRIVILEGE = {
+    "privilege-name": "xdmp:eval-in",
+    "action": "http://marklogic.com/xdmp/privileges/xdmp-eval-in",
+    "kind": "execute",
+}
 
 
 @pytest.fixture(scope="module")
@@ -53,35 +51,16 @@ def ml():
         yield client
 
 
-@pytest.fixture(scope="module")
-def database(ml):
-    """Return a database of its own with a temporal collection."""
-    name = f"mlclient-write-test-{uuid4().hex}"
-    temporal_collection = f"{name}-temporal"
-    ml.manage.databases.create(
-        {
-            "database-name": name,
-            "schema-database": "Schemas",
-            "range-element-index": _temporal_indexes(),
-        },
-    ).raise_for_status()
-    try:
-        host = ml.eval.xquery("xdmp:host-name(xdmp:host())")
-        ml.manage.forests.create(
-            {"forest-name": name, "host": host, "database": name},
-        ).raise_for_status()
-        _create_temporal_collection(ml, name, temporal_collection)
-        yield name, temporal_collection
-    finally:
-        ml.manage.databases.delete(name, forest_delete="data").raise_for_status()
-        _remove_temporal_collection(ml, temporal_collection)
-
-
 @pytest.mark.parametrize("change", CHANGES)
 @pytest.mark.parametrize("written_as", WRITTEN_AS)
-def test_write_keeps_what_a_document_does_not_give(ml, database, change, written_as):
-    db, _ = database
-    uri, other_uri = _uris(f"{change}-{written_as}")
+def test_write_keeps_what_a_document_does_not_give(
+    ml,
+    documents_database,
+    change,
+    written_as,
+):
+    db, _ = documents_database
+    uri, other_uri = unique_uris(f"{change}-{written_as}")
     ml.documents.write(
         [XMLDocument(b"<v>1</v>", uri, STORED), XMLDocument(b"<v>1</v>", other_uri)],
         database=db,
@@ -96,7 +75,7 @@ def test_write_keeps_what_a_document_does_not_give(ml, database, change, written
     )
 
     stored = ml.documents(database=db).read(uri, category=["content", "metadata"])
-    assert stored.metadata == _expected(CHANGES[change])
+    assert stored.metadata == expected_metadata(CHANGES[change])
     expected_content = b"<v>1</v>" if written_as == "metadata-only" else b"<v>2</v>"
     assert expected_content in stored.content_bytes
 
@@ -105,12 +84,12 @@ def test_write_keeps_what_a_document_does_not_give(ml, database, change, written
 @pytest.mark.parametrize("written_as", WRITTEN_AS)
 def test_write_keeps_what_a_temporal_document_does_not_give(
     ml,
-    database,
+    documents_database,
     change,
     written_as,
 ):
-    db, temporal_collection = database
-    uri, other_uri = _uris(f"temporal-{change}-{written_as}")
+    db, temporal_collection = documents_database
+    uri, other_uri = unique_uris(f"temporal-{change}-{written_as}")
     ml.documents.write(
         [
             XMLDocument(TEMPORAL_CONTENT % 1, uri, STORED),
@@ -133,14 +112,17 @@ def test_write_keeps_what_a_temporal_document_does_not_give(
     system_collections = {temporal_collection, uri, "latest"}
     assert system_collections <= set(stored.collections)
     assert stored.metadata_values["temporalDocURI"] == uri
-    assert _without_system_metadata(stored, system_collections) == _expected(
+    assert without_system_metadata(stored, system_collections) == expected_metadata(
         CHANGES[change],
     )
 
 
-def test_write_of_a_temporal_document_needs_its_temporal_collection(ml, database):
-    db, temporal_collection = database
-    uri, _ = _uris("temporal-without-collection")
+def test_write_of_a_temporal_document_needs_its_temporal_collection(
+    ml,
+    documents_database,
+):
+    db, temporal_collection = documents_database
+    uri, _ = unique_uris("temporal-without-collection")
     ml.documents.write(
         XMLDocument(TEMPORAL_CONTENT % 1, uri, STORED),
         database=db,
@@ -155,9 +137,25 @@ def test_write_of_a_temporal_document_needs_its_temporal_collection(ml, database
     assert b"<v>1</v>" in stored.content_bytes
 
 
-def test_write_resets_a_document_the_user_cannot_read(ml, database):
-    db, _ = database
-    uri, _ = _uris("unreadable")
+def test_write_in_an_expired_transaction_writes_nothing(ml, documents_database):
+    db, _ = documents_database
+    uri, _ = unique_uris("expired-transaction")
+    transaction = ml.transaction(database=db, time_limit=1)
+    time.sleep(2)
+
+    with pytest.raises(MarkLogicError, match="XDMP-NOTXN"):
+        ml.documents.write(
+            XMLDocument(b"<v/>", uri, STORED),
+            database=db,
+            txid=transaction.id,
+        )
+
+    assert not ml.documents.exists(uri, database=db)
+
+
+def test_write_resets_a_document_the_user_cannot_read(ml, documents_database):
+    db, _ = documents_database
+    uri, _ = unique_uris("unreadable")
     writer = f"mlclient-write-test-{uuid4().hex}"
     with _user_with_update_only(ml, writer):
         ml.documents.write(
@@ -179,9 +177,43 @@ def test_write_resets_a_document_the_user_cannot_read(ml, database):
         assert stored.properties == {"p-new": "v"}
 
 
-def test_put_permission_parameter_changes_only_the_named_role(ml, database):
-    db, _ = database
-    uri, _ = _uris("perm-parameter")
+EMPTYING_COLLECTIONS = {
+    "write": lambda docs, uri: docs.write(
+        XMLDocument(b"<v>2</v>", uri, Metadata(collections=[])),
+    ),
+    "write-metadata-only": lambda docs, uri: docs.write(
+        MetadataDocument(uri, Metadata(collections=[])),
+    ),
+    "patch": lambda docs, uri: docs.patch_metadata(uri, collections=[]),
+    "patch-by-name": lambda docs, uri: docs.patch_metadata(
+        uri,
+        delete_collections="c-stored",
+    ),
+}
+
+
+@pytest.mark.parametrize("emptying", EMPTYING_COLLECTIONS)
+def test_emptied_collections_get_the_user_defaults_on_every_path(
+    ml,
+    documents_database,
+    emptying,
+):
+    db, _ = documents_database
+    uri, _ = unique_uris(f"defaults-{emptying}")
+    user = f"mlclient-write-test-{uuid4().hex}"
+    with _user_with_default_collection(ml, user, "c-default"):
+        ml.documents.write(XMLDocument(b"<v>1</v>", uri, STORED), database=db)
+
+        with MLClient(username=user, password=user) as as_user:
+            EMPTYING_COLLECTIONS[emptying](as_user.documents(database=db), uri)
+
+        stored = ml.documents(database=db).read(uri, category="metadata").metadata
+        assert stored.collections == ["c-default"]
+
+
+def test_put_permission_parameter_changes_only_the_named_role(ml, documents_database):
+    db, _ = documents_database
+    uri, _ = unique_uris("perm-parameter")
     ml.documents.write(XMLDocument(b"<v>1</v>", uri, STORED), database=db)
 
     ml.rest.documents.put(
@@ -199,9 +231,9 @@ def test_put_permission_parameter_changes_only_the_named_role(ml, database):
     ]
 
 
-def test_concurrent_writes_of_one_document_both_succeed(database):
-    db, _ = database
-    uri, _ = _uris("deadlock")
+def test_concurrent_writes_of_one_document_both_succeed(documents_database):
+    db, _ = documents_database
+    uri, _ = unique_uris("deadlock")
 
     async def write_concurrently():
         async with AsyncMLClient() as first, AsyncMLClient() as second:
@@ -226,9 +258,9 @@ def test_concurrent_writes_of_one_document_both_succeed(database):
     assert stored.quality == 3
 
 
-def test_document_metadata_wins_over_a_preceding_default(ml, database):
-    db, _ = database
-    uri_default, uri_own = _uris("default-metadata")
+def test_document_metadata_wins_over_a_preceding_default(ml, documents_database):
+    db, _ = documents_database
+    uri_default, uri_own = unique_uris("default-metadata")
 
     ml.documents.write(
         [
@@ -266,34 +298,6 @@ def _documents(
     return [document, other]
 
 
-def _expected(change: dict) -> Metadata:
-    expected = copy.copy(STORED)
-    for name, value in change.items():
-        setattr(expected, name, value)
-    return expected
-
-
-def _without_system_metadata(
-    metadata: Metadata,
-    system_collections: set[str],
-) -> Metadata:
-    user_metadata = copy.copy(metadata)
-    user_metadata.collections = [
-        name for name in metadata.collections if name not in system_collections
-    ]
-    user_metadata.metadata_values = {
-        key: value
-        for key, value in metadata.metadata_values.items()
-        if key != "temporalDocURI"
-    }
-    return user_metadata
-
-
-def _uris(name: str) -> tuple[str, str]:
-    prefix = f"/mlclient-write-test/{uuid4().hex}/{name}"
-    return f"{prefix}.xml", f"{prefix}-other.xml"
-
-
 def _unreadable_by(user: str) -> Metadata:
     return Metadata(
         collections=["c-stored"],
@@ -313,13 +317,7 @@ def _user_with_update_only(ml: MLClient, name: str) -> Iterator[None]:
         {
             "role-name": name,
             "role": ["rest-reader", "rest-writer"],
-            "privilege": [
-                {
-                    "privilege-name": "xdmp:eval-in",
-                    "action": "http://marklogic.com/xdmp/privileges/xdmp-eval-in",
-                    "kind": "execute",
-                },
-            ],
+            "privilege": [_EVAL_IN_PRIVILEGE],
         },
     ).raise_for_status()
     ml.manage.users.create(
@@ -332,51 +330,26 @@ def _user_with_update_only(ml: MLClient, name: str) -> Iterator[None]:
         ml.manage.roles.delete(name).raise_for_status()
 
 
-def _temporal_indexes() -> list[dict]:
-    return [
+@contextmanager
+def _user_with_default_collection(
+    ml: MLClient,
+    name: str,
+    collection: str,
+) -> Iterator[None]:
+    """Create a role and a user of the same name with a default collection."""
+    ml.manage.roles.create(
         {
-            "scalar-type": "dateTime",
-            "namespace-uri": "",
-            "localname": localname,
-            "collation": "",
-            "range-value-positions": False,
-            "invalid-values": "reject",
-        }
-        for localname in TEMPORAL_INDEXES
-    ]
-
-
-def _create_temporal_collection(ml: MLClient, database: str, name: str) -> None:
-    ml.eval.xquery(
-        'import module namespace temporal = "http://marklogic.com/xdmp/temporal" '
-        'at "/MarkLogic/temporal.xqy"; '
-        f'temporal:axis-create("{name}-system", '
-        'cts:element-reference(xs:QName("systemStart")), '
-        'cts:element-reference(xs:QName("systemEnd"))), '
-        f'temporal:axis-create("{name}-valid", '
-        'cts:element-reference(xs:QName("validStart")), '
-        'cts:element-reference(xs:QName("validEnd")))',
-        database=database,
-    )
-    ml.eval.xquery(
-        'import module namespace temporal = "http://marklogic.com/xdmp/temporal" '
-        'at "/MarkLogic/temporal.xqy"; '
-        f'temporal:collection-create("{name}", "{name}-system", "{name}-valid")',
-        database=database,
-    )
-
-
-def _remove_temporal_collection(ml: MLClient, name: str) -> None:
-    ml.eval.xquery(
-        'import module namespace temporal = "http://marklogic.com/xdmp/temporal" '
-        'at "/MarkLogic/temporal.xqy"; '
-        f'temporal:collection-remove("{name}")',
-        database="Documents",
-    )
-    ml.eval.xquery(
-        'import module namespace temporal = "http://marklogic.com/xdmp/temporal" '
-        'at "/MarkLogic/temporal.xqy"; '
-        f'temporal:axis-remove("{name}-system"), '
-        f'temporal:axis-remove("{name}-valid")',
-        database="Documents",
-    )
+            "role-name": name,
+            "role": ["rest-reader", "rest-writer"],
+            "privilege": [_EVAL_IN_PRIVILEGE],
+            "collection": [collection],
+        },
+    ).raise_for_status()
+    ml.manage.users.create(
+        {"user-name": name, "password": name, "role": [name]},
+    ).raise_for_status()
+    try:
+        yield
+    finally:
+        ml.manage.users.delete(name).raise_for_status()
+        ml.manage.roles.delete(name).raise_for_status()

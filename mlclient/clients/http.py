@@ -20,7 +20,7 @@ from mlclient._typing import HTTPConfigOverrides
 from mlclient.auth import AuthParam
 from mlclient.clients._restart import _RestartWaiter
 from mlclient.connection import CloudConfig, SSLConfig
-from mlclient.http import HTTPConfig
+from mlclient.http import NO_RETRY_STRATEGY, HTTPConfig
 from mlclient.models.mimetypes import Mimetypes
 from mlclient.models.types import DocumentType
 
@@ -310,7 +310,10 @@ class HttpClient(_HttpClientBase):
         logger.debug("Initiating a connection with %s", self.base_url)
         transport = HTTPTransport(**self.config.transport_options())
         self._client = Client(
-            transport=RetryTransport(transport=transport, retry=self.config.retry),
+            transport=_TransactionSafeRetryTransport(
+                transport=transport,
+                retry=self.config.retry,
+            ),
             timeout=self.config.timeout,
         )
 
@@ -631,7 +634,10 @@ class HttpClient(_HttpClientBase):
         )
         transport = HTTPTransport(**self.config.transport_options())
         with Client(
-            transport=RetryTransport(transport=transport, retry=self.config.retry),
+            transport=_TransactionSafeRetryTransport(
+                transport=transport,
+                retry=self.config.retry,
+            ),
             timeout=self.config.timeout,
         ) as client:
             return client.request(method, url, **request)
@@ -706,7 +712,10 @@ class AsyncHttpClient(_HttpClientBase):
         logger.debug("Initiating a connection with %s", self.base_url)
         transport = AsyncHTTPTransport(**self.config.transport_options())
         self._client = AsyncClient(
-            transport=RetryTransport(transport=transport, retry=self.config.retry),
+            transport=_TransactionSafeRetryTransport(
+                transport=transport,
+                retry=self.config.retry,
+            ),
             timeout=self.config.timeout,
         )
 
@@ -1031,7 +1040,35 @@ class AsyncHttpClient(_HttpClientBase):
         )
         transport = AsyncHTTPTransport(**self.config.transport_options())
         async with AsyncClient(
-            transport=RetryTransport(transport=transport, retry=self.config.retry),
+            transport=_TransactionSafeRetryTransport(
+                transport=transport,
+                retry=self.config.retry,
+            ),
             timeout=self.config.timeout,
         ) as client:
             return await client.request(method, url, **request)
+
+
+class _TransactionSafeRetryTransport(RetryTransport):
+    """A retry transport that never resends a request of a transaction.
+
+    A statement of a multi-statement transaction is not safe to resend: after a
+    deadlock (503 XDMP-DEADLOCK) MarkLogic has rolled the transaction back, so a
+    resent request fails with another error and hides the deadlock.
+    """
+
+    def handle_request(self, request: httpx.Request) -> httpx.Response:
+        """Send a request, retrying it only outside a transaction."""
+        _disable_retry_in_transaction(request)
+        return super().handle_request(request)
+
+    async def handle_async_request(self, request: httpx.Request) -> httpx.Response:
+        """Send a request asynchronously, retrying it only outside a transaction."""
+        _disable_retry_in_transaction(request)
+        return await super().handle_async_request(request)
+
+
+def _disable_retry_in_transaction(request: httpx.Request) -> None:
+    """Send a request carrying a transaction id once."""
+    if "txid" in request.url.params:
+        request.extensions["retry"] = NO_RETRY_STRATEGY

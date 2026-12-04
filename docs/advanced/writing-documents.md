@@ -86,13 +86,18 @@ into what is stored and posts the result.
 
 | Call | Requests |
 |---|---|
-| `metadata_reset_ok=True` | 1 |
-| documents giving all five categories | 1 |
-| one document, content and parameter categories | 1 |
-| anything else | open + read + write + commit = 4, plus 1 per emptied category |
+| `metadata_reset_ok=True` | 1 bulk `POST` |
+| documents giving all five categories | 1 bulk `POST` |
+| one document: content, maybe collections, quality or metadata values | 1 `PUT` |
+| one metadata-only document | 1 `PUT` (temporal: 1 `PATCH`) |
+| anything else | open, one read per batch of URIs, one bulk `POST`, commit |
 
-A bulk loader that does not need to keep existing metadata should pass
-`metadata_reset_ok=True` (the default of `WriteDocumentsJob`).
+On top of the last row, emptied properties, and emptied collections of
+metadata-only documents, cost one request per batch of URIs, or one per
+document for temporal documents. Everything a call posts travels in one
+`POST` body, so very large calls are better split. A bulk load that keeps
+metadata uses `WriteDocumentsJob(metadata_reset_ok=False)`, which sends its
+batches in parallel.
 
 ## Transactions and concurrency
 
@@ -105,6 +110,9 @@ A bulk loader that does not need to keep existing metadata should pass
   reaches you, as only you can repeat that transaction.
 - A commit that times out leaves the outcome unknown: the write may have
   been applied.
+- The library's own transaction has a time limit: the number of requests
+  times the read timeout, at most one hour. A write that runs longer fails
+  and is rolled back (`XDMP-NOTXN`); split it, or use `WriteDocumentsJob`.
 
 ## Temporal documents
 
@@ -137,6 +145,16 @@ logging.getLogger("mlclient.services.documents").setLevel(logging.DEBUG)
 write: 1 documents -> RMW-B (2 requests, own transaction)
 write: 1 documents -> empty properties (1 requests, own transaction)
 ```
+
+| Name in the log | Request pattern |
+|---|---|
+| `POST-B` | bulk `POST` of documents sent as given |
+| `PUT-C` | one `PUT` of content only |
+| `PUT-CP` | one `PUT` of content with collections, quality or metadata values as parameters |
+| `PUT-M` | one `PUT` of a metadata-only document |
+| `PATCH-M` | one `PATCH` of a temporal metadata-only document |
+| `RMW-B` | read of the stored metadata, then one bulk `POST` with it merged |
+| `empty properties`, `empty collections` | the emptying requests after the `POST` |
 
 ## Many documents, one request each
 

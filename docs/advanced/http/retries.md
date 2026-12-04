@@ -36,6 +36,9 @@ A failed request is retried only when all of these hold:
   `httpx.NetworkError` (`ConnectError`, `ReadError`, `WriteError`, `CloseError`)
   or `httpx.RemoteProtocolError` (the server closed the connection without a
   response), or the response status is `429`, `502` or `503`.
+- the request does not carry a `txid`. A statement of a multi-statement
+  transaction is never resent: after a deadlock (`503 XDMP-DEADLOCK`) MarkLogic
+  has rolled the transaction back, and the error reaches the caller as it is.
 
 A read timeout (`httpx.ReadTimeout`) and `504 Gateway Timeout` are **not**
 retried. In both cases the server got the request and is most likely still

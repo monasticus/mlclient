@@ -340,7 +340,11 @@ rule for every metadata category:
 |---|---|
 | does not give the category (`None`) | the database keeps what it has |
 | gives it with values | the category is exactly those values |
-| gives it empty (`[]`, `{}`) | the category is emptied |
+| gives it empty (`[]`, `{}`) | the category is emptied, or reset to your defaults |
+
+Emptied collections and permissions go back to your user's default
+collections and permissions, if it has any: `permissions=[]` can grant more
+access than it seems, so remove roles with `delete_permissions` instead.
 
 For a document stored with collections `['c1', 'c2']` and quality 3:
 
@@ -509,7 +513,8 @@ Each document gets one request, atomic for that document, and nothing is
 read. When a document fails, the call stops starting new ones and raises
 [`PartialPatchError`][mlclient.exceptions.PartialPatchError]:
 `patched` lists the documents changed, `failed` maps a URI to its error,
-`unknown` lists documents whose request got no answer, and `not_sent` the rest.
+`unknown` lists documents whose outcome is unknown (no answer, or an
+unexpected error), and `not_sent` the rest.
 For many URIs use the [async client](async.md): it patches up to `concurrency`
 documents at a time (8 by default).
 
@@ -602,8 +607,10 @@ snapshot on its own.
 
 ## Temporal documents
 
-`write` and `delete` take `temporal_collection` to operate on a
-[bitemporal](https://docs.marklogic.com/guide/temporal) document.
+`write`, `patch_metadata` and `delete` take `temporal_collection` to operate
+on a [bitemporal](https://docs.marklogic.com/guide/temporal) document.
+`patch_metadata(collections=[])` is rejected for a temporal document, as
+MarkLogic would keep its collections; name them with `delete_collections`.
 
 ### Write into a temporal collection
 
@@ -658,7 +665,7 @@ versions remain queryable:
 
 ## Within a transaction
 
-`read`, `write`, `delete` and `exists` accept a `txid` to run inside an open
+`read`, `write`, `patch_metadata`, `delete` and `exists` accept a `txid` to run inside an open
 multi-statement transaction. Pass the id explicitly, or spread a
 [`TransactionService`][mlclient.services.TransactionService] with `**` to carry both the `txid` and its database. See
 [Transactions](transactions.md) for the full lifecycle.

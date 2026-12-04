@@ -311,8 +311,9 @@ class PartialPatchError(MLClientError):
     failed : dict[str, Exception]
         Documents whose request was answered with an error, and the error.
     unknown : list[str]
-        Documents whose request was sent but got no answer; the change may
-        have been applied.
+        Documents whose request got no answer from the server (a timeout, a
+        lost connection or another unexpected error); the change may have been
+        applied.
     not_sent : list[str]
         Documents no request was sent for.
     """

@@ -9,7 +9,7 @@ from __future__ import annotations
 import copy
 from collections.abc import Iterable, Mapping, Sequence
 from dataclasses import dataclass
-from typing import ClassVar, cast
+from typing import ClassVar, Literal, cast
 
 from mlclient import exceptions
 from mlclient.models.documents import (
@@ -38,6 +38,8 @@ class MetadataPatchBuilder:
     def build(
         cls,
         changes: Mapping[str, object],
+        *,
+        temporal: bool = False,
     ) -> list[dict]:
         """Return the JSON patches for ``PATCH /v1/documents?category=metadata``.
 
@@ -48,6 +50,8 @@ class MetadataPatchBuilder:
         ----------
         changes : Mapping[str, object]
             ``patch_metadata`` keywords and their values; None means not given.
+        temporal : bool, default False
+            Whether the documents are temporal.
 
         Returns
         -------
@@ -57,8 +61,9 @@ class MetadataPatchBuilder:
         Raises
         ------
         WrongParametersError
-            If nothing is changed, a category is both replaced and modified, or
-            a value is both added (or put) and deleted.
+            If nothing is changed, a category is both replaced and modified, a
+            value is both added (or put) and deleted, or collections are emptied
+            on a temporal document.
         ValueError
             If a name is blank or a capability is unknown.
         TypeError
@@ -69,6 +74,8 @@ class MetadataPatchBuilder:
             msg = "patch_metadata requires at least one change"
             raise exceptions.WrongParametersError(msg)
         cls._reject_replacing_and_modifying(given)
+        if temporal and given.get("collections") == []:
+            cls._reject_emptying_temporal_collections()
         replaced = Metadata(
             collections=cast("list | None", given.get("collections")),
             permissions=cast("Mapping | None", given.get("permissions")),
@@ -121,6 +128,20 @@ class MetadataPatchBuilder:
         }
         may_stay_non_empty = changed - emptied
         return bool(may_be_emptied) and len(changed) > 1 and bool(may_stay_non_empty)
+
+    @staticmethod
+    def _reject_emptying_temporal_collections() -> None:
+        """Reject emptying collections a temporal document would silently keep.
+
+        MarkLogic answers a patch deleting all collections of a temporal
+        document with 204 and changes nothing.
+        """
+        msg = (
+            "collections=[] cannot be patched on a temporal document: MarkLogic "
+            "ignores it; name the collections with delete_collections, or write "
+            "the document with collections=[]"
+        )
+        raise exceptions.WrongParametersError(msg)
 
     @classmethod
     def _reject_replacing_and_modifying(
@@ -358,13 +379,26 @@ SERVER_CATEGORY_NAMES: dict[str, str] = {
 }
 
 
+WritePath = Literal[
+    "RMW-B",
+    "POST-B",
+    "PUT-C",
+    "PUT-CP",
+    "PUT-M",
+    "PATCH-M",
+    "empty properties",
+    "empty collections",
+]
+"""The request patterns of ``write``, as the debug log names them."""
+
+
 @dataclass(frozen=True)
 class SingleWrite:
     """The one request writing a document whose metadata is kept.
 
     Attributes
     ----------
-    path : str
+    path : WritePath
         ``PUT-C`` (content only), ``PUT-CP`` (content with collections,
         quality and metadata values as request parameters), ``PUT-M`` (given
         metadata categories, no content) or ``PATCH-M`` (metadata patch).
@@ -372,7 +406,7 @@ class SingleWrite:
         The document to write.
     """
 
-    path: str
+    path: WritePath
     document: Document
 
 
@@ -505,7 +539,7 @@ class WritePlanner:
         document: Document,
         *,
         temporal: bool,
-    ) -> str | None:
+    ) -> WritePath | None:
         """Return the single-request path of a document, or None for read-merge."""
         metadata = document.metadata
         given = metadata.given

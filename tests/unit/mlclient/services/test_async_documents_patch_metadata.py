@@ -13,6 +13,14 @@ from mlclient.models import Permission
 
 DOCUMENTS_URL = "http://localhost:8000/v1/documents"
 TRANSACTIONS_URL = "http://localhost:8000/v1/transactions"
+DEADLOCK_BODY = {
+    "errorResponse": {
+        "statusCode": 503,
+        "status": "Retryable Error",
+        "messageCode": "XDMP-DEADLOCK",
+        "message": "XDMP-DEADLOCK: Deadlock detected locking Documents /a.json",
+    },
+}
 NOT_FOUND_BODY = {
     "errorResponse": {
         "statusCode": 404,
@@ -186,7 +194,7 @@ async def test_patch_metadata_splits_a_possible_emptying_in_own_transaction(ml):
 
     await ml.documents.patch_metadata("/a.json", delete_collections="c-1", quality=5)
 
-    assert dict(create.calls[0].request.url.params) == {"timeLimit": "240"}
+    assert dict(create.calls[0].request.url.params) == {"timeLimit": "120"}
     assert _patched(route) == [
         (
             {"uri": "/a.json", "category": "metadata", "txid": "12345"},
@@ -198,6 +206,61 @@ async def test_patch_metadata_splits_a_possible_emptying_in_own_transaction(ml):
         ),
     ]
     assert dict(finish.calls[0].request.url.params) == {"result": "commit"}
+
+
+@pytest.mark.asyncio
+@respx.mock
+async def test_patch_metadata_retries_a_split_document_after_a_deadlock(ml):
+    create = respx.post(TRANSACTIONS_URL).mock(
+        return_value=httpx.Response(
+            303,
+            headers={"Location": "/v1/transactions/12345"},
+        ),
+    )
+    finish = respx.post(f"{TRANSACTIONS_URL}/12345").mock(
+        return_value=httpx.Response(204),
+    )
+    route = respx.patch(DOCUMENTS_URL).mock(
+        side_effect=[
+            httpx.Response(503, json=DEADLOCK_BODY),
+            httpx.Response(204),
+            httpx.Response(204),
+        ],
+    )
+
+    await ml.documents.patch_metadata("/a.json", delete_collections="c-1", quality=5)
+
+    assert create.call_count == 2
+    assert [dict(call.request.url.params)["result"] for call in finish.calls] == [
+        "rollback",
+        "commit",
+    ]
+    assert route.call_count == 3
+
+
+@pytest.mark.asyncio
+@respx.mock
+async def test_patch_metadata_reports_a_deadlock_repeated_on_every_attempt(ml):
+    create = respx.post(TRANSACTIONS_URL).mock(
+        return_value=httpx.Response(
+            303,
+            headers={"Location": "/v1/transactions/12345"},
+        ),
+    )
+    respx.post(f"{TRANSACTIONS_URL}/12345").mock(return_value=httpx.Response(204))
+    respx.patch(DOCUMENTS_URL).mock(
+        return_value=httpx.Response(503, json=DEADLOCK_BODY),
+    )
+
+    with pytest.raises(PartialPatchError) as err:
+        await ml.documents.patch_metadata(
+            "/a.json",
+            delete_collections="c-1",
+            quality=5,
+        )
+
+    assert create.call_count == 3
+    assert list(err.value.failed) == ["/a.json"]
 
 
 @pytest.mark.asyncio
@@ -253,6 +316,27 @@ async def test_patch_metadata_reports_each_document_outcome(ml):
         "patch_metadata stopped part-way: 1 patched, 1 failed, 0 unknown, 1 not sent"
     )
     assert not not_sent.called
+
+
+@pytest.mark.asyncio
+@respx.mock
+async def test_patch_metadata_reports_an_unexpected_error_as_unknown(ml, mocker):
+    respx.patch(DOCUMENTS_URL).mock(return_value=httpx.Response(204))
+    mocker.patch(
+        "mlclient.services.documents.MLResponseParser.raise_for_status",
+        side_effect=[None, ValueError("unexpected")],
+    )
+
+    with pytest.raises(PartialPatchError) as err:
+        await ml.documents.patch_metadata(
+            ["/a.json", "/b.json"],
+            quality=2,
+            concurrency=1,
+        )
+
+    assert err.value.patched == ["/a.json"]
+    assert err.value.unknown == ["/b.json"]
+    assert isinstance(err.value.__cause__, ValueError)
 
 
 @pytest.mark.asyncio
@@ -396,7 +480,14 @@ async def test_patch_metadata_logs_the_requests(ml, caplog):
 
 @pytest.mark.parametrize(
     ("timeout", "time_limit"),
-    [(10, "40"), (httpx.Timeout(5, read=2), "30"), (None, "240")],
+    [
+        (10, "30"),
+        (httpx.Timeout(5, read=2), "30"),
+        (100, "200"),
+        (4000, "3600"),
+        (httpx.Timeout(5, read=None), "3600"),
+        (None, "3600"),
+    ],
 )
 @pytest.mark.asyncio
 @respx.mock
@@ -502,6 +593,37 @@ async def test_patch_metadata_replaces_properties_with_new_ones(ml):
                 },
             },
         ],
+    }
+
+
+@pytest.mark.asyncio
+@respx.mock
+async def test_patch_metadata_rejects_emptying_collections_of_a_temporal_document(ml):
+    with pytest.raises(WrongParametersError, match=r"collections=\[\] cannot be"):
+        await ml.documents.patch_metadata(
+            "/a.json",
+            collections=[],
+            temporal_collection="tc",
+        )
+
+    assert respx.calls.call_count == 0
+
+
+@pytest.mark.asyncio
+@respx.mock
+async def test_patch_metadata_replaces_collections_of_a_temporal_document(ml):
+    route = respx.patch(DOCUMENTS_URL).mock(return_value=httpx.Response(204))
+
+    await ml.documents.patch_metadata(
+        "/a.json",
+        collections=["c"],
+        temporal_collection="tc",
+    )
+
+    assert dict(route.calls.last.request.url.params) == {
+        "uri": "/a.json",
+        "category": "metadata",
+        "temporal-collection": "tc",
     }
 
 

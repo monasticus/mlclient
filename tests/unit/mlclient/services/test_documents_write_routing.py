@@ -106,7 +106,7 @@ def test_write_merges_permissions_with_stored_metadata_in_own_transaction(ml):
 
     ml.documents.write(XMLDocument(b"<root/>", "/a.xml", metadata=metadata))
 
-    assert dict(create.calls.last.request.url.params) == {"timeLimit": "240"}
+    assert dict(create.calls.last.request.url.params) == {"timeLimit": "120"}
     assert _posted(post) == [
         (
             "/a.xml",
@@ -162,7 +162,7 @@ def test_write_reads_the_stored_metadata_of_many_documents_in_one_request(ml):
 
 @respx.mock
 def test_write_raises_a_failed_read_of_stored_metadata(ml):
-    _mock_request("POST", {"timeLimit": "240"}, url=TRANSACTIONS_URL, status_code=303)
+    _mock_request("POST", {"timeLimit": "120"}, url=TRANSACTIONS_URL, status_code=303)
     _mock_request(
         "POST",
         {"result": "rollback"},
@@ -189,7 +189,7 @@ def test_write_merges_a_temporal_document_without_metadata(ml):
 
 @respx.mock
 def test_write_empties_collections_of_a_metadata_document_after_the_post(ml):
-    _mock_own_transaction()
+    _mock_own_transaction(time_limit="180")
     _mock_metadata_read({"uri": "/a.xml", "txid": TXID}, STORED_METADATA)
     post = _mock_post({"txid": TXID})
     delete = _mock_request(
@@ -246,7 +246,7 @@ def test_write_patches_a_temporal_metadata_document(ml):
 
 @respx.mock
 def test_write_empties_properties_given_empty_after_the_post(ml):
-    _mock_own_transaction()
+    _mock_own_transaction(time_limit="180")
     _mock_metadata_read({"uri": "/a.xml", "txid": TXID}, STORED_METADATA)
     post = _mock_post({"txid": TXID})
     delete = _mock_request(
@@ -261,11 +261,12 @@ def test_write_empties_properties_given_empty_after_the_post(ml):
 
     assert _posted(post)[0][2] == {**STORED_METADATA, "properties": {}}
     assert delete.call_count == 1
+    assert [call.request.method for call in respx.calls][-3:-1] == ["POST", "DELETE"]
 
 
 @respx.mock
 def test_write_patches_empty_properties_of_a_temporal_document(ml):
-    _mock_own_transaction()
+    _mock_own_transaction(time_limit="180")
     _mock_metadata_read({"uri": "/a.xml", "txid": TXID}, STORED_METADATA)
     _mock_post({"txid": TXID, "temporal-collection": "tc"})
     patch = _mock_request(
@@ -334,6 +335,31 @@ def test_write_puts_a_single_document_beside_the_bulk_post_in_own_transaction(ml
 
 
 @respx.mock
+def test_write_retries_its_own_transaction_after_a_deadlocked_put(ml):
+    create, commit = _mock_own_transaction()
+    _mock_request(
+        "POST",
+        {"result": "rollback"},
+        url=f"{TRANSACTIONS_URL}/{TXID}",
+        status_code=204,
+    )
+    _mock_post({"txid": TXID})
+    put = _documents_mocker(
+        "PUT",
+        {"uri": "/b.xml", "quality": "1", "txid": TXID},
+    ).with_put_side_effect([_deadlock_response(), httpx.Response(201)])
+
+    ml.documents.write(
+        [
+            XMLDocument(b"<a/>", "/a.xml", metadata=COMPLETE_METADATA),
+            XMLDocument(b"<b/>", "/b.xml", metadata=Metadata(quality=1)),
+        ],
+    )
+
+    assert (create.call_count, put.call_count, commit.call_count) == (2, 2, 1)
+
+
+@respx.mock
 def test_write_in_caller_transaction_opens_no_transaction(ml):
     _mock_metadata_read({"uri": "/a.xml", "txid": "caller"}, STORED_METADATA)
     _mock_post({"txid": "caller"})
@@ -347,7 +373,7 @@ def test_write_in_caller_transaction_opens_no_transaction(ml):
 
 @respx.mock
 def test_write_rolls_back_its_own_transaction_on_failure(ml):
-    _mock_request("POST", {"timeLimit": "240"}, url=TRANSACTIONS_URL, status_code=303)
+    _mock_request("POST", {"timeLimit": "120"}, url=TRANSACTIONS_URL, status_code=303)
     rollback = _mock_request(
         "POST",
         {"result": "rollback"},
@@ -402,7 +428,7 @@ def test_write_retries_its_own_transaction_after_a_deadlock(ml):
 def test_write_raises_a_deadlock_repeated_on_every_attempt(ml):
     create = _mock_request(
         "POST",
-        {"timeLimit": "240"},
+        {"timeLimit": "120"},
         url=TRANSACTIONS_URL,
         status_code=303,
     )
@@ -443,7 +469,7 @@ def test_write_in_caller_transaction_raises_a_deadlock(ml):
 
 @respx.mock
 def test_write_deletes_collections_of_a_temporal_metadata_document_by_name(ml):
-    _mock_own_transaction()
+    _mock_own_transaction(time_limit="180")
     _mock_metadata_read(
         {"uri": "/a.xml", "txid": TXID},
         {**STORED_METADATA, "collections": ["stored-c", "tc", "/a.xml", "latest"]},
@@ -472,7 +498,7 @@ def test_write_deletes_collections_of_a_temporal_metadata_document_by_name(ml):
 
 @respx.mock
 def test_write_sends_no_patch_for_a_temporal_document_without_own_collections(ml):
-    _mock_own_transaction()
+    _mock_own_transaction(time_limit="180")
     _mock_metadata_read({"uri": "/a.xml", "txid": TXID}, _not_found("/a.xml"), 404)
     _mock_post({"txid": TXID, "temporal-collection": "tc"})
     metadata = Metadata(
@@ -531,7 +557,7 @@ def test_write_rejects_an_invalid_plan_before_any_request(
 
 @respx.mock
 def test_write_logs_the_paths_it_uses(ml, caplog):
-    _mock_own_transaction()
+    _mock_own_transaction(time_limit="180")
     _mock_metadata_read({"uri": "/b.xml", "txid": TXID}, STORED_METADATA)
     _mock_post({"txid": TXID})
     _mock_request(
@@ -559,10 +585,10 @@ def test_write_logs_the_paths_it_uses(ml, caplog):
     ]
 
 
-def _mock_own_transaction() -> tuple[respx.Route, respx.Route]:
+def _mock_own_transaction(time_limit: str = "120") -> tuple[respx.Route, respx.Route]:
     create = _mock_request(
         "POST",
-        {"timeLimit": "240"},
+        {"timeLimit": time_limit},
         url=TRANSACTIONS_URL,
         status_code=303,
     )

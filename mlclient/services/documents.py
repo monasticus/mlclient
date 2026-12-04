@@ -36,6 +36,7 @@ from mlclient.services._documents_writing import (
     SERVER_CATEGORY_NAMES,
     MetadataPatchBuilder,
     SingleWrite,
+    WritePath,
     WritePlan,
     WritePlanner,
     merge_metadata,
@@ -59,6 +60,7 @@ _URI_PARAM_OVERHEAD = len("&uri=")
 
 _DEFAULT_READ_TIMEOUT_SECONDS = 60
 _OWN_TRANSACTION_MIN_SECONDS = 30
+_OWN_TRANSACTION_MAX_SECONDS = 3600
 _DEADLOCK_ATTEMPTS = 3
 
 _EMPTY_PROPERTIES_PATCH = {"patch": [{"delete": {"select": "/properties/node()"}}]}
@@ -211,7 +213,10 @@ class DocumentsService:
         timeout : httpx.Timeout | float | None, default unset
             A per-request HTTP timeout, applied to each request independently.
             A commit that times out leaves the outcome unknown: the write may
-            have been applied.
+            have been applied. The library's own transaction is limited to the
+            number of requests times the read timeout, at most one hour (one
+            hour also without a read timeout); a longer load belongs in
+            ``WriteDocumentsJob``.
 
         Raises
         ------
@@ -269,13 +274,16 @@ class DocumentsService:
         try:
             with open_transaction_on(
                 self._rest.transactions,
-                time_limit=_own_transaction_time_limit(options.timeout),
+                time_limit=_own_transaction_time_limit(
+                    options.timeout,
+                    _count_write_requests(plan, options),
+                ),
                 database=params["database"],
                 timeout=options.timeout,
             ) as transaction:
                 self._execute_write(plan, {**params, "txid": transaction.id}, options)
         except MarkLogicError as error:
-            if not _should_retry_deadlock(error, attempt):
+            if not _should_retry_deadlock(error, attempt, operation="write"):
                 raise
             return False
         return True
@@ -819,19 +827,22 @@ class DocumentsService:
             caller to roll back.
         timeout : httpx.Timeout | float | None, default unset
             A per-request HTTP timeout, applied to each request independently.
+            A document's own transaction is limited to its patches times the
+            read timeout, at most one hour.
 
         Raises
         ------
         WrongParametersError
             If nothing is changed, a category is both replaced and modified, a
-            name is both added (or put) and deleted, or concurrency is below 1.
-            Raised before any request.
+            name is both added (or put) and deleted, or
+            collections are emptied on a temporal document. Raised before any
+            request.
         ValueError
             If a name is blank or a capability is unknown; before any request.
         TypeError
             If a value has the wrong type; before any request.
         PartialPatchError
-            If a request fails outside a caller's transaction; it lists which
+            If any document fails outside a caller's transaction; it lists which
             documents were patched, failed, have an unknown outcome or were not
             sent, with the first error as its cause.
         MarkLogicError
@@ -856,6 +867,7 @@ class DocumentsService:
                 "put_metadata_values": put_metadata_values,
                 "delete_metadata_values": delete_metadata_values,
             },
+            temporal=temporal_collection is not None,
         )
         uri_list = _unique_uris(uris)
         scope = self._scope.overridden_by(ServiceScope(database=database, txid=txid))
@@ -869,7 +881,7 @@ class DocumentsService:
         for uri in uri_list:
             try:
                 self._patch_document(uri, patches, params, temporal_collection, timeout)
-            except (MarkLogicError, httpx.HTTPError) as error:
+            except Exception as error:
                 outcome.record_failure(uri, error)
                 break
             outcome.record_patched(uri)
@@ -887,19 +899,49 @@ class DocumentsService:
         if len(patches) == 1:
             self._send_patches(uri, patches, params, temporal_collection, timeout)
             return
-        with open_transaction_on(
-            self._rest.transactions,
-            time_limit=_own_transaction_time_limit(timeout),
-            database=params["database"],
-            timeout=timeout,
-        ) as transaction:
-            self._send_patches(
+        for attempt in range(1, _DEADLOCK_ATTEMPTS + 1):
+            if self._patch_in_own_transaction(
                 uri,
                 patches,
-                {**params, "txid": transaction.id},
+                params,
                 temporal_collection,
                 timeout,
-            )
+                attempt,
+            ):
+                return
+
+    def _patch_in_own_transaction(
+        self,
+        uri: str,
+        patches: list[dict],
+        params: dict,
+        temporal_collection: str | None,
+        timeout: httpx.Timeout | float | UnsetType | None,
+        attempt: int,
+    ) -> bool:
+        """Send a document's patches in a transaction the library opens.
+
+        Returns False when the transaction deadlocked and is to be retried.
+        """
+        try:
+            with open_transaction_on(
+                self._rest.transactions,
+                time_limit=_own_transaction_time_limit(timeout, len(patches)),
+                database=params["database"],
+                timeout=timeout,
+            ) as transaction:
+                self._send_patches(
+                    uri,
+                    patches,
+                    {**params, "txid": transaction.id},
+                    temporal_collection,
+                    timeout,
+                )
+        except MarkLogicError as error:
+            if not _should_retry_deadlock(error, attempt, operation="patch_metadata"):
+                raise
+            return False
+        return True
 
     def _send_patches(
         self,
@@ -1137,7 +1179,10 @@ class AsyncDocumentsService:
         timeout : httpx.Timeout | float | None, default unset
             A per-request HTTP timeout, applied to each request independently.
             A commit that times out leaves the outcome unknown: the write may
-            have been applied.
+            have been applied. The library's own transaction is limited to the
+            number of requests times the read timeout, at most one hour (one
+            hour also without a read timeout); a longer load belongs in
+            ``WriteDocumentsJob``.
 
         Raises
         ------
@@ -1195,7 +1240,10 @@ class AsyncDocumentsService:
         try:
             transaction = await async_open_transaction_on(
                 self._rest.transactions,
-                time_limit=_own_transaction_time_limit(options.timeout),
+                time_limit=_own_transaction_time_limit(
+                    options.timeout,
+                    _count_write_requests(plan, options),
+                ),
                 database=params["database"],
                 timeout=options.timeout,
             )
@@ -1206,7 +1254,7 @@ class AsyncDocumentsService:
                     options,
                 )
         except MarkLogicError as error:
-            if not _should_retry_deadlock(error, attempt):
+            if not _should_retry_deadlock(error, attempt, operation="write"):
                 raise
             return False
         return True
@@ -1750,6 +1798,8 @@ class AsyncDocumentsService:
             caller to roll back.
         timeout : httpx.Timeout | float | None, default unset
             A per-request HTTP timeout, applied to each request independently.
+            A document's own transaction is limited to its patches times the
+            read timeout, at most one hour.
         concurrency : int, default 8
             The number of documents patched at the same time.
 
@@ -1757,14 +1807,15 @@ class AsyncDocumentsService:
         ------
         WrongParametersError
             If nothing is changed, a category is both replaced and modified, a
-            name is both added (or put) and deleted, or concurrency is below 1.
+            name is both added (or put) and deleted, collections are emptied on a
+            temporal document, or concurrency is below 1.
             Raised before any request.
         ValueError
             If a name is blank or a capability is unknown; before any request.
         TypeError
             If a value has the wrong type; before any request.
         PartialPatchError
-            If a request fails outside a caller's transaction; it lists which
+            If any document fails outside a caller's transaction; it lists which
             documents were patched, failed, have an unknown outcome or were not
             sent, with the first error as its cause.
         MarkLogicError
@@ -1792,6 +1843,7 @@ class AsyncDocumentsService:
                 "put_metadata_values": put_metadata_values,
                 "delete_metadata_values": delete_metadata_values,
             },
+            temporal=temporal_collection is not None,
         )
         uri_list = _unique_uris(uris)
         scope = self._scope.overridden_by(ServiceScope(database=database, txid=txid))
@@ -1810,7 +1862,7 @@ class AsyncDocumentsService:
         outcome = _PatchOutcome(uri_list)
         queue = deque(uri_list)
 
-        async def patch_from_queue() -> None:
+        async def patch_until_failure() -> None:
             while queue and not outcome.has_failed:
                 uri = queue.popleft()
                 try:
@@ -1821,13 +1873,13 @@ class AsyncDocumentsService:
                         temporal_collection,
                         timeout,
                     )
-                except (MarkLogicError, httpx.HTTPError) as error:
+                except Exception as error:
                     outcome.record_failure(uri, error)
                 else:
                     outcome.record_patched(uri)
 
         await asyncio.gather(
-            *(patch_from_queue() for _ in range(min(concurrency, len(uri_list)))),
+            *(patch_until_failure() for _ in range(min(concurrency, len(uri_list)))),
         )
         outcome.raise_if_failed()
 
@@ -1843,20 +1895,50 @@ class AsyncDocumentsService:
         if len(patches) == 1:
             await self._send_patches(uri, patches, params, temporal_collection, timeout)
             return
-        transaction = await async_open_transaction_on(
-            self._rest.transactions,
-            time_limit=_own_transaction_time_limit(timeout),
-            database=params["database"],
-            timeout=timeout,
-        )
-        async with transaction:
-            await self._send_patches(
+        for attempt in range(1, _DEADLOCK_ATTEMPTS + 1):
+            if await self._patch_in_own_transaction(
                 uri,
                 patches,
-                {**params, "txid": transaction.id},
+                params,
                 temporal_collection,
                 timeout,
+                attempt,
+            ):
+                return
+
+    async def _patch_in_own_transaction(
+        self,
+        uri: str,
+        patches: list[dict],
+        params: dict,
+        temporal_collection: str | None,
+        timeout: httpx.Timeout | float | UnsetType | None,
+        attempt: int,
+    ) -> bool:
+        """Send a document's patches in a transaction the library opens.
+
+        Returns False when the transaction deadlocked and is to be retried.
+        """
+        try:
+            transaction = await async_open_transaction_on(
+                self._rest.transactions,
+                time_limit=_own_transaction_time_limit(timeout, len(patches)),
+                database=params["database"],
+                timeout=timeout,
             )
+            async with transaction:
+                await self._send_patches(
+                    uri,
+                    patches,
+                    {**params, "txid": transaction.id},
+                    temporal_collection,
+                    timeout,
+                )
+        except MarkLogicError as error:
+            if not _should_retry_deadlock(error, attempt, operation="patch_metadata"):
+                raise
+            return False
+        return True
 
     async def _send_patches(
         self,
@@ -1978,24 +2060,32 @@ def _log_patch(
 
 def _own_transaction_time_limit(
     timeout: httpx.Timeout | float | UnsetType | None,
+    requests: int,
 ) -> int:
     """Return the time limit of a transaction the library opens, in seconds.
 
-    Four times the read timeout, at least the minimum, so a crashed process
-    does not hold locks until the server's default time limit.
+    The requests times the read timeout, kept between the minimum and the
+    maximum: long enough for every request to use its timeout, short enough
+    that a crashed process does not hold locks for long. A call without a read
+    timeout (None) gets the maximum.
     """
-    read_timeout = (
-        timeout.read
-        if isinstance(timeout, httpx.Timeout)
-        else timeout
-        if isinstance(timeout, (int, float))
-        else None
-    )
+    read_timeout = _read_timeout_seconds(timeout)
     if read_timeout is None:
-        # ponytail: assumes the client's default read timeout; read the client's
-        # configured timeout once services can see it
-        read_timeout = _DEFAULT_READ_TIMEOUT_SECONDS
-    return max(_OWN_TRANSACTION_MIN_SECONDS, math.ceil(4 * read_timeout))
+        return _OWN_TRANSACTION_MAX_SECONDS
+    limit = math.ceil(requests * read_timeout)
+    return max(_OWN_TRANSACTION_MIN_SECONDS, min(limit, _OWN_TRANSACTION_MAX_SECONDS))
+
+
+def _read_timeout_seconds(
+    timeout: httpx.Timeout | float | UnsetType | None,
+) -> float | None:
+    """Return the read timeout of a call in seconds, None when it has none."""
+    if isinstance(timeout, UnsetType):
+        # ponytail: assumes the client's default read timeout when the call gives none
+        return _DEFAULT_READ_TIMEOUT_SECONDS
+    if isinstance(timeout, httpx.Timeout):
+        return timeout.read
+    return timeout
 
 
 class _PatchOutcome:
@@ -2030,7 +2120,11 @@ class _PatchOutcome:
         uri: str,
         error: Exception,
     ) -> None:
-        """Record a failed document: answered with an error, or without answer."""
+        """Record a failed document: answered with an error, or of unknown outcome.
+
+        Any error other than an answer from the server (a timeout, a lost
+        connection, an unexpected exception) leaves the outcome unknown.
+        """
         if isinstance(error, (MarkLogicError, httpx.HTTPStatusError)):
             self._failed[uri] = error
         else:
@@ -2082,9 +2176,9 @@ def _count_write_requests(
 def _write_paths(
     plan: WritePlan,
     options: _WriteOptions,
-) -> list[tuple[str, int, int]]:
+) -> list[tuple[WritePath, int, int]]:
     """Return each path a write plan uses: name, documents and requests."""
-    paths = []
+    paths: list[tuple[WritePath, int, int]] = []
     merged_uris = [cast("str", document.uri) for document in plan.merged]
     if plan.merged:
         reads = len(list(_batched_uris(merged_uris)))
@@ -2100,10 +2194,11 @@ def _write_paths(
             else 1
         )
         paths.append((plan.single.path, 1, requests))
-    for name, uris in (
+    emptying: tuple[tuple[WritePath, tuple[str, ...]], ...] = (
         ("empty properties", plan.emptied_properties),
         ("empty collections", plan.emptied_collections),
-    ):
+    )
+    for name, uris in emptying:
         if uris:
             paths.append((name, len(uris), _emptying_requests(uris, options)))
     return paths
@@ -2162,15 +2257,21 @@ def _is_single_missing_document(
 def _should_retry_deadlock(
     error: MarkLogicError,
     attempt: int,
+    *,
+    operation: str,
 ) -> bool:
-    """Tell whether a failed own-transaction write is retried.
+    """Tell whether a failed own transaction of an operation is retried.
 
     MarkLogic retries a deadlocked single-statement request itself, but a
     multi-statement transaction it rolls back has to be repeated by the client.
     """
     if error.message_code != "XDMP-DEADLOCK" or attempt == _DEADLOCK_ATTEMPTS:
         return False
-    logger.debug("write: deadlock, retrying own transaction (attempt %d)", attempt)
+    logger.debug(
+        "%s: deadlock, retrying own transaction (attempt %d)",
+        operation,
+        attempt,
+    )
     return True
 
 

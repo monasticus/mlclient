@@ -641,3 +641,55 @@ def test_raw_resource_parameters_and_body_are_not_rewritten():
     assert request.url.params.multi_items() == [("a", "x"), ("rs:a", "y")]
     assert request.content == body.encode()
     assert request.headers["Content-Type"] == "application/custom+json"
+
+
+@respx.mock
+def test_put_documents():
+    ml_mocker = MLRespXMocker(use_router=False)
+    ml_mocker.with_url("http://localhost:8000/v1/documents")
+    ml_mocker.with_request_param("uri", "/a.json")
+    ml_mocker.with_request_param("collection", "c-1")
+    ml_mocker.with_request_param("collection", "c-2")
+    ml_mocker.with_request_param("quality", "0")
+    ml_mocker.with_request_param("perm:rest-reader", "read")
+    ml_mocker.with_request_param("perm:rest-reader", "update")
+    ml_mocker.with_request_param("value:source", "import")
+    ml_mocker.with_request_content_type("application/json")
+    ml_mocker.with_request_body({"a": 1})
+    ml_mocker.with_response_code(201)
+    ml_mocker.with_response_header("Location", "/v1/documents?uri=/a.json")
+    ml_mocker.with_empty_response_body()
+    ml_mocker.mock_put()
+
+    with MLClient() as ml:
+        resp = ml.rest.documents.put(
+            "/a.json",
+            {"a": 1},
+            collections=["c-1", "c-2"],
+            permissions={"rest-reader": ["read", "update"]},
+            quality=0,
+            metadata_values={"source": "import"},
+        )
+
+    assert resp.status_code == httpx.codes.CREATED
+    assert resp.headers.get("Location") == "/v1/documents?uri=/a.json"
+
+
+@respx.mock
+def test_patch_documents():
+    patch = {"patch": [{"replace": {"select": "/quality", "content": 5}}]}
+    ml_mocker = MLRespXMocker(use_router=False)
+    ml_mocker.with_url("http://localhost:8000/v1/documents")
+    ml_mocker.with_request_param("uri", "/a.json")
+    ml_mocker.with_request_param("category", "metadata")
+    ml_mocker.with_request_content_type("application/json")
+    ml_mocker.with_request_body(patch)
+    ml_mocker.with_response_code(204)
+    ml_mocker.with_empty_response_body()
+    ml_mocker.mock_patch()
+
+    with MLClient() as ml:
+        resp = ml.rest.documents.patch("/a.json", patch, category="metadata")
+
+    assert resp.status_code == httpx.codes.NO_CONTENT
+    assert resp.content == b""

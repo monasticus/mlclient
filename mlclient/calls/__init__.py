@@ -23,7 +23,9 @@ from mlclient.calls.documents import (
     DocumentsDeleteCall,
     DocumentsGetCall,
     DocumentsHeadCall,
+    DocumentsPatchCall,
     DocumentsPostCall,
+    DocumentsPutCall,
 )
 from mlclient.calls.eval import EvalCall
 from mlclient.calls.forests import (
@@ -106,7 +108,9 @@ __all__ = [
     "DocumentsDeleteCall",
     "DocumentsGetCall",
     "DocumentsHeadCall",
+    "DocumentsPatchCall",
     "DocumentsPostCall",
+    "DocumentsPutCall",
     "EvalCall",
     "ForestDeleteCall",
     "ForestGetCall",

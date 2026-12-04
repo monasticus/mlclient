@@ -110,6 +110,12 @@ class MLMocker(metaclass=ABCMeta):
         self.with_method("PUT")
         return self.mock_response()
 
+    def mock_patch(
+        self,
+    ):
+        self.with_method("PATCH")
+        return self.mock_response()
+
     @abstractmethod
     def mock_response(
         self,

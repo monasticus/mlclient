@@ -1,3 +1,5 @@
+import pytest
+
 from mlclient.models import Permission
 
 
@@ -53,7 +55,7 @@ def test_str():
 
 def test_role_name():
     permission = Permission("custom_role", {Permission.READ})
-    assert permission.role_name() == "custom_role"
+    assert permission.role_name == "custom_role"
 
 
 def test_capabilities():
@@ -61,74 +63,51 @@ def test_capabilities():
         Permission.READ,
         Permission.INSERT,
         Permission.UPDATE,
-        Permission.UPDATE_NODE,
+        Permission.NODE_UPDATE,
         Permission.EXECUTE,
     }
     permission = Permission("custom_role", capabilities)
-    assert permission.capabilities() == capabilities
+    assert permission.capabilities == frozenset(capabilities)
+
+
+def test_single_capability_as_str():
+    assert Permission("custom_role", "read").capabilities == {"read"}
+
+
+def test_node_update_capability_has_server_name():
+    assert Permission.NODE_UPDATE == "node-update"
 
 
 def test_wrong_capabilities():
-    capabilities = {Permission.READ, "ANY"}
-    permission = Permission("custom_role", capabilities)
-    assert permission.capabilities() == {Permission.READ}
+    capabilities = {Permission.READ, "raed", "ANY"}
+    with pytest.raises(ValueError, match="Unknown capability") as err:
+        Permission("custom_role", capabilities)
+    expected = (
+        "Unknown capability: ANY, raed; "
+        "allowed: execute, insert, node-update, read, update"
+    )
+    assert str(err.value) == expected
 
 
-def test_add_capability():
-    permission = Permission("custom_role", set())
-    success = permission.add_capability(Permission.READ)
-    assert success is True
-    assert permission.capabilities() == {Permission.READ}
-
-    success = permission.add_capability(Permission.UPDATE)
-    assert success is True
-    assert permission.capabilities() == {Permission.READ, Permission.UPDATE}
+def test_blank_role_name():
+    with pytest.raises(ValueError, match="must not be blank") as err:
+        Permission(" ", {Permission.READ})
+    assert str(err.value) == "Role name must not be blank"
 
 
-def test_add_wrong_capability():
-    permission = Permission("custom_role", set())
-    success = permission.add_capability("ANY")
-    assert success is False
-    assert permission.capabilities() == set()
-
-
-def test_add_capability_when_exists():
+def test_permission_is_immutable():
     permission = Permission("custom_role", {Permission.READ})
-    success = permission.add_capability(Permission.READ)
-    assert success is False
-    assert permission.capabilities() == {Permission.READ}
-
-
-def test_add_none_capability():
-    permission = Permission("custom_role", {Permission.READ})
-    success = permission.add_capability(None)
-    assert success is False
-    assert permission.capabilities() == {Permission.READ}
-
-
-def test_remove_capability():
-    permission = Permission("custom_role", {Permission.READ, Permission.UPDATE})
-    success = permission.remove_capability(Permission.READ)
-    assert success is True
-    assert permission.capabilities() == {Permission.UPDATE}
-
-    success = permission.remove_capability(Permission.UPDATE)
-    assert success is True
-    assert permission.capabilities() == set()
-
-
-def test_remove_capability_when_does_not_exist():
-    permission = Permission("custom_role", {Permission.READ})
-    success = permission.remove_capability(Permission.UPDATE)
-    assert success is False
-    assert permission.capabilities() == {Permission.READ}
+    with pytest.raises(AttributeError):
+        permission.role_name = "other"
+    with pytest.raises(AttributeError):
+        permission.capabilities = frozenset()
+    with pytest.raises(AttributeError):
+        permission.capabilities.add(Permission.UPDATE)
 
 
 def test_to_json():
-    permission = Permission("custom_role", {Permission.READ})
+    permission = Permission("custom_role", {Permission.UPDATE, Permission.READ})
     assert permission.to_json() == {
         "role-name": "custom_role",
-        "capabilities": [
-            Permission.READ,
-        ],
+        "capabilities": [Permission.READ, Permission.UPDATE],
     }

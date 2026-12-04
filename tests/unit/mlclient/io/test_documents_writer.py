@@ -268,7 +268,7 @@ async def test_writer_and_loader_preserve_output_directory_with_symlink_and_pare
     assert len(loaded) == 1
     assert loaded[0].uri == "/nested/data.bin"
     assert loaded[0].content_bytes == b"\x00\xff"
-    assert loaded[0].metadata.collections() == ["export"]
+    assert loaded[0].metadata.collections == ["export"]
 
 
 @pytest.mark.asyncio

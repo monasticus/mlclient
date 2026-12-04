@@ -50,7 +50,7 @@ def test_read_job_with_documents_output():
             )
             assert expected_doc.doc_type == actual_doc.doc_type
             assert expected_doc.content_bytes == actual_doc.content_bytes
-            assert expected_doc.metadata is None
+            assert expected_doc.metadata.given == set()
             assert expected_doc.temporal_collection == actual_doc.temporal_collection
     finally:
         docs_client_utils.delete_documents(uris)

@@ -108,12 +108,13 @@ def test_create_read_and_remove_document_with_metadata():
     content = {"root": {"child": "data"}}
     metadata = Metadata(collections=["test-collection"])
     doc = JSONDocument(content, uri, metadata)
+    expected = JSONDocument(content, uri, _stored(collections=["test-collection"]))
 
     try:
         docs_client_utils.assert_document_does_not_exist(uri)
         docs_client_utils.write_documents(doc)
         docs_client_utils.assert_documents_exist_and_confirm_content_with_metadata(
-            {uri: doc},
+            {uri: expected},
         )
     finally:
         docs_client_utils.delete_documents(uri)
@@ -125,11 +126,7 @@ def test_create_read_and_remove_document_with_raw_metadata():
     content = b'{"root":{"child":"data"}}'
     metadata = b'{"collections": ["test-collection"]}'
     doc = JSONDocument(content, uri, metadata)
-    expected = JSONDocument(
-        content,
-        uri,
-        Metadata(collections=["test-collection"]),
-    )
+    expected = JSONDocument(content, uri, _stored(collections=["test-collection"]))
 
     try:
         docs_client_utils.assert_document_does_not_exist(uri)
@@ -188,34 +185,54 @@ def test_create_read_and_remove_multiple_documents_with_default_and_custom_metad
     doc_1_uri = "/some/dir/doc1.xml"
     doc_1_content = ElementTree(fromstring("<root><parent>data</parent></root>"))
     doc_1 = XMLDocument(doc_1_content, doc_1_uri)
-    doc_1_expected = XMLDocument(doc_1_content, doc_1_uri, Metadata())
+    doc_1_expected = XMLDocument(doc_1_content, doc_1_uri, _stored())
 
     doc_2_uri = "/some/dir/doc2.json"
     doc_2_content = {"root": {"child": "data"}}
     doc_2 = JSONDocument(doc_2_content, doc_2_uri)
-    doc_2_expected = JSONDocument(doc_2_content, doc_2_uri, default_metadata_1)
+    doc_2_expected = JSONDocument(
+        doc_2_content,
+        doc_2_uri,
+        _stored(collections=["default-collection-1"]),
+    )
 
     doc_3_uri = "/some/dir/doc3.xqy"
     doc_3_content = 'xquery version "1.0-ml";\n\nfn:current-date()'
     doc_3_metadata = Metadata(collections=["doc-3-collection"])
     doc_3 = TextDocument(doc_3_content, doc_3_uri, doc_3_metadata)
-    doc_3_expected = doc_3
+    doc_3_expected = TextDocument(
+        doc_3_content,
+        doc_3_uri,
+        _stored(collections=["doc-3-collection"]),
+    )
 
     doc_4_uri = "/some/dir/doc4.zip"
     doc_4_content = zlib.compress(b'xquery version "1.0-ml";\n\nfn:current-date()')
     doc_4 = BinaryDocument(doc_4_content, doc_4_uri)
-    doc_4_expected = BinaryDocument(doc_4_content, doc_4_uri, default_metadata_1)
+    doc_4_expected = BinaryDocument(
+        doc_4_content,
+        doc_4_uri,
+        _stored(collections=["default-collection-1"]),
+    )
 
     doc_5_uri = "/some/dir/doc5.json"
     doc_5_content = {"root": {"child": "data"}}
     doc_5_metadata = Metadata(collections=["doc-5-collection"])
     doc_5 = JSONDocument(doc_5_content, doc_5_uri, doc_5_metadata)
-    doc_5_expected = doc_5
+    doc_5_expected = JSONDocument(
+        doc_5_content,
+        doc_5_uri,
+        _stored(collections=["doc-5-collection"]),
+    )
 
     doc_6_uri = "/some/dir/doc6.json"
     doc_6_content = {"root": {"child": "data"}}
     doc_6 = JSONDocument(doc_6_content, doc_6_uri)
-    doc_6_expected = JSONDocument(doc_6_content, doc_6_uri, default_metadata_2)
+    doc_6_expected = JSONDocument(
+        doc_6_content,
+        doc_6_uri,
+        _stored(collections=["default-collection-2"]),
+    )
 
     try:
         docs_client_utils.assert_documents_do_not_exist(
@@ -232,6 +249,7 @@ def test_create_read_and_remove_multiple_documents_with_default_and_custom_metad
                 doc_5,
                 doc_6,
             ],
+            metadata_reset_ok=True,
         )
         docs_client_utils.assert_documents_exist_and_confirm_content_with_metadata(
             {
@@ -279,7 +297,6 @@ def test_update_document_metadata():
     content = {"root": {"child": "data"}}
     metadata_1 = Metadata()
     metadata_2 = Metadata(collections=["test-metadata"])
-    metadata_1_doc = MetadataDocument(uri, metadata_1)
     metadata_2_doc = MetadataDocument(uri, metadata_2)
     doc = JSONDocument(content, uri, metadata_1)
 
@@ -287,12 +304,12 @@ def test_update_document_metadata():
         docs_client_utils.assert_document_does_not_exist(uri)
         docs_client_utils.write_documents(doc)
         docs_client_utils.assert_documents_exist_and_confirm_data(
-            {uri: metadata_1_doc},
+            {uri: MetadataDocument(uri, _stored())},
             category=["metadata"],
         )
         docs_client_utils.write_documents(metadata_2_doc)
         docs_client_utils.assert_documents_exist_and_confirm_data(
-            {uri: metadata_2_doc},
+            {uri: MetadataDocument(uri, _stored(collections=["test-metadata"]))},
             category=["metadata"],
         )
     finally:
@@ -484,3 +501,14 @@ def test_exists_within_transaction_sees_uncommitted_document_only_with_txid():
 def _open_transaction(ml: MLClient) -> str:
     location = ml.rest.transactions.create().headers["Location"]
     return location.rsplit("/", 1)[-1]
+
+
+def _stored(*, collections: list[str] | None = None) -> Metadata:
+    """Return the metadata a read gives back for a document written as admin."""
+    return Metadata(
+        collections=collections or [],
+        permissions=[],
+        properties={},
+        quality=0,
+        metadata_values={},
+    )

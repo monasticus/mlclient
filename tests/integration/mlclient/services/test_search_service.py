@@ -723,7 +723,7 @@ class TestSearchService:
         )
 
         assert [doc.uri for doc in docs] == ["/cts-test/c.json"]
-        assert docs[0].metadata.collections() == ["cts-test"]
+        assert docs[0].metadata.collections == ["cts-test"]
 
     def test_documents_for_cts_range_query(self, indexed_database):
         ml, database, _ = indexed_database

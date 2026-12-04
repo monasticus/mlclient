@@ -8,13 +8,14 @@ ever calls the ``/v1/transactions/{txid}`` endpoints. Opening a transaction
 
 from __future__ import annotations
 
+import logging
 from typing import TYPE_CHECKING
 
 import httpx
 
 from mlclient._options import UNSET, UnsetType
 from mlclient.api.transactions import AsyncTransactionsApi, TransactionsApi
-from mlclient.exceptions import MarkLogicError
+from mlclient.exceptions import MarkLogicError, MLClientError
 from mlclient.responses import MLResponseParser
 
 if TYPE_CHECKING:
@@ -23,6 +24,8 @@ if TYPE_CHECKING:
 
     from mlclient.clients.api import ApiClient, AsyncApiClient
     from mlclient.models.results import ParsedValue
+
+logger = logging.getLogger(__name__)
 
 
 class TransactionService:
@@ -64,11 +67,22 @@ class TransactionService:
         exc_val: BaseException | None,
         exc_tb: TracebackType | None,
     ) -> None:
-        """Commit on a clean exit; roll back if the block raised."""
+        """Commit on a clean exit; roll back if the block raised.
+
+        A rollback that fails itself is logged, so the block's own error is the
+        one raised.
+        """
         if exc_type is None:
             self.commit()
-        else:
+            return
+        try:
             self.rollback()
+        except (MLClientError, httpx.HTTPError):
+            logger.warning(
+                "Rollback of transaction [%s] failed",
+                self._txid,
+                exc_info=True,
+            )
 
     def status(
         self,
@@ -238,7 +252,53 @@ def open_transaction(
     httpx.HTTPStatusError
         If an HTTP failure has no recognized MarkLogic error payload
     """
-    transactions = TransactionsApi(api)
+    return open_transaction_on(
+        TransactionsApi(api),
+        name=name,
+        time_limit=time_limit,
+        database=database,
+        timeout=timeout,
+    )
+
+
+def open_transaction_on(
+    transactions: TransactionsApi,
+    *,
+    name: str | None = None,
+    time_limit: int | None = None,
+    database: str | None = None,
+    timeout: httpx.Timeout | float | UnsetType | None = UNSET,
+) -> TransactionService:
+    """Open a multi-statement transaction through a transactions API.
+
+    Parameters
+    ----------
+    transactions : TransactionsApi
+        The API used to open the transaction and by the returned service
+    name : str | None, default None
+        A name to assign to the transaction
+    time_limit : int | None, default None
+        The maximum number of seconds for the transaction to remain open
+    database : str | None, default None
+        Content database name or id to open the transaction against
+    timeout : httpx.Timeout | float | None, default unset
+        A per-request HTTP timeout for the open request only.
+
+    Returns
+    -------
+    TransactionService
+        A service scoped to the newly opened transaction
+
+    Raises
+    ------
+    httpx.TimeoutException
+        If an HTTP connect, read, write or pool timeout expires on the last
+        attempt the retry policy allows.
+    MarkLogicError
+        If MarkLogic returns an error, or opening answers an unexpected success
+    httpx.HTTPStatusError
+        If an HTTP failure has no recognized MarkLogic error payload
+    """
     resp = transactions.create(
         name=name,
         time_limit=time_limit,
@@ -282,11 +342,22 @@ class AsyncTransactionService:
         exc_val: BaseException | None,
         exc_tb: TracebackType | None,
     ) -> None:
-        """Commit on a clean exit; roll back if the block raised."""
+        """Commit on a clean exit; roll back if the block raised.
+
+        A rollback that fails itself is logged, so the block's own error is the
+        one raised.
+        """
         if exc_type is None:
             await self.commit()
-        else:
+            return
+        try:
             await self.rollback()
+        except (MLClientError, httpx.HTTPError):
+            logger.warning(
+                "Rollback of transaction [%s] failed",
+                self._txid,
+                exc_info=True,
+            )
 
     async def status(
         self,
@@ -456,7 +527,53 @@ async def async_open_transaction(
     httpx.HTTPStatusError
         If an HTTP failure has no recognized MarkLogic error payload
     """
-    transactions = AsyncTransactionsApi(api)
+    return await async_open_transaction_on(
+        AsyncTransactionsApi(api),
+        name=name,
+        time_limit=time_limit,
+        database=database,
+        timeout=timeout,
+    )
+
+
+async def async_open_transaction_on(
+    transactions: AsyncTransactionsApi,
+    *,
+    name: str | None = None,
+    time_limit: int | None = None,
+    database: str | None = None,
+    timeout: httpx.Timeout | float | UnsetType | None = UNSET,
+) -> AsyncTransactionService:
+    """Open a multi-statement transaction through an async transactions API.
+
+    Parameters
+    ----------
+    transactions : AsyncTransactionsApi
+        The API used to open the transaction and by the returned service
+    name : str | None, default None
+        A name to assign to the transaction
+    time_limit : int | None, default None
+        The maximum number of seconds for the transaction to remain open
+    database : str | None, default None
+        Content database name or id to open the transaction against
+    timeout : httpx.Timeout | float | None, default unset
+        A per-request HTTP timeout for the open request only.
+
+    Returns
+    -------
+    AsyncTransactionService
+        A service scoped to the newly opened transaction
+
+    Raises
+    ------
+    httpx.TimeoutException
+        If an HTTP connect, read, write or pool timeout expires on the last
+        attempt the retry policy allows.
+    MarkLogicError
+        If MarkLogic returns an error, or opening answers an unexpected success
+    httpx.HTTPStatusError
+        If an HTTP failure has no recognized MarkLogic error payload
+    """
     resp = await transactions.create(
         name=name,
         time_limit=time_limit,

@@ -1,12 +1,16 @@
 """The ML Documents Api Calls module.
 
-It exports 4 classes:
+It exports 6 classes:
     * DocumentsGetCall
         A GET request to retrieve documents' content or metadata.
     * DocumentsHeadCall
         A HEAD request to get the headers a GET of one document would return.
     * DocumentsPostCall
         A POST request to insert or update documents' content or metadata.
+    * DocumentsPutCall
+        A PUT request to insert or update one document's content or metadata.
+    * DocumentsPatchCall
+        A PATCH request to partially update one document's content or metadata.
     * DocumentsDeleteCall
         A DELETE request to remove documents, or reset document metadata.
 """
@@ -463,6 +467,487 @@ class DocumentsPostCall(ApiCall):
         )
 
 
+class DocumentsPutCall(ApiCall):
+    """A PUT request to insert or update one document's content or metadata.
+
+    An ApiCall implementation representing a single PUT request
+    to the /v1/documents endpoint.
+
+    Inserts or updates document contents and/or metadata at a caller-supplied
+    document URI. Content and metadata travel together either as a
+    multipart/mixed body (``metadata=``) or as metadata request parameters
+    next to the content; the server ignores the parameters when the body
+    includes metadata, so the two cannot be combined.
+    Documentation of the REST Resource API: https://docs.marklogic.com/REST/PUT/v1/documents
+    """
+
+    _API_VERSION: int = 1
+
+    _ENDPOINT: str = "/v{}/documents"
+
+    _URI_PARAM: str = "uri"
+    _CATEGORY_PARAM: str = "category"
+    _DATABASE_PARAM: str = "database"
+    _FORMAT_PARAM: str = "format"
+    _COLLECTION_PARAM: str = "collection"
+    _QUALITY_PARAM: str = "quality"
+    _PERMISSION_PARAM_PREFIX: str = "perm:"
+    _PROPERTY_PARAM_PREFIX: str = "prop:"
+    _METADATA_VALUE_PARAM_PREFIX: str = "value:"
+    _EXTRACT_PARAM: str = "extract"
+    _REPAIR_PARAM: str = "repair"
+    _TRANSFORM_PARAM: str = "transform"
+    _FOREST_NAME_PARAM: str = "forest-name"
+    _TXID_PARAM: str = "txid"
+    _TEMPORAL_COLLECTION_PARAM: str = "temporal-collection"
+    _TEMPORAL_DOCUMENT_PARAM: str = "temporal-document"
+    _SYSTEM_TIME_PARAM: str = "system-time"
+    _IF_MATCH_HEADER: str = "If-Match"
+
+    _SUPPORTED_CATEGORIES: ClassVar[list] = [category.value for category in Category]
+    _SUPPORTED_FORMATS: ClassVar[list] = ["json", "xml"]
+    _SUPPORTED_EXTRACTS: ClassVar[list] = ["properties", "document"]
+    _SUPPORTED_REPAIRS: ClassVar[list] = ["none", "full"]
+
+    def __init__(
+        self,
+        uri: str,
+        body: bytes | str | dict,
+        content_type: str | None = None,
+        metadata: str | dict | None = None,
+        category: str | list | None = None,
+        database: str | None = None,
+        data_format: str | None = None,
+        collections: list[str] | None = None,
+        quality: int | None = None,
+        permissions: dict[str, list[str]] | None = None,
+        properties: dict[str, str] | None = None,
+        metadata_values: dict[str, str] | None = None,
+        extract: str | None = None,
+        repair: str | None = None,
+        transform: str | None = None,
+        transform_params: dict | None = None,
+        forest_name: str | None = None,
+        txid: str | None = None,
+        temporal_collection: str | None = None,
+        temporal_document: str | None = None,
+        system_time: str | None = None,
+        version_id: str | int | None = None,
+    ) -> None:
+        """Initialize DocumentsPutCall instance.
+
+        Parameters
+        ----------
+        uri : str
+            The URI of the document to be created or updated.
+        body : bytes | str | dict
+            The document content, or its metadata when category names metadata
+            categories only; a dict is sent as JSON.
+        content_type : str
+            The MIME type of the body; defaults to application/json for a dict
+            body and is required otherwise.
+        metadata : str | dict
+            Metadata (a JSON dict or string, or an XML string) sent with the
+            content in one multipart/mixed body; the metadata part decides what
+            metadata changes. The server reads a multipart body only with a
+            category naming content and metadata, so category defaults to
+            content and metadata here.
+        category : str | list
+            The category of data to insert or update: content (default),
+            metadata, or one or more of metadata-values, collections,
+            permissions, properties and quality. A metadata body must hold
+            exactly the categories named.
+        database : str
+            Content database to use instead of the REST server's default; requires the
+            ``eval-in`` privilege.
+        data_format : str
+            The format of metadata in the body, json or xml; a Content-Type
+            compatible with JSON or XML takes precedence.
+        collections : list[str]
+            Collections to add the document to (collection parameters).
+        quality : int
+            The quality of the document; zero is sent too.
+        permissions : dict[str, list[str]]
+            Capabilities per role name (perm:{role} parameters); only the named
+            roles change.
+        properties : dict[str, str]
+            Properties to set (prop:{name} parameters); names must be
+            xs:NCName, only the named properties change.
+        metadata_values : dict[str, str]
+            Metadata values to set (value:{key} parameters); only the named keys
+            change.
+        extract : str
+            For binary content, store extracted metadata as properties or as a
+            separate XHTML document; requires MarkLogic Converters.
+        repair : str
+            The XML repair to perform on the content: none (default) rejects
+            malformed XML, full repairs it.
+        transform : str
+            Name of an installed transform run on the content before it is stored.
+        transform_params : dict
+            Transform parameter names and values, passed to the named transform.
+        forest_name : str
+            The forest to insert a new document into; an existing document stays
+            in its forest.
+        txid : str
+            Identifier of an open multi-statement transaction to run the request in.
+        temporal_collection : str
+            Temporal collection the document is written to.
+        temporal_document : str
+            The temporal document collection URI ("logical" document URI) when
+            it differs from uri; requires temporal_collection.
+        system_time : str
+            System start time to record instead of the server's clock; used only
+            together with temporal_collection.
+        version_id : str | int
+            Document version that must match the current one (If-Match header);
+            0 means the document must not exist. Ignored unless optimistic
+            locking is enabled.
+
+        Raises
+        ------
+        WrongParametersError
+            If the body is missing or blank, a str or bytes body has no
+            content_type, an enumerated value is not supported, metadata
+            parameters are combined with metadata in the body or with a
+            metadata-only category, a category for a body with metadata lacks
+            content or metadata, temporal options lack temporal_collection,
+            or transform_params are given without transform.
+        """
+        metadata_params = self._metadata_params(
+            collections,
+            quality,
+            permissions,
+            properties,
+            metadata_values,
+        )
+        self._validate_params(
+            body,
+            content_type,
+            metadata,
+            category,
+            data_format,
+            extract,
+            repair,
+            metadata_params,
+        )
+        _validate_temporal_params(temporal_collection, temporal_document, system_time)
+        _validate_transform_params(transform, transform_params)
+
+        if metadata is not None and category is None:
+            category = [Category.CONTENT.value, Category.METADATA.value]
+
+        super().__init__(method=constants.METHOD_PUT)
+        self.add_header(constants.HEADER_NAME_ACCEPT, constants.HEADER_JSON)
+        if version_id is not None:
+            self.add_header(self._IF_MATCH_HEADER, str(version_id))
+        self.add_param(self._URI_PARAM, uri)
+        self.add_param(self._CATEGORY_PARAM, category)
+        self.add_param(self._DATABASE_PARAM, database)
+        self.add_param(self._FORMAT_PARAM, data_format)
+        self.add_param(self._EXTRACT_PARAM, extract)
+        self.add_param(self._REPAIR_PARAM, repair)
+        self.add_param(self._TRANSFORM_PARAM, transform)
+        self.add_param(self._FOREST_NAME_PARAM, forest_name)
+        self.add_param(self._TXID_PARAM, txid)
+        self.add_param(self._TEMPORAL_COLLECTION_PARAM, temporal_collection)
+        self.add_param(self._TEMPORAL_DOCUMENT_PARAM, temporal_document)
+        self.add_param(self._SYSTEM_TIME_PARAM, system_time)
+        self._params.update(call_utils.query_params(metadata_params, transform_params))
+        request_body, request_content_type = self._build_body(
+            body,
+            content_type,
+            metadata,
+        )
+        self.add_header(constants.HEADER_NAME_CONTENT_TYPE, request_content_type)
+        self.body = request_body
+
+    @property
+    def endpoint(
+        self,
+    ) -> str:
+        """An endpoint for the Documents call.
+
+        Returns
+        -------
+        str
+            A Documents call endpoint
+        """
+        return self._ENDPOINT.format(self._API_VERSION)
+
+    @classmethod
+    def _metadata_params(
+        cls,
+        collections: list[str] | None,
+        quality: int | None,
+        permissions: dict[str, list[str]] | None,
+        properties: dict[str, str] | None,
+        metadata_values: dict[str, str] | None,
+    ) -> dict:
+        """Return metadata as PUT request parameters; None values are omitted."""
+        return {
+            cls._COLLECTION_PARAM: list(collections) if collections else None,
+            cls._QUALITY_PARAM: quality,
+            **{
+                f"{cls._PERMISSION_PARAM_PREFIX}{role}": list(capabilities)
+                for role, capabilities in (permissions or {}).items()
+            },
+            **{
+                f"{cls._PROPERTY_PARAM_PREFIX}{name}": value
+                for name, value in (properties or {}).items()
+            },
+            **{
+                f"{cls._METADATA_VALUE_PARAM_PREFIX}{key}": value
+                for key, value in (metadata_values or {}).items()
+            },
+        }
+
+    @classmethod
+    def _validate_params(
+        cls,
+        body: bytes | str | dict | None,
+        content_type: str | None,
+        metadata: str | dict | None,
+        category: str | list | None,
+        data_format: str | None,
+        extract: str | None,
+        repair: str | None,
+        metadata_params: dict,
+    ) -> None:
+        """Validate the body, enumerated values and metadata parameter use.
+
+        Parameters
+        ----------
+        body : bytes | str | dict | None
+            The document content or metadata.
+        content_type : str | None
+            The MIME type of the body.
+        metadata : str | dict | None
+            Metadata sent with the content in a multipart body.
+        category : str | list | None
+            The categories the request writes.
+        data_format : str | None
+            The metadata format.
+        extract : str | None
+            The binary metadata extraction mode.
+        repair : str | None
+            The XML repair mode.
+        metadata_params : dict
+            Metadata request parameters; None values mean not given.
+
+        Raises
+        ------
+        WrongParametersError
+            If any of the values is invalid or the parameters conflict.
+        """
+        if body is None or (isinstance(body, (str, bytes)) and not body.strip()):
+            msg = "No request body provided for PUT /v1/documents!"
+            raise exceptions.WrongParametersError(msg)
+        if not content_type and not isinstance(body, dict):
+            msg = "content_type is required for a str or bytes body"
+            raise exceptions.WrongParametersError(msg)
+        call_utils.validate_supported(category, cls._SUPPORTED_CATEGORIES, "categories")
+        call_utils.validate_supported(data_format, cls._SUPPORTED_FORMATS, "formats")
+        call_utils.validate_supported(extract, cls._SUPPORTED_EXTRACTS, "extracts")
+        call_utils.validate_supported(repair, cls._SUPPORTED_REPAIRS, "repairs")
+        if any(value is not None for value in metadata_params.values()):
+            cls._validate_metadata_params_use(metadata, category)
+        if metadata is not None and category is not None:
+            cls._validate_multipart_category(category)
+
+    @staticmethod
+    def _validate_metadata_params_use(
+        metadata: str | dict | None,
+        category: str | list | None,
+    ) -> None:
+        """Reject metadata parameters the server would ignore."""
+        categories = category if isinstance(category, list) else [category]
+        if metadata is not None:
+            msg = (
+                "Metadata request parameters cannot be combined with metadata in "
+                "the body; the server ignores them"
+            )
+            raise exceptions.WrongParametersError(msg)
+        if category is not None and Category.CONTENT.value not in categories:
+            msg = "Metadata request parameters require content in the request"
+            raise exceptions.WrongParametersError(msg)
+
+    @staticmethod
+    def _validate_multipart_category(
+        category: str | list,
+    ) -> None:
+        """Reject a category the server would read a multipart body as content by."""
+        categories = category if isinstance(category, list) else [category]
+        names_metadata = any(name != Category.CONTENT.value for name in categories)
+        if Category.CONTENT.value not in categories or not names_metadata:
+            msg = "A body with metadata requires category to name content and metadata"
+            raise exceptions.WrongParametersError(msg)
+
+    @staticmethod
+    def _build_body(
+        body: bytes | str | dict,
+        content_type: str | None,
+        metadata: str | dict | None,
+    ) -> tuple[bytes | str, str]:
+        """Return the request body and its Content-Type header value."""
+        content = json.dumps(body) if isinstance(body, dict) else body
+        content_type = content_type or constants.HEADER_JSON
+        if metadata is None:
+            return content, content_type
+        metadata_part = MultipartPart(
+            headers={
+                "Content-Type": utils.get_content_type_header_for_data(metadata),
+                "Content-Disposition": "inline; category=metadata",
+            },
+            content=(
+                json.dumps(metadata) if isinstance(metadata, dict) else metadata
+            ).encode("utf-8"),
+        )
+        content_part = MultipartPart(
+            headers={
+                "Content-Type": content_type,
+                "Content-Disposition": "inline",
+            },
+            content=content.encode("utf-8") if isinstance(content, str) else content,
+        )
+        return encode_multipart_mixed([metadata_part, content_part])
+
+
+class DocumentsPatchCall(ApiCall):
+    """A PATCH request to partially update one document's content or metadata.
+
+    An ApiCall implementation representing a single PATCH request
+    to the /v1/documents endpoint.
+
+    Performs a partial update to content or metadata of a document with a JSON
+    or XML patch (insert, replace, replace-insert, delete); whatever the patch
+    does not name is kept. Content can be patched in XML and JSON documents
+    only, metadata in any document.
+    Documentation of the REST Resource API: https://docs.marklogic.com/REST/PATCH/v1/documents
+    """
+
+    _API_VERSION: int = 1
+
+    _ENDPOINT: str = "/v{}/documents"
+
+    _URI_PARAM: str = "uri"
+    _CATEGORY_PARAM: str = "category"
+    _DATABASE_PARAM: str = "database"
+    _FORMAT_PARAM: str = "format"
+    _TXID_PARAM: str = "txid"
+    _TEMPORAL_COLLECTION_PARAM: str = "temporal-collection"
+    _TEMPORAL_DOCUMENT_PARAM: str = "temporal-document"
+    _SOURCE_DOCUMENT_PARAM: str = "source-document"
+    _SYSTEM_TIME_PARAM: str = "system-time"
+    _IF_MATCH_HEADER: str = "If-Match"
+
+    _SUPPORTED_CATEGORIES: ClassVar[list] = [category.value for category in Category]
+    _SUPPORTED_FORMATS: ClassVar[list] = ["json", "xml"]
+
+    def __init__(
+        self,
+        uri: str,
+        body: str | dict,
+        category: str | list | None = None,
+        database: str | None = None,
+        data_format: str | None = None,
+        txid: str | None = None,
+        temporal_collection: str | None = None,
+        temporal_document: str | None = None,
+        source_document: str | None = None,
+        system_time: str | None = None,
+        version_id: str | int | None = None,
+    ) -> None:
+        """Initialize DocumentsPatchCall instance.
+
+        Parameters
+        ----------
+        uri : str
+            The URI of the document to be updated; for a temporal document, the
+            URI of the output document.
+        body : str | dict
+            The patch: a JSON object (``{"patch": [...]}``) as a dict or string,
+            or an XML ``rapi:patch`` string.
+        category : str | list
+            What the patch applies to: content (default), metadata, or one or
+            more of metadata-values, collections, permissions, properties and
+            quality.
+        database : str
+            Content database to use instead of the REST server's default; requires the
+            ``eval-in`` privilege.
+        data_format : str
+            The format of the patch, json or xml; overrides a Content-Type that
+            does not map to XML or JSON.
+        txid : str
+            Identifier of an open multi-statement transaction to run the request in.
+        temporal_collection : str
+            Temporal collection the document belongs to; the patch creates a new
+            version.
+        temporal_document : str
+            The temporal document collection URI ("logical" document URI); the
+            input document when source_document is not given. Requires
+            temporal_collection.
+        source_document : str
+            The temporal collection document URI of the input document; requires
+            temporal_collection.
+        system_time : str
+            System start time to record instead of the server's clock; used only
+            together with temporal_collection.
+        version_id : str | int
+            Document version that must match the current one (If-Match header).
+            Ignored unless optimistic locking is enabled.
+
+        Raises
+        ------
+        WrongParametersError
+            If the body is missing, blank or JSON but not an object, an
+            enumerated value is not supported, or temporal options lack
+            temporal_collection.
+        """
+        body, content_type = call_utils.request_body_with_content_type(
+            body,
+            "PATCH /v1/documents",
+        )
+        call_utils.validate_supported(
+            category,
+            self._SUPPORTED_CATEGORIES,
+            "categories",
+        )
+        call_utils.validate_supported(data_format, self._SUPPORTED_FORMATS, "formats")
+        _validate_temporal_params(temporal_collection, temporal_document, system_time)
+        if source_document is not None and not temporal_collection:
+            msg = "source_document requires temporal_collection"
+            raise exceptions.WrongParametersError(msg)
+
+        super().__init__(method=constants.METHOD_PATCH, content_type=content_type)
+        self.add_header(constants.HEADER_NAME_ACCEPT, constants.HEADER_JSON)
+        if version_id is not None:
+            self.add_header(self._IF_MATCH_HEADER, str(version_id))
+        self.add_param(self._URI_PARAM, uri)
+        self.add_param(self._CATEGORY_PARAM, category)
+        self.add_param(self._DATABASE_PARAM, database)
+        self.add_param(self._FORMAT_PARAM, data_format)
+        self.add_param(self._TXID_PARAM, txid)
+        self.add_param(self._TEMPORAL_COLLECTION_PARAM, temporal_collection)
+        self.add_param(self._TEMPORAL_DOCUMENT_PARAM, temporal_document)
+        self.add_param(self._SOURCE_DOCUMENT_PARAM, source_document)
+        self.add_param(self._SYSTEM_TIME_PARAM, system_time)
+        self.body = body
+
+    @property
+    def endpoint(
+        self,
+    ) -> str:
+        """An endpoint for the Documents call.
+
+        Returns
+        -------
+        str
+            A Documents call endpoint
+        """
+        return self._ENDPOINT.format(self._API_VERSION)
+
+
 class DocumentsDeleteCall(ApiCall):
     """A DELETE request to remove documents, or reset document metadata.
 
@@ -578,4 +1063,33 @@ def _validate_transform_params(
     """
     if transform_params and not transform:
         msg = "transform_params require transform"
+        raise exceptions.WrongParametersError(msg)
+
+
+def _validate_temporal_params(
+    temporal_collection: str | None,
+    temporal_document: str | None,
+    system_time: str | None,
+) -> None:
+    """Reject temporal options sent without the temporal collection they need.
+
+    Parameters
+    ----------
+    temporal_collection : str | None
+        The temporal collection.
+    temporal_document : str | None
+        The temporal document collection URI.
+    system_time : str | None
+        The explicit system start time.
+
+    Raises
+    ------
+    WrongParametersError
+        If temporal_document or system_time is given without temporal_collection.
+    """
+    if temporal_document is not None and not temporal_collection:
+        msg = "temporal_document requires temporal_collection"
+        raise exceptions.WrongParametersError(msg)
+    if system_time is not None and not temporal_collection:
+        msg = "system_time requires temporal_collection"
         raise exceptions.WrongParametersError(msg)

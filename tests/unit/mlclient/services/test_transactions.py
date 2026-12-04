@@ -374,3 +374,23 @@ def test_transaction_raises_on_open_without_a_redirect(ml):
     assert str(err.value) == (
         "Expected 303 See Other when opening a transaction, got 204."
     )
+
+
+@respx.mock
+def test_failed_rollback_is_logged_and_the_block_error_raised(ml, caplog):
+    respx.post("http://localhost:8000/v1/transactions").mock(
+        return_value=httpx.Response(
+            303,
+            headers={"Location": "/v1/transactions/12345"},
+        ),
+    )
+    respx.post("http://localhost:8000/v1/transactions/12345").mock(
+        side_effect=httpx.ConnectError("connection lost"),
+    )
+
+    with pytest.raises(RuntimeError, match="boom"), ml.transaction():
+        raise RuntimeError("boom")
+
+    assert [r.message for r in caplog.records] == [
+        "Rollback of transaction [12345] failed",
+    ]

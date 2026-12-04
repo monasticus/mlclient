@@ -11,7 +11,9 @@ from mlclient.calls.documents import (
     DocumentsDeleteCall,
     DocumentsGetCall,
     DocumentsHeadCall,
+    DocumentsPatchCall,
     DocumentsPostCall,
+    DocumentsPutCall,
 )
 from mlclient.models.document_parts import DocumentsBodyPart
 
@@ -233,6 +235,158 @@ class DocumentsApi:
         )
         return self._api.call(call, timeout=timeout)
 
+    def put(
+        self,
+        uri: str,
+        body: bytes | str | dict,
+        *,
+        content_type: str | None = None,
+        metadata: str | dict | None = None,
+        category: str | list | None = None,
+        database: str | None = None,
+        data_format: str | None = None,
+        collections: list[str] | None = None,
+        quality: int | None = None,
+        permissions: dict[str, list[str]] | None = None,
+        properties: dict[str, str] | None = None,
+        metadata_values: dict[str, str] | None = None,
+        extract: str | None = None,
+        repair: str | None = None,
+        transform: str | None = None,
+        transform_params: dict | None = None,
+        forest_name: str | None = None,
+        txid: str | None = None,
+        temporal_collection: str | None = None,
+        temporal_document: str | None = None,
+        system_time: str | None = None,
+        version_id: str | int | None = None,
+        timeout: httpx.Timeout | float | UnsetType | None = UNSET,
+    ) -> Response:
+        """Insert or update one document's content or metadata.
+
+        Metadata categories the request does not name are kept.
+
+        Documentation: https://docs.marklogic.com/REST/PUT/v1/documents
+
+        Parameters
+        ----------
+        uri : str
+            The URI of the document to be created or updated.
+        body : bytes | str | dict
+            The document content, or its metadata when category names metadata
+            categories only; a dict is sent as JSON.
+        content_type : str
+            The MIME type of the body; defaults to application/json for a dict
+            body and is required otherwise.
+        metadata : str | dict
+            Metadata (a JSON dict or string, or an XML string) sent with the
+            content in one multipart/mixed body; the metadata part decides what
+            metadata changes. The server reads a multipart body only with a
+            category naming content and metadata, so category defaults to
+            content and metadata here.
+        category : str | list
+            The category of data to insert or update: content (default),
+            metadata, or one or more of metadata-values, collections,
+            permissions, properties and quality. A metadata body must hold
+            exactly the categories named.
+        database : str
+            Content database to use instead of the REST server's default; requires the
+            ``eval-in`` privilege.
+        data_format : str
+            The format of metadata in the body, json or xml; a Content-Type
+            compatible with JSON or XML takes precedence.
+        collections : list[str]
+            Collections to add the document to (collection parameters).
+        quality : int
+            The quality of the document; zero is sent too.
+        permissions : dict[str, list[str]]
+            Capabilities per role name (perm:{role} parameters); only the named
+            roles change.
+        properties : dict[str, str]
+            Properties to set (prop:{name} parameters); names must be
+            xs:NCName, only the named properties change.
+        metadata_values : dict[str, str]
+            Metadata values to set (value:{key} parameters); only the named keys
+            change.
+        extract : str
+            For binary content, store extracted metadata as properties or as a
+            separate XHTML document; requires MarkLogic Converters.
+        repair : str
+            The XML repair to perform on the content: none (default) rejects
+            malformed XML, full repairs it.
+        transform : str
+            Name of an installed transform run on the content before it is stored.
+        transform_params : dict
+            Transform parameter names and values, passed to the named transform.
+        forest_name : str
+            The forest to insert a new document into; an existing document stays
+            in its forest.
+        txid : str
+            Identifier of an open multi-statement transaction to run the request in.
+        temporal_collection : str
+            Temporal collection the document is written to.
+        temporal_document : str
+            The temporal document collection URI ("logical" document URI) when
+            it differs from uri; requires temporal_collection.
+        system_time : str
+            System start time to record instead of the server's clock; used only
+            together with temporal_collection.
+        version_id : str | int
+            Document version that must match the current one (If-Match header);
+            0 means the document must not exist. Ignored unless optimistic
+            locking is enabled.
+
+        timeout : httpx.Timeout | float | None, default unset
+            A per-request timeout for this call. Unset uses the client's
+            configured timeout; None disables every HTTP timeout; a number sets
+            all four components to that many seconds; an httpx.Timeout overrides
+            them. It is an execution option, never sent as a request parameter.
+
+        Returns
+        -------
+        Response
+            An HTTP response: 201 for a new document, 204 for an update
+
+        Raises
+        ------
+        httpx.TimeoutException
+            If an HTTP connect, read, write or pool timeout expires on the last
+            attempt the retry policy allows. The default policy does not retry
+            read timeouts.
+        WrongParametersError
+            If the body is missing or blank, a str or bytes body has no
+            content_type, an enumerated value is not supported, metadata
+            parameters are combined with metadata in the body or with a
+            metadata-only category, a category for a body with metadata lacks
+            content or metadata, temporal options lack temporal_collection,
+            or transform_params are given without transform.
+        """
+        call = DocumentsPutCall(
+            uri=uri,
+            body=body,
+            content_type=content_type,
+            metadata=metadata,
+            category=category,
+            database=database,
+            data_format=data_format,
+            collections=collections,
+            quality=quality,
+            permissions=permissions,
+            properties=properties,
+            metadata_values=metadata_values,
+            extract=extract,
+            repair=repair,
+            transform=transform,
+            transform_params=transform_params,
+            forest_name=forest_name,
+            txid=txid,
+            temporal_collection=temporal_collection,
+            temporal_document=temporal_document,
+            system_time=system_time,
+            version_id=version_id,
+        )
+        return self._api.call(call, timeout=timeout)
+
     def delete(
         self,
         uri: str | list,
@@ -300,6 +454,102 @@ class DocumentsApi:
             temporal_collection=temporal_collection,
             system_time=system_time,
             wipe_temporal=wipe_temporal,
+        )
+        return self._api.call(call, timeout=timeout)
+
+    def patch(
+        self,
+        uri: str,
+        body: str | dict,
+        *,
+        category: str | list | None = None,
+        database: str | None = None,
+        data_format: str | None = None,
+        txid: str | None = None,
+        temporal_collection: str | None = None,
+        temporal_document: str | None = None,
+        source_document: str | None = None,
+        system_time: str | None = None,
+        version_id: str | int | None = None,
+        timeout: httpx.Timeout | float | UnsetType | None = UNSET,
+    ) -> Response:
+        """Patch one document's content or metadata.
+
+        Whatever the patch does not name is kept; a missing document gives 404.
+
+        Documentation: https://docs.marklogic.com/REST/PATCH/v1/documents
+
+        Parameters
+        ----------
+        uri : str
+            The URI of the document to be updated; for a temporal document, the
+            URI of the output document.
+        body : str | dict
+            The patch: a JSON object (``{"patch": [...]}``) as a dict or string,
+            or an XML ``rapi:patch`` string.
+        category : str | list
+            What the patch applies to: content (default), metadata, or one or
+            more of metadata-values, collections, permissions, properties and
+            quality.
+        database : str
+            Content database to use instead of the REST server's default; requires the
+            ``eval-in`` privilege.
+        data_format : str
+            The format of the patch, json or xml; overrides a Content-Type that
+            does not map to XML or JSON.
+        txid : str
+            Identifier of an open multi-statement transaction to run the request in.
+        temporal_collection : str
+            Temporal collection the document belongs to; the patch creates a new
+            version.
+        temporal_document : str
+            The temporal document collection URI ("logical" document URI); the
+            input document when source_document is not given. Requires
+            temporal_collection.
+        source_document : str
+            The temporal collection document URI of the input document; requires
+            temporal_collection.
+        system_time : str
+            System start time to record instead of the server's clock; used only
+            together with temporal_collection.
+        version_id : str | int
+            Document version that must match the current one (If-Match header).
+            Ignored unless optimistic locking is enabled.
+
+        timeout : httpx.Timeout | float | None, default unset
+            A per-request timeout for this call. Unset uses the client's
+            configured timeout; None disables every HTTP timeout; a number sets
+            all four components to that many seconds; an httpx.Timeout overrides
+            them. It is an execution option, never sent as a request parameter.
+
+        Returns
+        -------
+        Response
+            An HTTP response: 204 when the patch was applied
+
+        Raises
+        ------
+        httpx.TimeoutException
+            If an HTTP connect, read, write or pool timeout expires on the last
+            attempt the retry policy allows. The default policy does not retry
+            read timeouts.
+        WrongParametersError
+            If the body is missing, blank or JSON but not an object, an
+            enumerated value is not supported, or temporal options lack
+            temporal_collection.
+        """
+        call = DocumentsPatchCall(
+            uri=uri,
+            body=body,
+            category=category,
+            database=database,
+            data_format=data_format,
+            txid=txid,
+            temporal_collection=temporal_collection,
+            temporal_document=temporal_document,
+            source_document=source_document,
+            system_time=system_time,
+            version_id=version_id,
         )
         return self._api.call(call, timeout=timeout)
 
@@ -513,6 +763,158 @@ class AsyncDocumentsApi:
         )
         return await self._api.call(call, timeout=timeout)
 
+    async def put(
+        self,
+        uri: str,
+        body: bytes | str | dict,
+        *,
+        content_type: str | None = None,
+        metadata: str | dict | None = None,
+        category: str | list | None = None,
+        database: str | None = None,
+        data_format: str | None = None,
+        collections: list[str] | None = None,
+        quality: int | None = None,
+        permissions: dict[str, list[str]] | None = None,
+        properties: dict[str, str] | None = None,
+        metadata_values: dict[str, str] | None = None,
+        extract: str | None = None,
+        repair: str | None = None,
+        transform: str | None = None,
+        transform_params: dict | None = None,
+        forest_name: str | None = None,
+        txid: str | None = None,
+        temporal_collection: str | None = None,
+        temporal_document: str | None = None,
+        system_time: str | None = None,
+        version_id: str | int | None = None,
+        timeout: httpx.Timeout | float | UnsetType | None = UNSET,
+    ) -> Response:
+        """Insert or update one document's content or metadata.
+
+        Metadata categories the request does not name are kept.
+
+        Documentation: https://docs.marklogic.com/REST/PUT/v1/documents
+
+        Parameters
+        ----------
+        uri : str
+            The URI of the document to be created or updated.
+        body : bytes | str | dict
+            The document content, or its metadata when category names metadata
+            categories only; a dict is sent as JSON.
+        content_type : str
+            The MIME type of the body; defaults to application/json for a dict
+            body and is required otherwise.
+        metadata : str | dict
+            Metadata (a JSON dict or string, or an XML string) sent with the
+            content in one multipart/mixed body; the metadata part decides what
+            metadata changes. The server reads a multipart body only with a
+            category naming content and metadata, so category defaults to
+            content and metadata here.
+        category : str | list
+            The category of data to insert or update: content (default),
+            metadata, or one or more of metadata-values, collections,
+            permissions, properties and quality. A metadata body must hold
+            exactly the categories named.
+        database : str
+            Content database to use instead of the REST server's default; requires the
+            ``eval-in`` privilege.
+        data_format : str
+            The format of metadata in the body, json or xml; a Content-Type
+            compatible with JSON or XML takes precedence.
+        collections : list[str]
+            Collections to add the document to (collection parameters).
+        quality : int
+            The quality of the document; zero is sent too.
+        permissions : dict[str, list[str]]
+            Capabilities per role name (perm:{role} parameters); only the named
+            roles change.
+        properties : dict[str, str]
+            Properties to set (prop:{name} parameters); names must be
+            xs:NCName, only the named properties change.
+        metadata_values : dict[str, str]
+            Metadata values to set (value:{key} parameters); only the named keys
+            change.
+        extract : str
+            For binary content, store extracted metadata as properties or as a
+            separate XHTML document; requires MarkLogic Converters.
+        repair : str
+            The XML repair to perform on the content: none (default) rejects
+            malformed XML, full repairs it.
+        transform : str
+            Name of an installed transform run on the content before it is stored.
+        transform_params : dict
+            Transform parameter names and values, passed to the named transform.
+        forest_name : str
+            The forest to insert a new document into; an existing document stays
+            in its forest.
+        txid : str
+            Identifier of an open multi-statement transaction to run the request in.
+        temporal_collection : str
+            Temporal collection the document is written to.
+        temporal_document : str
+            The temporal document collection URI ("logical" document URI) when
+            it differs from uri; requires temporal_collection.
+        system_time : str
+            System start time to record instead of the server's clock; used only
+            together with temporal_collection.
+        version_id : str | int
+            Document version that must match the current one (If-Match header);
+            0 means the document must not exist. Ignored unless optimistic
+            locking is enabled.
+
+        timeout : httpx.Timeout | float | None, default unset
+            A per-request timeout for this call. Unset uses the client's
+            configured timeout; None disables every HTTP timeout; a number sets
+            all four components to that many seconds; an httpx.Timeout overrides
+            them. It is an execution option, never sent as a request parameter.
+
+        Returns
+        -------
+        Response
+            An HTTP response: 201 for a new document, 204 for an update
+
+        Raises
+        ------
+        httpx.TimeoutException
+            If an HTTP connect, read, write or pool timeout expires on the last
+            attempt the retry policy allows. The default policy does not retry
+            read timeouts.
+        WrongParametersError
+            If the body is missing or blank, a str or bytes body has no
+            content_type, an enumerated value is not supported, metadata
+            parameters are combined with metadata in the body or with a
+            metadata-only category, a category for a body with metadata lacks
+            content or metadata, temporal options lack temporal_collection,
+            or transform_params are given without transform.
+        """
+        call = DocumentsPutCall(
+            uri=uri,
+            body=body,
+            content_type=content_type,
+            metadata=metadata,
+            category=category,
+            database=database,
+            data_format=data_format,
+            collections=collections,
+            quality=quality,
+            permissions=permissions,
+            properties=properties,
+            metadata_values=metadata_values,
+            extract=extract,
+            repair=repair,
+            transform=transform,
+            transform_params=transform_params,
+            forest_name=forest_name,
+            txid=txid,
+            temporal_collection=temporal_collection,
+            temporal_document=temporal_document,
+            system_time=system_time,
+            version_id=version_id,
+        )
+        return await self._api.call(call, timeout=timeout)
+
     async def delete(
         self,
         uri: str | list,
@@ -580,5 +982,101 @@ class AsyncDocumentsApi:
             temporal_collection=temporal_collection,
             system_time=system_time,
             wipe_temporal=wipe_temporal,
+        )
+        return await self._api.call(call, timeout=timeout)
+
+    async def patch(
+        self,
+        uri: str,
+        body: str | dict,
+        *,
+        category: str | list | None = None,
+        database: str | None = None,
+        data_format: str | None = None,
+        txid: str | None = None,
+        temporal_collection: str | None = None,
+        temporal_document: str | None = None,
+        source_document: str | None = None,
+        system_time: str | None = None,
+        version_id: str | int | None = None,
+        timeout: httpx.Timeout | float | UnsetType | None = UNSET,
+    ) -> Response:
+        """Patch one document's content or metadata.
+
+        Whatever the patch does not name is kept; a missing document gives 404.
+
+        Documentation: https://docs.marklogic.com/REST/PATCH/v1/documents
+
+        Parameters
+        ----------
+        uri : str
+            The URI of the document to be updated; for a temporal document, the
+            URI of the output document.
+        body : str | dict
+            The patch: a JSON object (``{"patch": [...]}``) as a dict or string,
+            or an XML ``rapi:patch`` string.
+        category : str | list
+            What the patch applies to: content (default), metadata, or one or
+            more of metadata-values, collections, permissions, properties and
+            quality.
+        database : str
+            Content database to use instead of the REST server's default; requires the
+            ``eval-in`` privilege.
+        data_format : str
+            The format of the patch, json or xml; overrides a Content-Type that
+            does not map to XML or JSON.
+        txid : str
+            Identifier of an open multi-statement transaction to run the request in.
+        temporal_collection : str
+            Temporal collection the document belongs to; the patch creates a new
+            version.
+        temporal_document : str
+            The temporal document collection URI ("logical" document URI); the
+            input document when source_document is not given. Requires
+            temporal_collection.
+        source_document : str
+            The temporal collection document URI of the input document; requires
+            temporal_collection.
+        system_time : str
+            System start time to record instead of the server's clock; used only
+            together with temporal_collection.
+        version_id : str | int
+            Document version that must match the current one (If-Match header).
+            Ignored unless optimistic locking is enabled.
+
+        timeout : httpx.Timeout | float | None, default unset
+            A per-request timeout for this call. Unset uses the client's
+            configured timeout; None disables every HTTP timeout; a number sets
+            all four components to that many seconds; an httpx.Timeout overrides
+            them. It is an execution option, never sent as a request parameter.
+
+        Returns
+        -------
+        Response
+            An HTTP response: 204 when the patch was applied
+
+        Raises
+        ------
+        httpx.TimeoutException
+            If an HTTP connect, read, write or pool timeout expires on the last
+            attempt the retry policy allows. The default policy does not retry
+            read timeouts.
+        WrongParametersError
+            If the body is missing, blank or JSON but not an object, an
+            enumerated value is not supported, or temporal options lack
+            temporal_collection.
+        """
+        call = DocumentsPatchCall(
+            uri=uri,
+            body=body,
+            category=category,
+            database=database,
+            data_format=data_format,
+            txid=txid,
+            temporal_collection=temporal_collection,
+            temporal_document=temporal_document,
+            source_document=source_document,
+            system_time=system_time,
+            version_id=version_id,
         )
         return await self._api.call(call, timeout=timeout)

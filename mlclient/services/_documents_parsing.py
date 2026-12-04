@@ -54,6 +54,7 @@ class DocumentsReader:
         category: str | list[str] | None,
         *,
         uris: str | list[str] | tuple[str, ...] | set[str] | None = None,
+        temporal_collection: str | None = None,
     ) -> Iterator[Document]:
         """Parse a single-document or multipart/mixed response to Documents.
 
@@ -66,6 +67,8 @@ class DocumentsReader:
         uris : str | list[str] | tuple[str, ...] | set[str] | None, default None
             The requested URIs; a single-document response carries no URI, so
             it takes the first one. Multipart responses name every part.
+        temporal_collection : str | None, default None
+            The temporal collection the documents belong to, set on each.
 
         Returns
         -------
@@ -76,7 +79,7 @@ class DocumentsReader:
         content_type = resp.headers.get(constants.HEADER_NAME_CONTENT_TYPE)
         is_multipart = content_type.startswith(constants.HEADER_MULTIPART_MIXED)
         documents_data = cls._pre_format_data(parsed_resp, is_multipart, uris, category)
-        return cls._parse_to_documents(documents_data)
+        return cls._parse_to_documents(documents_data, temporal_collection)
 
     @classmethod
     def parse_parts(
@@ -312,6 +315,7 @@ class DocumentsReader:
     def _parse_to_documents(
         cls,
         documents_data: Iterator[dict],
+        temporal_collection: str | None = None,
     ) -> Iterator[Document]:
         """Create a Document from each prepared data item.
 
@@ -319,6 +323,8 @@ class DocumentsReader:
         ----------
         documents_data : Iterator[dict]
             Prepared keyword data.
+        temporal_collection : str | None, default None
+            The temporal collection set on each document.
 
         Returns
         -------
@@ -326,12 +332,13 @@ class DocumentsReader:
             One Document per item.
         """
         for document_data in documents_data:
-            yield cls._parse_to_document(document_data)
+            yield cls._parse_to_document(document_data, temporal_collection)
 
     @classmethod
     def _parse_to_document(
         cls,
         document_data: dict,
+        temporal_collection: str | None,
     ) -> Document:
         """Create a Document, or a metadata-only update without content.
 
@@ -339,6 +346,8 @@ class DocumentsReader:
         ----------
         document_data : dict
             Prepared keyword data: uri, and format and content or metadata.
+        temporal_collection : str | None
+            The temporal collection set on the document.
 
         Returns
         -------
@@ -353,11 +362,16 @@ class DocumentsReader:
         metadata = Metadata(raw=raw_metadata) if raw_metadata else None
 
         if content is None:
-            return Document.metadata_update(cast("str", uri), metadata or Metadata())
+            return Document.metadata_update(
+                cast("str", uri),
+                metadata or Metadata(),
+                temporal_collection=temporal_collection,
+            )
 
         return Document.create(
             content=content,
             doc_type=doc_format,
             uri=uri,
             metadata=metadata,
+            temporal_collection=temporal_collection,
         )

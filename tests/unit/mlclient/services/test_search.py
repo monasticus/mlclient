@@ -977,7 +977,7 @@ def test_documents_with_metadata():
 
     assert [doc.uri for doc in docs] == ["/products/coffee.json"]
     assert docs[0].content == {"root": {"child": "data"}}
-    assert docs[0].metadata.collections() == ["products"]
+    assert docs[0].metadata.collections == ["products"]
 
 
 @respx.mock

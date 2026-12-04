@@ -35,6 +35,8 @@ base is ``httpx.HTTPError``.
         A custom Exception class for invalid connection/authentication config.
     * EnvironmentFileExistsError
         A custom Exception class for an already existing environment file.
+    * PartialPatchError
+        A metadata patch of several documents that stopped part-way.
 """
 
 from __future__ import annotations
@@ -295,6 +297,56 @@ class EnvironmentFileExistsError(MLClientError):
         )
 
 
+class PartialPatchError(MLClientError):
+    """A metadata patch of several documents that stopped part-way.
+
+    Raised by ``patch_metadata`` outside a caller's transaction when a request
+    fails. Every URI of the call is in exactly one of the lists. The first
+    error is the exception's ``__cause__``.
+
+    Attributes
+    ----------
+    patched : list[str]
+        Documents whose change was applied.
+    failed : dict[str, Exception]
+        Documents whose request was answered with an error, and the error.
+    unknown : list[str]
+        Documents whose request was sent but got no answer; the change may
+        have been applied.
+    not_sent : list[str]
+        Documents no request was sent for.
+    """
+
+    def __init__(
+        self,
+        patched: list[str],
+        failed: dict[str, Exception],
+        unknown: list[str],
+        not_sent: list[str],
+    ) -> None:
+        """Initialize a PartialPatchError.
+
+        Parameters
+        ----------
+        patched : list[str]
+            Documents whose change was applied.
+        failed : dict[str, Exception]
+            Documents whose request was answered with an error, and the error.
+        unknown : list[str]
+            Documents whose request got no answer.
+        not_sent : list[str]
+            Documents no request was sent for.
+        """
+        self.patched = patched
+        self.failed = failed
+        self.unknown = unknown
+        self.not_sent = not_sent
+        super().__init__(
+            f"patch_metadata stopped part-way: {len(patched)} patched, "
+            f"{len(failed)} failed, {len(unknown)} unknown, {len(not_sent)} not sent",
+        )
+
+
 __all__ = [
     "ConfigError",
     "EnvironmentFileExistsError",
@@ -307,6 +359,7 @@ __all__ = [
     "NoRestServerConfiguredError",
     "NoSuchAppServerError",
     "NotARestServerError",
+    "PartialPatchError",
     "ResourceNotFoundError",
     "UnsupportedFileExtensionError",
     "UnsupportedFormatError",

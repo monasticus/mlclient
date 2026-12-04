@@ -1,3 +1,5 @@
+import xml.etree.ElementTree as ElemTree
+
 from mlclient.models import (
     Document,
     DocumentType,
@@ -185,7 +187,7 @@ def test_metadata():
 
 
 def test_metadata_when_none():
-    assert DocumentTestImpl().metadata is None
+    assert DocumentTestImpl().metadata.given == set()
 
 
 def test_temporal_collection():
@@ -244,3 +246,93 @@ def test_document_recognizes_inherited_structural_content_properties():
 
     assert issubclass(Content, Document)
     assert isinstance(InheritedContent(), Document)
+
+
+def test_metadata_is_the_documents_own():
+    document = Document.json("/a.json", {"a": 1}, metadata=Metadata(collections=[]))
+    document.metadata.add_collections("c-1")
+    assert document.metadata.collections == ["c-1"]
+    assert document.metadata is document.metadata
+
+
+def test_constructor_copies_passed_metadata():
+    metadata = Metadata(collections=["c-1"])
+    document = Document.json("/a.json", {"a": 1}, metadata=metadata)
+    metadata.add_collections("c-2")
+    assert document.metadata.collections == ["c-1"]
+
+
+def test_two_documents_never_share_metadata():
+    metadata = Metadata(collections=["c-1"])
+    first = Document.json("/a.json", {"a": 1}, metadata=metadata)
+    second = Document.json("/b.json", {"b": 1}, metadata=metadata)
+    first.metadata.add_collections("c-2")
+    assert second.metadata.collections == ["c-1"]
+
+
+def test_copy_is_independent():
+    document = Document.json(
+        "/a.json",
+        {"a": [1]},
+        metadata=Metadata(collections=["c-1"], quality=0),
+    )
+    duplicate = document.copy()
+    duplicate.content["a"].append(2)
+    duplicate.metadata.add_collections("c-2")
+    assert isinstance(duplicate, JSONDocument)
+    assert duplicate.uri == "/a.json"
+    assert document.content == {"a": [1]}
+    assert document.metadata.collections == ["c-1"]
+    assert duplicate.metadata.given == {"collections", "quality"}
+
+
+def test_copy_of_unparsed_content():
+    document = Document.json("/a.json", b'{"a": 1}')
+    assert document.copy().content_bytes == b'{"a": 1}'
+
+
+def test_copy_of_xml_is_independent():
+    document = Document.xml("/a.xml", ElemTree.fromstring("<root><a/></root>"))
+
+    duplicate = document.copy()
+    ElemTree.SubElement(duplicate.content.getroot(), "b")
+    assert document.content_string.count("<b") == 0
+    assert isinstance(duplicate, XMLDocument)
+
+
+def test_copy_of_text_and_binary():
+    text = Document.text("/a.txt", "hello").copy(uri="/b.txt")
+    binary = Document.binary("/a.bin", b"\x00\x01").copy()
+    assert (text.uri, text.content) == ("/b.txt", "hello")
+    assert binary.content == b"\x00\x01"
+
+
+def test_copy_replaces_parts():
+    document = Document.json(
+        "/a.json",
+        {"a": 1},
+        metadata=Metadata(collections=["c-1"]),
+    )
+    duplicate = document.copy(content={"b": 2}, uri="/b.json", metadata=None)
+    assert duplicate.content == {"b": 2}
+    assert duplicate.uri == "/b.json"
+    assert duplicate.metadata.given == set()
+
+
+def test_copy_with_new_metadata_copies_it():
+    metadata = Metadata(quality=3)
+    duplicate = Document.json("/a.json", {"a": 1}).copy(metadata=metadata)
+    metadata.quality = 4
+    assert duplicate.metadata.quality == 3
+
+
+def test_copy_of_unparsed_xml():
+    document = Document.xml("/a.xml", "<root/>")
+    assert document.copy().content_string == "<root/>"
+
+
+def test_temporal_collection_is_kept_by_copy():
+    document = Document.json("/a.json", {"a": 1}, temporal_collection="tc")
+    assert document.temporal_collection == "tc"
+    assert document.copy().temporal_collection == "tc"
+    assert document.copy(temporal_collection=None).temporal_collection is None

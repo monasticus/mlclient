@@ -272,11 +272,11 @@ def test_metadata_update_raw_bytes_metadata():
     doc = Document.metadata_update("/x.xml", b'{"collections": ["c1"]}')
     assert isinstance(doc, MetadataDocument)
     assert isinstance(doc.metadata, Metadata)
-    assert doc.metadata.collections() == ["c1"]
+    assert doc.metadata.collections == ["c1"]
 
 
 def test_metadata_update_raw_str_metadata():
     doc = Document.metadata_update("/x.xml", '{"collections": ["c1"]}')
     assert isinstance(doc, MetadataDocument)
     assert isinstance(doc.metadata, Metadata)
-    assert doc.metadata.collections() == ["c1"]
+    assert doc.metadata.collections == ["c1"]

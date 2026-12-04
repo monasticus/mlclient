@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import json
 import xml.etree.ElementTree as ElemTree
 import zlib
 from pathlib import Path
@@ -9,7 +10,7 @@ import pytest
 import respx
 
 from mlclient import MLClient
-from mlclient.exceptions import MarkLogicError
+from mlclient.exceptions import MarkLogicError, WrongParametersError
 from mlclient.models import (
     BinaryDocument,
     Category,
@@ -45,6 +46,30 @@ ml_mocker.with_post_side_effect(side_effect=ml_doc_mocker.post_documents_side_ef
 ml_mocker.with_delete_side_effect(
     side_effect=ml_doc_mocker.delete_documents_side_effect,
 )
+
+
+def _last_post_response():
+    request = ml_mocker.router.calls.last.request
+    assert request.method == "POST"
+    return ml_doc_mocker.post_documents_side_effect(request).json()
+
+
+def _mock_documents_put(
+    params: dict[str, str],
+    *,
+    status_code: int = 201,
+    body: dict | None = None,
+) -> respx.Route:
+    mocker = MLRespXMocker(use_router=False, strict_params=True)
+    mocker.with_url("http://localhost:8000/v1/documents")
+    for name, value in params.items():
+        mocker.with_request_param(name, value)
+    mocker.with_response_code(status_code)
+    if body is None:
+        mocker.with_empty_response_body()
+    else:
+        mocker.with_response_body(body)
+    return mocker.mock_put()
 
 
 @pytest.fixture(autouse=True)
@@ -90,8 +115,8 @@ def test_read_xml_doc(ml):
     assert document.content.getroot().tag == "root"
     assert document.content.getroot().text is None
     assert document.content.getroot().attrib == {}
-    assert document.metadata is None
     assert document.temporal_collection is None
+    assert document.metadata.given == set()
 
 
 @ml_mocker.router
@@ -110,8 +135,8 @@ def test_read_xml_doc_using_uri_list(ml):
     assert document.content.getroot().tag == "root"
     assert document.content.getroot().text is None
     assert document.content.getroot().attrib == {}
-    assert document.metadata is None
     assert document.temporal_collection is None
+    assert document.metadata.given == set()
 
 
 @ml_mocker.router
@@ -125,8 +150,8 @@ def test_read_json_doc(ml):
     assert document.doc_type == DocumentType.JSON
     assert isinstance(document.content, dict)
     assert document.content == {"root": {"child": "data"}}
-    assert document.metadata is None
     assert document.temporal_collection is None
+    assert document.metadata.given == set()
 
 
 @ml_mocker.router
@@ -143,8 +168,8 @@ def test_read_json_doc_using_uri_list(ml):
     assert document.doc_type == DocumentType.JSON
     assert isinstance(document.content, dict)
     assert document.content == {"root": {"child": "data"}}
-    assert document.metadata is None
     assert document.temporal_collection is None
+    assert document.metadata.given == set()
 
 
 @ml_mocker.router
@@ -158,8 +183,8 @@ def test_read_text_doc(ml):
     assert document.doc_type == DocumentType.TEXT
     assert isinstance(document.content, str)
     assert document.content == 'xquery version "1.0-ml";\n\nfn:current-date()'
-    assert document.metadata is None
     assert document.temporal_collection is None
+    assert document.metadata.given == set()
 
 
 @ml_mocker.router
@@ -176,8 +201,8 @@ def test_read_text_doc_using_uri_list(ml):
     assert document.doc_type == DocumentType.TEXT
     assert isinstance(document.content, str)
     assert document.content == 'xquery version "1.0-ml";\n\nfn:current-date()'
-    assert document.metadata is None
     assert document.temporal_collection is None
+    assert document.metadata.given == set()
 
 
 @ml_mocker.router
@@ -192,8 +217,8 @@ def test_read_binary_doc(ml):
     assert document.doc_type == DocumentType.BINARY
     assert isinstance(document.content, bytes)
     assert document.content == content
-    assert document.metadata is None
     assert document.temporal_collection is None
+    assert document.metadata.given == set()
 
 
 @ml_mocker.router
@@ -211,8 +236,8 @@ def test_read_binary_doc_using_uri_list(ml):
     assert document.doc_type == DocumentType.BINARY
     assert isinstance(document.content, bytes)
     assert document.content == content
-    assert document.metadata is None
     assert document.temporal_collection is None
+    assert document.metadata.given == set()
 
 
 @ml_mocker.router
@@ -234,8 +259,8 @@ def test_read_existing_and_non_existing_doc(ml):
     assert document.content.getroot().tag == "root"
     assert document.content.getroot().text is None
     assert document.content.getroot().attrib == {}
-    assert document.metadata is None
     assert document.temporal_collection is None
+    assert document.metadata.given == set()
 
 
 @ml_mocker.router
@@ -260,8 +285,8 @@ def test_read_multiple_docs(ml):
     assert xml_doc.content.getroot().tag == "root"
     assert xml_doc.content.getroot().text is None
     assert xml_doc.content.getroot().attrib == {}
-    assert xml_doc.metadata is None
     assert xml_doc.temporal_collection is None
+    assert xml_doc.metadata.given == set()
 
     json_doc = docs["/some/dir/doc2.json"]
     assert isinstance(json_doc, JSONDocument)
@@ -269,8 +294,8 @@ def test_read_multiple_docs(ml):
     assert json_doc.doc_type == DocumentType.JSON
     assert isinstance(json_doc.content, dict)
     assert json_doc.content == {"root": {"child": "data"}}
-    assert json_doc.metadata is None
     assert json_doc.temporal_collection is None
+    assert json_doc.metadata.given == set()
 
     xqy_doc = docs["/some/dir/doc3.xqy"]
     assert isinstance(xqy_doc, TextDocument)
@@ -278,8 +303,8 @@ def test_read_multiple_docs(ml):
     assert xqy_doc.doc_type == DocumentType.TEXT
     assert isinstance(xqy_doc.content, str)
     assert xqy_doc.content == 'xquery version "1.0-ml";\n\nfn:current-date()'
-    assert xqy_doc.metadata is None
     assert xqy_doc.temporal_collection is None
+    assert xqy_doc.metadata.given == set()
 
     zip_content = zlib.compress(b'xquery version "1.0-ml";\n\nfn:current-date()')
     zip_doc = docs["/some/dir/doc4.zip"]
@@ -288,8 +313,8 @@ def test_read_multiple_docs(ml):
     assert zip_doc.doc_type == DocumentType.BINARY
     assert isinstance(zip_doc.content, bytes)
     assert zip_doc.content == zip_content
-    assert zip_doc.metadata is None
     assert zip_doc.temporal_collection is None
+    assert zip_doc.metadata.given == set()
 
 
 @ml_mocker.router
@@ -326,8 +351,8 @@ def test_read_multiple_existing_and_non_existing_docs(ml):
     assert xml_doc.content.getroot().tag == "root"
     assert xml_doc.content.getroot().text is None
     assert xml_doc.content.getroot().attrib == {}
-    assert xml_doc.metadata is None
     assert xml_doc.temporal_collection is None
+    assert xml_doc.metadata.given == set()
 
     json_doc = docs["/some/dir/doc2.json"]
     assert isinstance(json_doc, JSONDocument)
@@ -335,8 +360,8 @@ def test_read_multiple_existing_and_non_existing_docs(ml):
     assert json_doc.doc_type == DocumentType.JSON
     assert isinstance(json_doc.content, dict)
     assert json_doc.content == {"root": {"child": "data"}}
-    assert json_doc.metadata is None
     assert json_doc.temporal_collection is None
+    assert json_doc.metadata.given == set()
 
 
 @ml_mocker.router
@@ -361,12 +386,12 @@ def test_read_doc_with_full_metadata(ml):
     assert document.content.getroot().text is None
     assert document.content.getroot().attrib == {}
     assert document.metadata is not None
-    assert document.metadata.collections() == ["xml"]
-    assert document.metadata.metadata_values() == {}
-    assert document.metadata.permissions() == []
-    assert document.metadata.properties() == {}
-    assert document.metadata.quality() == 0
     assert document.temporal_collection is None
+    assert document.metadata.collections == ["xml"]
+    assert document.metadata.metadata_values == {}
+    assert document.metadata.permissions == []
+    assert document.metadata.properties == {}
+    assert document.metadata.quality == 0
 
 
 @ml_mocker.router
@@ -390,12 +415,12 @@ def test_read_doc_with_single_metadata_category(ml):
     assert document.content.getroot().text is None
     assert document.content.getroot().attrib == {}
     assert document.metadata is not None
-    assert document.metadata.collections() == ["xml"]
-    assert document.metadata.metadata_values() == {}
-    assert document.metadata.permissions() == []
-    assert document.metadata.properties() == {}
-    assert document.metadata.quality() == 0
     assert document.temporal_collection is None
+    assert document.metadata.collections == ["xml"]
+    assert document.metadata.metadata_values is None
+    assert document.metadata.permissions is None
+    assert document.metadata.properties is None
+    assert document.metadata.quality is None
 
 
 @ml_mocker.router
@@ -422,12 +447,12 @@ def test_read_doc_with_two_metadata_categories(ml):
     assert document.content.getroot().text is None
     assert document.content.getroot().attrib == {}
     assert document.metadata is not None
-    assert document.metadata.collections() == ["xml"]
-    assert document.metadata.metadata_values() == {}
-    assert document.metadata.permissions() == []
-    assert document.metadata.properties() == {}
-    assert document.metadata.quality() == 0
     assert document.temporal_collection is None
+    assert document.metadata.collections == ["xml"]
+    assert document.metadata.metadata_values is None
+    assert document.metadata.permissions is None
+    assert document.metadata.properties is None
+    assert document.metadata.quality == 0
 
 
 @ml_mocker.router
@@ -461,12 +486,12 @@ def test_read_doc_with_all_metadata_categories(ml):
     assert document.content.getroot().text is None
     assert document.content.getroot().attrib == {}
     assert document.metadata is not None
-    assert document.metadata.collections() == ["xml"]
-    assert document.metadata.metadata_values() == {}
-    assert document.metadata.permissions() == []
-    assert document.metadata.properties() == {}
-    assert document.metadata.quality() == 0
     assert document.temporal_collection is None
+    assert document.metadata.collections == ["xml"]
+    assert document.metadata.metadata_values == {}
+    assert document.metadata.permissions == []
+    assert document.metadata.properties == {}
+    assert document.metadata.quality == 0
 
 
 @ml_mocker.router
@@ -494,12 +519,12 @@ def test_read_doc_with_full_metadata_when_content_follows_metadata_in_response(
     assert document.content.getroot().text is None
     assert document.content.getroot().attrib == {}
     assert document.metadata is not None
-    assert document.metadata.collections() == ["xml"]
-    assert document.metadata.metadata_values() == {}
-    assert document.metadata.permissions() == []
-    assert document.metadata.properties() == {}
-    assert document.metadata.quality() == 0
     assert document.temporal_collection is None
+    assert document.metadata.collections == ["xml"]
+    assert document.metadata.metadata_values == {}
+    assert document.metadata.permissions == []
+    assert document.metadata.properties == {}
+    assert document.metadata.quality == 0
 
 
 @ml_mocker.router
@@ -521,12 +546,12 @@ def test_read_full_metadata_without_content(ml):
     assert document.doc_type is None
     assert document.content is None
     assert document.metadata is not None
-    assert document.metadata.collections() == ["xml"]
-    assert document.metadata.metadata_values() == {}
-    assert document.metadata.permissions() == []
-    assert document.metadata.properties() == {}
-    assert document.metadata.quality() == 0
     assert document.temporal_collection is None
+    assert document.metadata.collections == ["xml"]
+    assert document.metadata.metadata_values == {}
+    assert document.metadata.permissions == []
+    assert document.metadata.properties == {}
+    assert document.metadata.quality == 0
 
 
 @ml_mocker.router
@@ -549,7 +574,7 @@ def test_read_doc_with_full_metadata_using_category_enum(ml):
     assert isinstance(document, XMLDocument)
     assert document.uri == uri
     assert document.metadata is not None
-    assert document.metadata.collections() == ["xml"]
+    assert document.metadata.collections == ["xml"]
 
 
 @ml_mocker.router
@@ -570,7 +595,7 @@ def test_read_full_metadata_without_content_using_category_enum(ml):
     assert document.uri == uri
     assert document.content is None
     assert document.metadata is not None
-    assert document.metadata.collections() == ["xml"]
+    assert document.metadata.collections == ["xml"]
 
 
 @ml_mocker.router
@@ -591,12 +616,12 @@ def test_read_single_metadata_category_without_content(ml):
     assert document.doc_type is None
     assert document.content is None
     assert document.metadata is not None
-    assert document.metadata.collections() == ["xml"]
-    assert document.metadata.metadata_values() == {}
-    assert document.metadata.permissions() == []
-    assert document.metadata.properties() == {}
-    assert document.metadata.quality() == 0
     assert document.temporal_collection is None
+    assert document.metadata.collections == ["xml"]
+    assert document.metadata.metadata_values is None
+    assert document.metadata.permissions is None
+    assert document.metadata.properties is None
+    assert document.metadata.quality is None
 
 
 @ml_mocker.router
@@ -617,12 +642,12 @@ def test_read_two_metadata_categories_without_content(ml):
     assert document.doc_type is None
     assert document.content is None
     assert document.metadata is not None
-    assert document.metadata.collections() == ["xml"]
-    assert document.metadata.metadata_values() == {}
-    assert document.metadata.permissions() == []
-    assert document.metadata.properties() == {}
-    assert document.metadata.quality() == 0
     assert document.temporal_collection is None
+    assert document.metadata.collections == ["xml"]
+    assert document.metadata.metadata_values is None
+    assert document.metadata.permissions is None
+    assert document.metadata.properties is None
+    assert document.metadata.quality == 0
 
 
 @ml_mocker.router
@@ -652,12 +677,12 @@ def test_read_all_metadata_categories_without_content(ml):
     assert document.doc_type is None
     assert document.content is None
     assert document.metadata is not None
-    assert document.metadata.collections() == ["xml"]
-    assert document.metadata.metadata_values() == {}
-    assert document.metadata.permissions() == []
-    assert document.metadata.properties() == {}
-    assert document.metadata.quality() == 0
     assert document.temporal_collection is None
+    assert document.metadata.collections == ["xml"]
+    assert document.metadata.metadata_values == {}
+    assert document.metadata.permissions == []
+    assert document.metadata.properties == {}
+    assert document.metadata.quality == 0
 
 
 @ml_mocker.router
@@ -694,12 +719,12 @@ def test_read_multiple_docs_with_full_metadata(ml):
     assert xml_doc.content.getroot().text is None
     assert xml_doc.content.getroot().attrib == {}
     assert xml_doc.metadata is not None
-    assert xml_doc.metadata.collections() == ["xml"]
-    assert xml_doc.metadata.metadata_values() == {}
-    assert xml_doc.metadata.permissions() == []
-    assert xml_doc.metadata.properties() == {}
-    assert xml_doc.metadata.quality() == 0
     assert xml_doc.temporal_collection is None
+    assert xml_doc.metadata.collections == ["xml"]
+    assert xml_doc.metadata.metadata_values == {}
+    assert xml_doc.metadata.permissions == []
+    assert xml_doc.metadata.properties == {}
+    assert xml_doc.metadata.quality == 0
 
     json_doc = docs["/some/dir/doc2.json"]
     assert isinstance(json_doc, JSONDocument)
@@ -708,12 +733,12 @@ def test_read_multiple_docs_with_full_metadata(ml):
     assert isinstance(json_doc.content, dict)
     assert json_doc.content == {"root": {"child": "data"}}
     assert json_doc.metadata is not None
-    assert json_doc.metadata.collections() == ["json"]
-    assert json_doc.metadata.metadata_values() == {}
-    assert json_doc.metadata.permissions() == []
-    assert json_doc.metadata.properties() == {}
-    assert json_doc.metadata.quality() == 1
     assert json_doc.temporal_collection is None
+    assert json_doc.metadata.collections == ["json"]
+    assert json_doc.metadata.metadata_values == {}
+    assert json_doc.metadata.permissions == []
+    assert json_doc.metadata.properties == {}
+    assert json_doc.metadata.quality == 1
 
 
 @ml_mocker.router
@@ -748,12 +773,12 @@ def test_read_multiple_docs_with_single_metadata_category(ml):
     assert xml_doc.content.getroot().text is None
     assert xml_doc.content.getroot().attrib == {}
     assert xml_doc.metadata is not None
-    assert xml_doc.metadata.collections() == ["xml"]
-    assert xml_doc.metadata.metadata_values() == {}
-    assert xml_doc.metadata.permissions() == []
-    assert xml_doc.metadata.properties() == {}
-    assert xml_doc.metadata.quality() == 0
     assert xml_doc.temporal_collection is None
+    assert xml_doc.metadata.collections == ["xml"]
+    assert xml_doc.metadata.metadata_values is None
+    assert xml_doc.metadata.permissions is None
+    assert xml_doc.metadata.properties is None
+    assert xml_doc.metadata.quality is None
 
     json_doc = docs["/some/dir/doc2.json"]
     assert isinstance(json_doc, JSONDocument)
@@ -762,12 +787,12 @@ def test_read_multiple_docs_with_single_metadata_category(ml):
     assert isinstance(json_doc.content, dict)
     assert json_doc.content == {"root": {"child": "data"}}
     assert json_doc.metadata is not None
-    assert json_doc.metadata.collections() == ["json"]
-    assert json_doc.metadata.metadata_values() == {}
-    assert json_doc.metadata.permissions() == []
-    assert json_doc.metadata.properties() == {}
-    assert json_doc.metadata.quality() == 0
     assert json_doc.temporal_collection is None
+    assert json_doc.metadata.collections == ["json"]
+    assert json_doc.metadata.metadata_values is None
+    assert json_doc.metadata.permissions is None
+    assert json_doc.metadata.properties is None
+    assert json_doc.metadata.quality is None
 
 
 @ml_mocker.router
@@ -805,12 +830,12 @@ def test_read_multiple_docs_with_two_metadata_categories(ml):
     assert xml_doc.content.getroot().text is None
     assert xml_doc.content.getroot().attrib == {}
     assert xml_doc.metadata is not None
-    assert xml_doc.metadata.collections() == ["xml"]
-    assert xml_doc.metadata.metadata_values() == {}
-    assert xml_doc.metadata.permissions() == []
-    assert xml_doc.metadata.properties() == {}
-    assert xml_doc.metadata.quality() == 0
     assert xml_doc.temporal_collection is None
+    assert xml_doc.metadata.collections == ["xml"]
+    assert xml_doc.metadata.metadata_values is None
+    assert xml_doc.metadata.permissions is None
+    assert xml_doc.metadata.properties is None
+    assert xml_doc.metadata.quality == 0
 
     json_doc = docs["/some/dir/doc2.json"]
     assert isinstance(json_doc, JSONDocument)
@@ -819,12 +844,12 @@ def test_read_multiple_docs_with_two_metadata_categories(ml):
     assert isinstance(json_doc.content, dict)
     assert json_doc.content == {"root": {"child": "data"}}
     assert json_doc.metadata is not None
-    assert json_doc.metadata.collections() == ["json"]
-    assert json_doc.metadata.metadata_values() == {}
-    assert json_doc.metadata.permissions() == []
-    assert json_doc.metadata.properties() == {}
-    assert json_doc.metadata.quality() == 1
     assert json_doc.temporal_collection is None
+    assert json_doc.metadata.collections == ["json"]
+    assert json_doc.metadata.metadata_values is None
+    assert json_doc.metadata.permissions is None
+    assert json_doc.metadata.properties is None
+    assert json_doc.metadata.quality == 1
 
 
 @ml_mocker.router
@@ -869,12 +894,12 @@ def test_read_multiple_docs_with_all_metadata_categories(ml):
     assert xml_doc.content.getroot().text is None
     assert xml_doc.content.getroot().attrib == {}
     assert xml_doc.metadata is not None
-    assert xml_doc.metadata.collections() == ["xml"]
-    assert xml_doc.metadata.metadata_values() == {}
-    assert xml_doc.metadata.permissions() == []
-    assert xml_doc.metadata.properties() == {}
-    assert xml_doc.metadata.quality() == 0
     assert xml_doc.temporal_collection is None
+    assert xml_doc.metadata.collections == ["xml"]
+    assert xml_doc.metadata.metadata_values == {}
+    assert xml_doc.metadata.permissions == []
+    assert xml_doc.metadata.properties == {}
+    assert xml_doc.metadata.quality == 0
 
     json_doc = docs["/some/dir/doc2.json"]
     assert isinstance(json_doc, JSONDocument)
@@ -883,12 +908,12 @@ def test_read_multiple_docs_with_all_metadata_categories(ml):
     assert isinstance(json_doc.content, dict)
     assert json_doc.content == {"root": {"child": "data"}}
     assert json_doc.metadata is not None
-    assert json_doc.metadata.collections() == ["json"]
-    assert json_doc.metadata.metadata_values() == {}
-    assert json_doc.metadata.permissions() == []
-    assert json_doc.metadata.properties() == {}
-    assert json_doc.metadata.quality() == 1
     assert json_doc.temporal_collection is None
+    assert json_doc.metadata.collections == ["json"]
+    assert json_doc.metadata.metadata_values == {}
+    assert json_doc.metadata.permissions == []
+    assert json_doc.metadata.properties == {}
+    assert json_doc.metadata.quality == 1
 
 
 @ml_mocker.router
@@ -922,12 +947,12 @@ def test_read_multiple_docs_full_metadata_without_content(ml):
     assert xml_doc.doc_type is None
     assert xml_doc.content is None
     assert xml_doc.metadata is not None
-    assert xml_doc.metadata.collections() == ["xml"]
-    assert xml_doc.metadata.metadata_values() == {}
-    assert xml_doc.metadata.permissions() == []
-    assert xml_doc.metadata.properties() == {}
-    assert xml_doc.metadata.quality() == 0
     assert xml_doc.temporal_collection is None
+    assert xml_doc.metadata.collections == ["xml"]
+    assert xml_doc.metadata.metadata_values == {}
+    assert xml_doc.metadata.permissions == []
+    assert xml_doc.metadata.properties == {}
+    assert xml_doc.metadata.quality == 0
 
     json_doc = docs["/some/dir/doc2.json"]
     assert isinstance(json_doc, MetadataDocument)
@@ -935,12 +960,12 @@ def test_read_multiple_docs_full_metadata_without_content(ml):
     assert json_doc.doc_type is None
     assert json_doc.content is None
     assert json_doc.metadata is not None
-    assert json_doc.metadata.collections() == ["json"]
-    assert json_doc.metadata.metadata_values() == {}
-    assert json_doc.metadata.permissions() == []
-    assert json_doc.metadata.properties() == {}
-    assert json_doc.metadata.quality() == 1
     assert json_doc.temporal_collection is None
+    assert json_doc.metadata.collections == ["json"]
+    assert json_doc.metadata.metadata_values == {}
+    assert json_doc.metadata.permissions == []
+    assert json_doc.metadata.properties == {}
+    assert json_doc.metadata.quality == 1
 
 
 @ml_mocker.router
@@ -972,12 +997,12 @@ def test_read_multiple_docs_single_metadata_category_without_content(ml):
     assert xml_doc.doc_type is None
     assert xml_doc.content is None
     assert xml_doc.metadata is not None
-    assert xml_doc.metadata.collections() == ["xml"]
-    assert xml_doc.metadata.metadata_values() == {}
-    assert xml_doc.metadata.permissions() == []
-    assert xml_doc.metadata.properties() == {}
-    assert xml_doc.metadata.quality() == 0
     assert xml_doc.temporal_collection is None
+    assert xml_doc.metadata.collections == ["xml"]
+    assert xml_doc.metadata.metadata_values is None
+    assert xml_doc.metadata.permissions is None
+    assert xml_doc.metadata.properties is None
+    assert xml_doc.metadata.quality is None
 
     json_doc = docs["/some/dir/doc2.json"]
     assert isinstance(json_doc, MetadataDocument)
@@ -985,12 +1010,12 @@ def test_read_multiple_docs_single_metadata_category_without_content(ml):
     assert json_doc.doc_type is None
     assert json_doc.content is None
     assert json_doc.metadata is not None
-    assert json_doc.metadata.collections() == ["json"]
-    assert json_doc.metadata.metadata_values() == {}
-    assert json_doc.metadata.permissions() == []
-    assert json_doc.metadata.properties() == {}
-    assert json_doc.metadata.quality() == 0
     assert json_doc.temporal_collection is None
+    assert json_doc.metadata.collections == ["json"]
+    assert json_doc.metadata.metadata_values is None
+    assert json_doc.metadata.permissions is None
+    assert json_doc.metadata.properties is None
+    assert json_doc.metadata.quality is None
 
 
 @ml_mocker.router
@@ -1022,12 +1047,12 @@ def test_read_multiple_docs_two_metadata_categories_without_content(ml):
     assert xml_doc.doc_type is None
     assert xml_doc.content is None
     assert xml_doc.metadata is not None
-    assert xml_doc.metadata.collections() == ["xml"]
-    assert xml_doc.metadata.metadata_values() == {}
-    assert xml_doc.metadata.permissions() == []
-    assert xml_doc.metadata.properties() == {}
-    assert xml_doc.metadata.quality() == 0
     assert xml_doc.temporal_collection is None
+    assert xml_doc.metadata.collections == ["xml"]
+    assert xml_doc.metadata.metadata_values is None
+    assert xml_doc.metadata.permissions is None
+    assert xml_doc.metadata.properties is None
+    assert xml_doc.metadata.quality == 0
 
     json_doc = docs["/some/dir/doc2.json"]
     assert isinstance(json_doc, MetadataDocument)
@@ -1035,12 +1060,12 @@ def test_read_multiple_docs_two_metadata_categories_without_content(ml):
     assert json_doc.doc_type is None
     assert json_doc.content is None
     assert json_doc.metadata is not None
-    assert json_doc.metadata.collections() == ["json"]
-    assert json_doc.metadata.metadata_values() == {}
-    assert json_doc.metadata.permissions() == []
-    assert json_doc.metadata.properties() == {}
-    assert json_doc.metadata.quality() == 1
     assert json_doc.temporal_collection is None
+    assert json_doc.metadata.collections == ["json"]
+    assert json_doc.metadata.metadata_values is None
+    assert json_doc.metadata.permissions is None
+    assert json_doc.metadata.properties is None
+    assert json_doc.metadata.quality == 1
 
 
 @ml_mocker.router
@@ -1081,12 +1106,12 @@ def test_read_multiple_docs_all_metadata_categories_without_content(ml):
     assert xml_doc.doc_type is None
     assert xml_doc.content is None
     assert xml_doc.metadata is not None
-    assert xml_doc.metadata.collections() == ["xml"]
-    assert xml_doc.metadata.metadata_values() == {}
-    assert xml_doc.metadata.permissions() == []
-    assert xml_doc.metadata.properties() == {}
-    assert xml_doc.metadata.quality() == 0
     assert xml_doc.temporal_collection is None
+    assert xml_doc.metadata.collections == ["xml"]
+    assert xml_doc.metadata.metadata_values == {}
+    assert xml_doc.metadata.permissions == []
+    assert xml_doc.metadata.properties == {}
+    assert xml_doc.metadata.quality == 0
 
     json_doc = docs["/some/dir/doc2.json"]
     assert isinstance(json_doc, MetadataDocument)
@@ -1094,12 +1119,12 @@ def test_read_multiple_docs_all_metadata_categories_without_content(ml):
     assert json_doc.doc_type is None
     assert json_doc.content is None
     assert json_doc.metadata is not None
-    assert json_doc.metadata.collections() == ["json"]
-    assert json_doc.metadata.metadata_values() == {}
-    assert json_doc.metadata.permissions() == []
-    assert json_doc.metadata.properties() == {}
-    assert json_doc.metadata.quality() == 1
     assert json_doc.temporal_collection is None
+    assert json_doc.metadata.collections == ["json"]
+    assert json_doc.metadata.metadata_values == {}
+    assert json_doc.metadata.permissions == []
+    assert json_doc.metadata.properties == {}
+    assert json_doc.metadata.quality == 1
 
 
 @ml_mocker.router
@@ -1115,8 +1140,8 @@ def test_read_single_doc_using_custom_database(ml):
     assert document.content.getroot().tag == "root"
     assert document.content.getroot().text is None
     assert document.content.getroot().attrib == {}
-    assert document.metadata is None
     assert document.temporal_collection is None
+    assert document.metadata.given == set()
 
 
 @ml_mocker.router
@@ -1141,8 +1166,8 @@ def test_read_multiple_docs_using_custom_database(ml):
     assert xml_doc.content.getroot().tag == "root"
     assert xml_doc.content.getroot().text is None
     assert xml_doc.content.getroot().attrib == {}
-    assert xml_doc.metadata is None
     assert xml_doc.temporal_collection is None
+    assert xml_doc.metadata.given == set()
 
     json_doc = docs["/some/dir/doc2.json"]
     assert isinstance(json_doc, JSONDocument)
@@ -1150,8 +1175,8 @@ def test_read_multiple_docs_using_custom_database(ml):
     assert json_doc.doc_type == DocumentType.JSON
     assert isinstance(json_doc.content, dict)
     assert json_doc.content == {"root": {"child": "data"}}
-    assert json_doc.metadata is None
     assert json_doc.temporal_collection is None
+    assert json_doc.metadata.given == set()
 
     xqy_doc = docs["/some/dir/doc3.xqy"]
     assert isinstance(xqy_doc, TextDocument)
@@ -1159,8 +1184,8 @@ def test_read_multiple_docs_using_custom_database(ml):
     assert xqy_doc.doc_type == DocumentType.TEXT
     assert isinstance(xqy_doc.content, str)
     assert xqy_doc.content == 'xquery version "1.0-ml";\n\nfn:current-date()'
-    assert xqy_doc.metadata is None
     assert xqy_doc.temporal_collection is None
+    assert xqy_doc.metadata.given == set()
 
     zip_content = zlib.compress(b'xquery version "1.0-ml";\n\nfn:current-date()')
     zip_doc = docs["/some/dir/doc4.zip"]
@@ -1169,8 +1194,8 @@ def test_read_multiple_docs_using_custom_database(ml):
     assert zip_doc.doc_type == DocumentType.BINARY
     assert isinstance(zip_doc.content, bytes)
     assert zip_doc.content == zip_content
-    assert zip_doc.metadata is None
     assert zip_doc.temporal_collection is None
+    assert zip_doc.metadata.given == set()
 
 
 @respx.mock
@@ -1233,7 +1258,8 @@ def test_create_xml_document_from_bytes(ml):
     content = b"<root><child>data</child></root>"
     doc = XMLDocument(content, uri)
 
-    resp = ml.documents.write(doc)
+    ml.documents.write(doc, metadata_reset_ok=True)
+    resp = _last_post_response()
 
     documents = resp["documents"]
     assert len(documents) == 1
@@ -1248,7 +1274,8 @@ def test_create_json_document_from_string(ml):
     content = '{"root":{"child":"data"}}'
     doc = JSONDocument(content, uri)
 
-    resp = ml.documents.write(doc)
+    ml.documents.write(doc, metadata_reset_ok=True)
+    resp = _last_post_response()
 
     documents = resp["documents"]
     assert len(documents) == 1
@@ -1264,7 +1291,8 @@ def test_create_xml_document(ml):
     content = ElemTree.ElementTree(ElemTree.fromstring(content_str))
     doc = XMLDocument(content, uri)
 
-    resp = ml.documents.write(doc)
+    ml.documents.write(doc, metadata_reset_ok=True)
+    resp = _last_post_response()
 
     documents = resp["documents"]
     assert len(documents) == 1
@@ -1279,7 +1307,8 @@ def test_create_json_document(ml):
     content = {"root": {"child": "data"}}
     doc = JSONDocument(content, uri)
 
-    resp = ml.documents.write(doc)
+    ml.documents.write(doc, metadata_reset_ok=True)
+    resp = _last_post_response()
 
     documents = resp["documents"]
     assert len(documents) == 1
@@ -1294,7 +1323,8 @@ def test_create_text_document(ml):
     content = 'xquery version "1.0-ml";\n\nfn:current-date()'
     doc = TextDocument(content, uri)
 
-    resp = ml.documents.write(doc)
+    ml.documents.write(doc, metadata_reset_ok=True)
+    resp = _last_post_response()
 
     documents = resp["documents"]
     assert len(documents) == 1
@@ -1309,7 +1339,8 @@ def test_create_binary_document(ml):
     content = zlib.compress(b'xquery version "1.0-ml";\n\nfn:current-date()')
     doc = BinaryDocument(content, uri)
 
-    resp = ml.documents.write(doc)
+    ml.documents.write(doc, metadata_reset_ok=True)
+    resp = _last_post_response()
 
     documents = resp["documents"]
     assert len(documents) == 1
@@ -1318,37 +1349,48 @@ def test_create_binary_document(ml):
     assert documents[0]["category"] == ["metadata", "content"]
 
 
-@ml_mocker.router
+@respx.mock
 def test_create_metadata_document_when_doc_exists(ml):
     uri = "/some/dir/doc1.xml"
-    metadata = Metadata(collections=["test-collection"])
-    doc = MetadataDocument(uri, metadata)
+    doc = MetadataDocument(uri, Metadata(collections=["test-collection"]))
+    route = _mock_documents_put(
+        {"uri": uri, "category": "collections"},
+        status_code=204,
+    )
 
-    resp = ml.documents.write(doc)
+    result = ml.documents.write(doc)
 
-    documents = resp["documents"]
-    assert len(documents) == 1
-    assert documents[0]["uri"] == uri
-    assert documents[0]["mime-type"] == ""
-    assert documents[0]["category"] == ["metadata"]
+    assert result is None
+    assert json.loads(route.calls.last.request.content) == {
+        "collections": ["test-collection"],
+    }
 
 
-@ml_mocker.router
+@respx.mock
 def test_create_metadata_document_when_doc_does_not_exists(ml):
-    # NON_EXISTING part makes it simulating an error
-    uri = f"/some/dir/{MLDocumentsMocker.NON_EXISTING_TAG}-doc.xml"
-    metadata = Metadata(collections=["test-collection"])
-    doc = MetadataDocument(uri, metadata)
+    uri = "/some/dir/doc1.xml"
+    doc = MetadataDocument(uri, Metadata(collections=["test-collection"]))
+    message = (
+        "RESTAPI-NODOCUMENT: (err:FOER0000) Resource or document does not exist:  "
+        f"category: collections message: {uri}"
+    )
+    _mock_documents_put(
+        {"uri": uri, "category": "collections"},
+        status_code=404,
+        body={
+            "errorResponse": {
+                "statusCode": 404,
+                "status": "Not Found",
+                "messageCode": "RESTAPI-NODOCUMENT",
+                "message": message,
+            },
+        },
+    )
 
     with pytest.raises(MarkLogicError) as err:
         ml.documents.write(doc)
 
-    expected_error = (
-        "[404 Not Found] (XDMP-DOCNOTFOUND) XDMP-DOCNOTFOUND: "
-        f'xdmp:document-set-collections("{uri}", "test-collection")'
-        " -- Document not found"
-    )
-    assert err.value.args[0] == expected_error
+    assert err.value.args[0] == f"[404 Not Found] (RESTAPI-NODOCUMENT) {message}"
 
 
 @ml_mocker.router
@@ -1370,7 +1412,8 @@ def test_create_multiple_documents(ml):
     doc_4_content = zlib.compress(b'xquery version "1.0-ml";\n\nfn:current-date()')
     doc_4 = BinaryDocument(doc_4_content, doc_4_uri)
 
-    resp = ml.documents.write([doc_1, doc_2, doc_3, doc_4])
+    ml.documents.write([doc_1, doc_2, doc_3, doc_4], metadata_reset_ok=True)
+    resp = _last_post_response()
 
     documents = resp["documents"]
     assert len(documents) == 4
@@ -1411,7 +1454,8 @@ def test_create_xml_document_with_raw_bytes_metadata(ml):
     metadata = b'{"collections": ["test-collection"]}'
     doc = XMLDocument(content, uri, metadata)
 
-    resp = ml.documents.write(doc)
+    ml.documents.write(doc, metadata_reset_ok=True)
+    resp = _last_post_response()
 
     documents = resp["documents"]
     assert len(documents) == 1
@@ -1427,7 +1471,8 @@ def test_create_xml_document_with_raw_string_metadata(ml):
     metadata = '{"collections": ["test-collection"]}'
     doc = XMLDocument(content, uri, metadata)
 
-    resp = ml.documents.write(doc)
+    ml.documents.write(doc, metadata_reset_ok=True)
+    resp = _last_post_response()
 
     documents = resp["documents"]
     assert len(documents) == 1
@@ -1444,7 +1489,8 @@ def test_create_xml_document_with_metadata(ml):
     metadata = Metadata(collections=["test-collection"])
     doc = XMLDocument(content, uri, metadata)
 
-    resp = ml.documents.write(doc)
+    ml.documents.write(doc, metadata_reset_ok=True)
+    resp = _last_post_response()
 
     documents = resp["documents"]
     assert len(documents) == 1
@@ -1460,7 +1506,8 @@ def test_create_json_document_with_metadata(ml):
     metadata = Metadata(collections=["test-collection"])
     doc = JSONDocument(content, uri, metadata)
 
-    resp = ml.documents.write(doc)
+    ml.documents.write(doc, metadata_reset_ok=True)
+    resp = _last_post_response()
 
     documents = resp["documents"]
     assert len(documents) == 1
@@ -1476,7 +1523,8 @@ def test_create_text_document_with_metadata(ml):
     metadata = Metadata(collections=["test-collection"])
     doc = TextDocument(content, uri, metadata)
 
-    resp = ml.documents.write(doc)
+    ml.documents.write(doc, metadata_reset_ok=True)
+    resp = _last_post_response()
 
     documents = resp["documents"]
     assert len(documents) == 1
@@ -1492,7 +1540,8 @@ def test_create_binary_document_with_metadata(ml):
     metadata = Metadata(collections=["test-collection"])
     doc = BinaryDocument(content, uri, metadata)
 
-    resp = ml.documents.write(doc)
+    ml.documents.write(doc, metadata_reset_ok=True)
+    resp = _last_post_response()
 
     documents = resp["documents"]
     assert len(documents) == 1
@@ -1522,7 +1571,8 @@ def test_create_multiple_documents_with_metadata(ml):
     doc_4_content = zlib.compress(b'xquery version "1.0-ml";\n\nfn:current-date()')
     doc_4 = BinaryDocument(doc_4_content, doc_4_uri, metadata)
 
-    resp = ml.documents.write([doc_1, doc_2, doc_3, doc_4])
+    ml.documents.write([doc_1, doc_2, doc_3, doc_4], metadata_reset_ok=True)
+    resp = _last_post_response()
 
     documents = resp["documents"]
     assert len(documents) == 4
@@ -1564,7 +1614,8 @@ def test_create_single_document_with_default_metadata(ml):
     content = b"<root><child>data</child></root>"
     doc = XMLDocument(content, uri)
 
-    resp = ml.documents.write([default_metadata, doc])
+    ml.documents.write([default_metadata, doc], metadata_reset_ok=True)
+    resp = _last_post_response()
 
     documents = resp["documents"]
     assert len(documents) == 1
@@ -1594,7 +1645,11 @@ def test_create_multiple_documents_with_default_metadata(ml):
     doc_4_content = zlib.compress(b'xquery version "1.0-ml";\n\nfn:current-date()')
     doc_4 = BinaryDocument(doc_4_content, doc_4_uri)
 
-    resp = ml.documents.write([default_metadata, doc_1, doc_2, doc_3, doc_4])
+    ml.documents.write(
+        [default_metadata, doc_1, doc_2, doc_3, doc_4],
+        metadata_reset_ok=True,
+    )
+    resp = _last_post_response()
 
     documents = resp["documents"]
     assert len(documents) == 4
@@ -1632,7 +1687,8 @@ def test_create_multiple_documents_with_default_metadata(ml):
 def test_create_only_default_metadata(ml):
     default_metadata = Metadata(collections=["test-collection"])
 
-    resp = ml.documents.write(default_metadata)
+    ml.documents.write(default_metadata, metadata_reset_ok=True)
+    resp = _last_post_response()
 
     documents = resp["documents"]
     assert len(documents) == 0
@@ -1644,7 +1700,8 @@ def test_create_single_document_using_custom_database(ml):
     content = b"<root><child>data</child></root>"
     doc = XMLDocument(content, uri)
 
-    resp = ml.documents.write(doc, database="Documents")
+    ml.documents.write(doc, database="Documents", metadata_reset_ok=True)
+    resp = _last_post_response()
 
     documents = resp["documents"]
     assert len(documents) == 1
@@ -1672,10 +1729,12 @@ def test_create_multiple_documents_using_custom_database(ml):
     doc_4_content = zlib.compress(b'xquery version "1.0-ml";\n\nfn:current-date()')
     doc_4 = BinaryDocument(doc_4_content, doc_4_uri)
 
-    resp = ml.documents.write(
+    ml.documents.write(
         [doc_1, doc_2, doc_3, doc_4],
         database="Documents",
+        metadata_reset_ok=True,
     )
+    resp = _last_post_response()
 
     documents = resp["documents"]
     assert len(documents) == 4
@@ -1712,28 +1771,26 @@ def test_create_multiple_documents_using_custom_database(ml):
 @respx.mock
 def test_write_forwards_txid(ml):
     doc = XMLDocument(b"<root/>", "/some/dir/doc1.xml")
-
-    mocker = MLRespXMocker(use_router=False)
-    mocker.with_url("http://localhost:8000/v1/documents")
-    mocker.with_request_param("txid", "txn-123")
-    mocker.with_post_side_effect(side_effect=ml_doc_mocker.post_documents_side_effect)
+    _mock_documents_put({"uri": "/some/dir/doc1.xml", "txid": "txn-123"})
 
     ml.documents.write(doc, txid="txn-123")
 
 
-@ml_mocker.router
+@respx.mock
 def test_create_document_with_temporal_collection(ml):
-    uri = "/some/dir/doc1.xml"
-    content = "<root><child>data</child><systemStart/><systemEnd/></root>"
-    doc = XMLDocument(content, uri)
+    doc = XMLDocument(b"<root/>", "/some/dir/doc1.xml")
+    mocker = MLRespXMocker(use_router=False, strict_params=True)
+    mocker.with_url("http://localhost:8000/v1/documents")
+    mocker.with_request_param("txid", "txn-123")
+    mocker.with_request_param("temporal-collection", "temporal-collection")
+    mocker.with_post_side_effect(side_effect=ml_doc_mocker.post_documents_side_effect)
 
-    resp = ml.documents.write(doc, temporal_collection="temporal-collection")
-
-    documents = resp["documents"]
-    assert len(documents) == 1
-    assert documents[0]["uri"] == uri
-    assert documents[0]["mime-type"] == "application/xml"
-    assert documents[0]["category"] == ["metadata", "content"]
+    ml.documents.write(
+        doc,
+        temporal_collection="temporal-collection",
+        metadata_reset_ok=True,
+        txid="txn-123",
+    )
 
 
 @respx.mock
@@ -1748,15 +1805,85 @@ def test_write_forwards_transform_and_system_time(ml):
     mocker.with_request_param("system-time", "2026-11-13T00:00:00Z")
     mocker.with_post_side_effect(side_effect=ml_doc_mocker.post_documents_side_effect)
 
-    resp = ml.documents.write(
+    ml.documents.write(
         doc,
+        metadata_reset_ok=True,
         transform="tag",
         transform_params={"tag": "w"},
         temporal_collection="temporal-collection",
         system_time="2026-11-13T00:00:00Z",
     )
 
-    assert resp["documents"][0]["uri"] == "/some/dir/doc1.xml"
+    assert respx.calls.call_count == 1
+
+
+@respx.mock
+def test_write_accepts_document_with_the_same_temporal_collection(ml):
+    doc = XMLDocument(b"<root/>", "/some/dir/doc1.xml", temporal_collection="tc")
+
+    mocker = MLRespXMocker(use_router=False, strict_params=True)
+    mocker.with_url("http://localhost:8000/v1/documents")
+    mocker.with_request_param("temporal-collection", "tc")
+    mocker.with_post_side_effect(side_effect=ml_doc_mocker.post_documents_side_effect)
+
+    ml.documents.write(doc, temporal_collection="tc", metadata_reset_ok=True)
+
+    assert respx.calls.call_count == 1
+
+
+@pytest.mark.parametrize(
+    ("call_value", "shown"),
+    [(None, "None"), ("other", "'other'")],
+)
+@respx.mock
+def test_write_rejects_document_with_another_temporal_collection(
+    ml,
+    call_value,
+    shown,
+):
+    docs = [
+        XMLDocument(b"<root/>", "/some/dir/doc1.xml"),
+        XMLDocument(b"<root/>", "/some/dir/doc2.xml", temporal_collection="tc"),
+    ]
+
+    with pytest.raises(WrongParametersError, match="belongs to temporal") as err:
+        ml.documents.write(docs, temporal_collection=call_value)
+
+    assert str(err.value) == (
+        "Document [/some/dir/doc2.xml] belongs to temporal collection [tc], but "
+        f"the write uses temporal_collection={shown}; pass "
+        "temporal_collection='tc' to write it as a temporal document"
+    )
+    assert respx.calls.call_count == 0
+
+
+@ml_mocker.router
+def test_read_sets_temporal_collection(ml):
+    uri = "/some/dir/doc1.xml"
+
+    document = ml.documents.read(uri, temporal_collection="tc")
+    docs = ml.documents.read([uri])
+
+    assert document.temporal_collection == "tc"
+    assert docs[uri].temporal_collection is None
+
+
+@ml_mocker.router
+def test_read_metadata_only_sets_temporal_collection(ml):
+    with ml_doc_mocker.scoped(fresh=False):
+        ml_doc_mocker.mock_document(
+            test_data.doc_metadata_body_part(
+                "/some/dir/doc1.xml",
+                MetadataSpec(collections=["xml"]),
+            ),
+        )
+        document = ml.documents.read(
+            "/some/dir/doc1.xml",
+            category=["collections"],
+            temporal_collection="tc",
+        )
+
+    assert document.temporal_collection == "tc"
 
 
 @respx.mock
@@ -2035,8 +2162,8 @@ def test_read_stream_single_uri(ml):
     assert document.doc_type == DocumentType.XML
     assert isinstance(document.content, ElemTree.ElementTree)
     assert document.content.getroot().tag == "root"
-    assert document.metadata is None
     assert document.temporal_collection is None
+    assert document.metadata.given == set()
 
 
 @ml_mocker.router
@@ -2425,9 +2552,7 @@ def test_read_stream_scope_kwargs_clear_service_transaction():
 
 @respx.mock
 def test_write_without_scope():
-    mocker = MLRespXMocker(use_router=False, strict_params=True)
-    mocker.with_url("http://localhost:8000/v1/documents")
-    mocker.with_post_side_effect(ml_doc_mocker.post_documents_side_effect)
+    _mock_documents_put({"uri": "/some/dir/doc1.xml"})
 
     with MLClient() as ml:
         documents = ml.documents
@@ -2435,16 +2560,14 @@ def test_write_without_scope():
             Document.create("/some/dir/doc1.xml", "<root/>"),
         )
 
-    assert result["documents"][0]["uri"] == "/some/dir/doc1.xml"
+    assert result is None
 
 
 @respx.mock
 def test_write_with_scope_kwargs():
-    mocker = MLRespXMocker(use_router=False, strict_params=True)
-    mocker.with_url("http://localhost:8000/v1/documents")
-    mocker.with_request_param("database", "request-db")
-    mocker.with_request_param("txid", "request-tx")
-    mocker.with_post_side_effect(ml_doc_mocker.post_documents_side_effect)
+    _mock_documents_put(
+        {"uri": "/some/dir/doc1.xml", "database": "request-db", "txid": "request-tx"},
+    )
 
     with MLClient() as ml:
         documents = ml.documents
@@ -2454,16 +2577,14 @@ def test_write_with_scope_kwargs():
             txid="request-tx",
         )
 
-    assert result["documents"][0]["uri"] == "/some/dir/doc1.xml"
+    assert result is None
 
 
 @respx.mock
 def test_write_inherits_service_scope():
-    mocker = MLRespXMocker(use_router=False, strict_params=True)
-    mocker.with_url("http://localhost:8000/v1/documents")
-    mocker.with_request_param("database", "service-db")
-    mocker.with_request_param("txid", "service-tx")
-    mocker.with_post_side_effect(ml_doc_mocker.post_documents_side_effect)
+    _mock_documents_put(
+        {"uri": "/some/dir/doc1.xml", "database": "service-db", "txid": "service-tx"},
+    )
 
     with MLClient() as ml:
         documents = ml.documents(database="service-db", txid="service-tx")
@@ -2471,16 +2592,14 @@ def test_write_inherits_service_scope():
             Document.create("/some/dir/doc1.xml", "<root/>"),
         )
 
-    assert result["documents"][0]["uri"] == "/some/dir/doc1.xml"
+    assert result is None
 
 
 @respx.mock
 def test_write_scope_kwargs_override_service_scope():
-    mocker = MLRespXMocker(use_router=False, strict_params=True)
-    mocker.with_url("http://localhost:8000/v1/documents")
-    mocker.with_request_param("database", "request-db")
-    mocker.with_request_param("txid", "request-tx")
-    mocker.with_post_side_effect(ml_doc_mocker.post_documents_side_effect)
+    _mock_documents_put(
+        {"uri": "/some/dir/doc1.xml", "database": "request-db", "txid": "request-tx"},
+    )
 
     with MLClient() as ml:
         documents = ml.documents(database="service-db", txid="service-tx")
@@ -2490,15 +2609,12 @@ def test_write_scope_kwargs_override_service_scope():
             txid="request-tx",
         )
 
-    assert result["documents"][0]["uri"] == "/some/dir/doc1.xml"
+    assert result is None
 
 
 @respx.mock
 def test_write_scope_kwargs_clear_service_database():
-    mocker = MLRespXMocker(use_router=False, strict_params=True)
-    mocker.with_url("http://localhost:8000/v1/documents")
-    mocker.with_request_param("txid", "service-tx")
-    mocker.with_post_side_effect(ml_doc_mocker.post_documents_side_effect)
+    _mock_documents_put({"uri": "/some/dir/doc1.xml", "txid": "service-tx"})
 
     with MLClient() as ml:
         documents = ml.documents(database="service-db", txid="service-tx")
@@ -2507,15 +2623,12 @@ def test_write_scope_kwargs_clear_service_database():
             database=None,
         )
 
-    assert result["documents"][0]["uri"] == "/some/dir/doc1.xml"
+    assert result is None
 
 
 @respx.mock
 def test_write_scope_kwargs_clear_service_transaction():
-    mocker = MLRespXMocker(use_router=False, strict_params=True)
-    mocker.with_url("http://localhost:8000/v1/documents")
-    mocker.with_request_param("database", "service-db")
-    mocker.with_post_side_effect(ml_doc_mocker.post_documents_side_effect)
+    _mock_documents_put({"uri": "/some/dir/doc1.xml", "database": "service-db"})
 
     with MLClient() as ml:
         documents = ml.documents(database="service-db", txid="service-tx")
@@ -2524,7 +2637,7 @@ def test_write_scope_kwargs_clear_service_transaction():
             txid=None,
         )
 
-    assert result["documents"][0]["uri"] == "/some/dir/doc1.xml"
+    assert result is None
 
 
 @respx.mock

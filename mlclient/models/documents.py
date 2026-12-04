@@ -31,6 +31,7 @@ import logging
 import re
 import xml.etree.ElementTree as ElemTree
 from abc import ABCMeta, abstractmethod
+from collections.abc import Iterable, Mapping
 from pathlib import Path
 from types import NotImplementedType
 from typing import Callable, ClassVar, TextIO, cast
@@ -38,6 +39,7 @@ from xml.dom import minidom
 
 import xmltodict
 
+from mlclient._options import UNSET, UnsetType
 from mlclient.exceptions import InvalidMetadataError
 from mlclient.models.mimetypes import Mimetypes
 from mlclient.models.types import DocumentType
@@ -63,16 +65,18 @@ class Document(metaclass=ABCMeta):
             A document URI
         doc_type : DocumentType | None
             A document type
-        metadata : Metadata
-            A document metadata
+        metadata : Metadata | bytes | str | None
+            A document metadata: a Metadata (copied, so the document never
+            shares it), a raw JSON or XML payload, or None for metadata with
+            no category given
         temporal_collection : str | None
-            The temporal collection
+            The temporal collection the document belongs to
         """
         self._uri = self._get_non_blank_uri(uri)
         self._doc_type = doc_type
         if isinstance(metadata, (bytes, str)):
             metadata = Metadata(raw=metadata)
-        self._metadata = metadata
+        self._metadata = copy.copy(metadata) if metadata is not None else Metadata()
         self._temporal_collection = temporal_collection
 
     @classmethod
@@ -142,7 +146,7 @@ class Document(metaclass=ABCMeta):
         metadata : Metadata | bytes | str | None, default None
             A document metadata.
         temporal_collection : str | None, default None
-            The temporal collection.
+            The temporal collection the document belongs to.
 
         Returns
         -------
@@ -198,7 +202,7 @@ class Document(metaclass=ABCMeta):
         metadata : Metadata | bytes | str | None, default None
             A document metadata.
         temporal_collection : str | None, default None
-            The temporal collection.
+            The temporal collection the document belongs to.
 
         Returns
         -------
@@ -235,7 +239,7 @@ class Document(metaclass=ABCMeta):
         metadata : Metadata | bytes | str | None, default None
             A document metadata.
         temporal_collection : str | None, default None
-            The temporal collection.
+            The temporal collection the document belongs to.
 
         Returns
         -------
@@ -268,7 +272,7 @@ class Document(metaclass=ABCMeta):
         metadata : Metadata | bytes | str | None, default None
             A document metadata.
         temporal_collection : str | None, default None
-            The temporal collection.
+            The temporal collection the document belongs to.
 
         Returns
         -------
@@ -301,7 +305,7 @@ class Document(metaclass=ABCMeta):
         metadata : Metadata | bytes | str | None, default None
             A document metadata.
         temporal_collection : str | None, default None
-            The temporal collection.
+            The temporal collection the document belongs to.
 
         Returns
         -------
@@ -334,7 +338,7 @@ class Document(metaclass=ABCMeta):
         metadata : Metadata | bytes | str
             Document metadata to apply.
         temporal_collection : str | None, default None
-            The temporal collection.
+            The temporal collection the document belongs to.
 
         Returns
         -------
@@ -434,16 +438,81 @@ class Document(metaclass=ABCMeta):
     @property
     def metadata(
         self,
-    ) -> Metadata | None:
-        """A document metadata."""
-        return copy.copy(self._metadata)
+    ) -> Metadata:
+        """The document's own metadata; changes to it change the document."""
+        return self._metadata
 
     @property
     def temporal_collection(
         self,
     ) -> str | None:
-        """The temporal collection."""
+        """The temporal collection the document belongs to, if known.
+
+        Set by the caller or by a read with ``temporal_collection=``. Writes do
+        not use it: they check it against their own ``temporal_collection``.
+        """
         return self._temporal_collection
+
+    def copy(
+        self,
+        *,
+        content: object = UNSET,
+        uri: str | None | UnsetType = UNSET,
+        metadata: Metadata | bytes | str | None | UnsetType = UNSET,
+        temporal_collection: str | None | UnsetType = UNSET,
+    ) -> Document:
+        """Return an independent deep copy, replacing the parts passed.
+
+        Parameters
+        ----------
+        content : object
+            New content, of a type this document class accepts
+        uri : str | None
+            New URI
+        metadata : Metadata | bytes | str | None
+            New metadata; None gives metadata with no category given, so writing
+            the copy keeps the metadata stored on the server
+        temporal_collection : str | None
+            New temporal collection
+
+        Returns
+        -------
+        Document
+            A document of the same class
+        """
+        return self._create_copy(
+            content=self._content_for_copy() if content is UNSET else content,
+            uri=self._uri if uri is UNSET else uri,
+            metadata=self._metadata if metadata is UNSET else metadata,
+            temporal_collection=(
+                self._temporal_collection
+                if temporal_collection is UNSET
+                else temporal_collection
+            ),
+        )
+
+    def _create_copy(
+        self,
+        *,
+        content: object,
+        uri: str | None,
+        metadata: Metadata | bytes | str | None,
+        temporal_collection: str | None,
+    ) -> Document:
+        """Construct a document of this type from copied parts."""
+        return Document.create(
+            uri,
+            cast("ElemTree.Element | dict | str | bytes", content),
+            doc_type=self._doc_type,
+            metadata=metadata,
+            temporal_collection=temporal_collection,
+        )
+
+    def _content_for_copy(
+        self,
+    ) -> object:
+        """Return the content in a form a copy can own."""
+        return copy.deepcopy(self.content)
 
     @staticmethod
     def _get_non_blank_uri(
@@ -561,6 +630,12 @@ class JSONDocument(Document):
             self._content_bytes = None
             self._content_string = None
         return self
+
+    def _content_for_copy(self) -> dict | str | bytes:
+        """Return the parsed content deep-copied, or the unparsed payload."""
+        if self._parsed is not None:
+            return copy.deepcopy(self._parsed)
+        return cast("str | bytes", self._content_bytes or self._content_string)
 
 
 class XMLDocument(Document):
@@ -711,6 +786,12 @@ class XMLDocument(Document):
             self._content_bytes = None
             self._content_string = None
         return self
+
+    def _content_for_copy(self) -> ElemTree.ElementTree | str | bytes:
+        """Return the parsed content deep-copied, or the unparsed payload."""
+        if self._parsed is not None:
+            return copy.deepcopy(self._parsed)
+        return cast("str | bytes", self._content_bytes or self._content_string)
 
 
 class TextDocument(Document):
@@ -886,6 +967,24 @@ class MetadataDocument(Document):
         """
         return None
 
+    def _create_copy(
+        self,
+        *,
+        content: object,
+        uri: str | None,
+        metadata: Metadata | bytes | str | None,
+        temporal_collection: str | None,
+    ) -> MetadataDocument:
+        """Construct a metadata-only document; it cannot take content."""
+        if content is not None:
+            msg = "A metadata-only document has no content; use Document.create()"
+            raise TypeError(msg)
+        return MetadataDocument(
+            uri=cast("str", uri),
+            metadata=Metadata() if metadata is None else metadata,
+            temporal_collection=temporal_collection,
+        )
+
 
 _TYPED_IMPLS: dict[DocumentType, type] = {
     DocumentType.XML: XMLDocument,
@@ -966,6 +1065,32 @@ class Metadata:
     _PROP_NS_PREFIX: str = "xmlns:prop"
     _RAPI_NS_URI: str = "http://marklogic.com/rest-api"
     _PROP_NS_URI: str = "http://marklogic.com/xdmp/property"
+    _JSON_BASIC_NS_URI: str = "http://marklogic.com/xdmp/json/basic"
+    _XSI_TYPE_ATTR: str = "{http://www.w3.org/2001/XMLSchema-instance}type"
+    _XSI_INTEGER_TYPES: ClassVar[set] = {
+        "byte",
+        "int",
+        "integer",
+        "long",
+        "negativeInteger",
+        "nonNegativeInteger",
+        "nonPositiveInteger",
+        "positiveInteger",
+        "short",
+        "unsignedByte",
+        "unsignedInt",
+        "unsignedLong",
+        "unsignedShort",
+    }
+    _XSI_DECIMAL_TYPES: ClassVar[set] = {"decimal", "double", "float"}
+
+    _CATEGORIES: ClassVar[tuple[str, ...]] = (
+        "collections",
+        "permissions",
+        "properties",
+        "quality",
+        "metadata_values",
+    )
 
     _XML_FILE_MAPPINGS: ClassVar[dict] = {
         "collections": "collection",
@@ -1047,8 +1172,7 @@ class Metadata:
 
         Empty XML elements (``<rapi:collections/>``, ``<rapi:permissions/>``
         etc.) are normal in MarkLogic responses for documents that have no
-        values for a category. ``xmltodict`` represents them as ``None``;
-        treat them as absent so ``Metadata.__init__`` defaults take over.
+        values for a category; they parse to an empty, given category.
         """
         cls._validate_xml_metadata(content)
         parsed = xmltodict.parse(
@@ -1061,42 +1185,143 @@ class Metadata:
             postprocessor=cast("Callable", cls._skip_namespace_declarations),
         )
         metadata_node = parsed["metadata"] or {}
-        raw_metadata = {
-            k: v
-            for k, v in metadata_node.items()
-            if v is not None and not k.startswith("@")
-        }
+        raw_metadata = {k: v for k, v in metadata_node.items() if not k.startswith("@")}
         for items, item in cls._XML_FILE_MAPPINGS.items():
             if items in raw_metadata:
-                values = raw_metadata[items][item]
-                if not isinstance(values, list):
-                    values = [values]
-                raw_metadata[items] = values
+                values = (raw_metadata[items] or {}).get(item, [])
+                raw_metadata[items] = values if isinstance(values, list) else [values]
         if "permissions" in raw_metadata:
-            permissions: list[Permission] = []
-            for permission in raw_metadata["permissions"]:
-                role_name = permission["role-name"]
-                capability = permission["capability"]
-                existing_perm = next(
-                    (p for p in permissions if p.role_name() == role_name),
-                    None,
-                )
-                if existing_perm is None:
-                    permissions.append(Permission(role_name, {capability}))
-                else:
-                    existing_perm.add_capability(capability)
-            raw_metadata["permissions"] = permissions
+            raw_metadata["permissions"] = cls._parse_xml_permissions(
+                raw_metadata["permissions"],
+            )
         if "metadata-values" in raw_metadata:
-            metadata_values = {}
-            for metadata_value in raw_metadata["metadata-values"]:
-                key = metadata_value["@key"]
-                value = metadata_value["#text"]
-                metadata_values[key] = value
-            raw_metadata["metadata_values"] = metadata_values
-            del raw_metadata["metadata-values"]
+            raw_metadata["metadata_values"] = {
+                value["@key"]: value.get("#text", "")
+                for value in raw_metadata.pop("metadata-values")
+            }
         if "quality" in raw_metadata:
             raw_metadata["quality"] = int(raw_metadata["quality"])
+        properties = cls._parse_xml_properties(content)
+        if properties is None:
+            raw_metadata.pop("properties", None)
+        else:
+            raw_metadata["properties"] = properties
         return raw_metadata
+
+    @staticmethod
+    def _parse_xml_permissions(
+        permission_items: list[dict],
+    ) -> list[Permission]:
+        """Group XML permission items (one capability each) into Permissions."""
+        capabilities_by_role: dict[str, set[str]] = {}
+        for item in permission_items:
+            capabilities_by_role.setdefault(item["role-name"], set()).add(
+                item["capability"],
+            )
+        return [
+            Permission(role_name, capabilities)
+            for role_name, capabilities in capabilities_by_role.items()
+        ]
+
+    @classmethod
+    def _parse_xml_properties(
+        cls,
+        content: str,
+    ) -> dict | None:
+        """Parse properties of an XML metadata payload to Python values.
+
+        Elements typed the way MarkLogic serializes JSON properties
+        (``json/basic`` namespace with a ``type`` attribute) and elements typed
+        with ``xsi:type`` (as the Java Client API writes them) become JSON
+        values. Untyped elements stay strings; an untyped element with child
+        elements becomes the serialized XML of its children.
+        """
+        root = ElemTree.fromstring(content)
+        properties_element = root.find(f"{{{cls._PROP_NS_URI}}}properties")
+        if properties_element is None:
+            return None
+        return {
+            cls._get_xml_property_name(element): cls._parse_xml_property(element)
+            for element in properties_element
+        }
+
+    @classmethod
+    def _get_xml_property_name(
+        cls,
+        element: ElemTree.Element,
+    ) -> str:
+        """Return a property's local name, or ``uri:local`` in a foreign namespace."""
+        namespace, _, local_name = element.tag.lstrip("{").rpartition("}")
+        if namespace in {"", cls._PROP_NS_URI, cls._JSON_BASIC_NS_URI}:
+            return local_name
+        return f"{namespace}:{local_name}"
+
+    @classmethod
+    def _parse_xml_property(
+        cls,
+        element: ElemTree.Element,
+    ) -> object:
+        """Return a Python value of a single XML property element."""
+        if element.tag.startswith(f"{{{cls._JSON_BASIC_NS_URI}}}"):
+            return cls._parse_json_basic_value(element)
+        xsi_type = element.get(cls._XSI_TYPE_ATTR)
+        if xsi_type is not None:
+            return cls._parse_xsi_typed_value(xsi_type, element.text or "")
+        if len(element) > 0:
+            return "".join(
+                ElemTree.tostring(child, encoding="unicode") for child in element
+            )
+        return element.text
+
+    @classmethod
+    def _parse_json_basic_value(
+        cls,
+        element: ElemTree.Element,
+    ) -> object:
+        """Return a JSON value of an element in MarkLogic's ``json/basic`` form."""
+        value_type = element.get("type")
+        text = element.text or ""
+        if value_type == "object":
+            return {
+                child.tag.rpartition("}")[2]: cls._parse_json_basic_value(child)
+                for child in element
+            }
+        if value_type == "array":
+            return [cls._parse_json_basic_value(child) for child in element]
+        if value_type == "number":
+            return cls._parse_number(text)
+        if value_type == "boolean":
+            return text == "true"
+        if value_type == "null":
+            return None
+        return text
+
+    @classmethod
+    def _parse_xsi_typed_value(
+        cls,
+        xsi_type: str,
+        text: str,
+    ) -> object:
+        """Return a Python value of an ``xsi:type`` typed element's text.
+
+        Numeric and boolean XML Schema types are converted; any other type,
+        e.g. ``xs:dateTime``, stays a string.
+        """
+        local_type = xsi_type.rpartition(":")[2]
+        if local_type in cls._XSI_INTEGER_TYPES:
+            return int(text)
+        if local_type in cls._XSI_DECIMAL_TYPES:
+            return float(text)
+        if local_type == "boolean":
+            return text in {"true", "1"}
+        return text
+
+    @staticmethod
+    def _parse_number(
+        text: str,
+    ) -> int | float:
+        """Return an int for an integer literal, otherwise a float."""
+        return int(text) if re.fullmatch(r"-?\d+", text) else float(text)
 
     @staticmethod
     def _skip_namespace_declarations(
@@ -1134,24 +1359,32 @@ class Metadata:
     def __init__(
         self,
         collections: list | None = None,
-        permissions: list | None = None,
+        permissions: Mapping[str, str | Iterable[str]]
+        | Iterable[Permission | dict]
+        | None = None,
         properties: dict | None = None,
-        quality: int = 0,
+        quality: int | None = None,
         metadata_values: dict | None = None,
         *,
         raw: bytes | str | None = None,
     ) -> None:
         """Initialize Metadata instance.
 
+        A category is given when its argument is not None (an empty value is
+        given and means "empty"), or, for a raw payload, when the payload has it.
+        Only given categories are serialized.
+
         Parameters
         ----------
         collections : list | None
             Document collections' list
-        permissions : list | None
-            Document permissions' list
+        permissions : Mapping | Iterable[Permission | dict] | None
+            Document permissions: capabilities per role name
+            (``{'auditor': ['read']}``), Permission instances or permission
+            objects in MarkLogic's JSON shape
         properties : dict | None
             Document's properties
-        quality : int
+        quality : int | None
             Document's quality
         metadata_values : dict | None
             Document's metadata values
@@ -1163,6 +1396,7 @@ class Metadata:
             re-serialize from the parsed state.
         """
         self._raw: bytes | str | None = raw
+        self._given: set[str] = set()
         if raw is not None:
             self._collections: list = []
             self._permissions: list = []
@@ -1170,11 +1404,16 @@ class Metadata:
             self._quality: int = 0
             self._metadata_values: dict = {}
         else:
-            self._collections = list(set(collections)) if collections else []
-            self._permissions = self._get_clean_permissions(permissions)
-            self._properties = self._get_clean_dict(properties)
-            self._quality = quality
-            self._metadata_values = self._get_clean_dict(metadata_values)
+            self._collections = []
+            self._permissions = []
+            self._properties = {}
+            self._quality = 0
+            self._metadata_values = {}
+            self.collections = collections
+            self.permissions = permissions
+            self.properties = properties
+            self.quality = quality
+            self.metadata_values = metadata_values
 
     def _ensure_parsed(self) -> None:
         """Materialize parsed fields from the raw payload, then discard raw."""
@@ -1188,11 +1427,12 @@ class Metadata:
             if source.lstrip().startswith("<")
             else self._parse_json(source)
         )
-        self._collections = list(set(kwargs.get("collections") or []))
+        self._collections = list(dict.fromkeys(kwargs.get("collections") or []))
         self._permissions = self._get_clean_permissions(kwargs.get("permissions"))
-        self._properties = self._get_clean_dict(kwargs.get("properties"))
+        self._properties = normalize_properties(kwargs.get("properties"))
         self._quality = kwargs.get("quality", 0)
-        self._metadata_values = self._get_clean_dict(kwargs.get("metadata_values"))
+        self._metadata_values = normalize_metadata_values(kwargs.get("metadata_values"))
+        self._given = {category for category in self._CATEGORIES if category in kwargs}
         self._raw = None
 
     def __eq__(
@@ -1214,33 +1454,38 @@ class Metadata:
         """
         if not isinstance(other, Metadata):
             return False
-        self._ensure_parsed()
-        collections_diff = set(self._collections).difference(set(other.collections()))
-        permissions_diff = set(self._permissions).difference(set(other.permissions()))
-        return (
-            collections_diff == set()
-            and permissions_diff == set()
-            and self._properties == other.properties()
-            and self._quality == other.quality()
-            and self._metadata_values == other.metadata_values()
+        return self.given == other.given and all(
+            self._comparable(self, category) == self._comparable(other, category)
+            for category in self.given
         )
 
     def __hash__(
         self,
     ) -> int:
-        """Generate a hash value of a Metadata instance.
+        """Reject hashing: Metadata is mutable.
 
-        Returns
-        -------
-        int
-            A hash value generated using all internal Metadata fields.
+        Raises
+        ------
+        TypeError
+            Always
         """
-        items = self.collections()
-        items.extend(self.permissions())
-        items.append(self.quality())
-        items.append(frozenset(self.properties().items()))
-        items.append(frozenset(self.metadata_values().items()))
-        return hash(tuple(items))
+        msg = (
+            "Metadata is mutable and cannot be hashed (used in a set, as a dict key "
+            "or as a cached argument); compare with ==, or use to_json_string() "
+            "as a key"
+        )
+        raise TypeError(msg)
+
+    @staticmethod
+    def _comparable(
+        metadata: Metadata,
+        category: str,
+    ) -> object:
+        """Return a category's value in a form where order does not matter."""
+        value = getattr(metadata, category)
+        if category in {"collections", "permissions"}:
+            return set(value)
+        return value
 
     def __copy__(
         self,
@@ -1248,48 +1493,175 @@ class Metadata:
         """Copy Metadata instance, preserving the unparsed raw payload if any."""
         if self._raw is not None:
             return Metadata(raw=self._raw)
-        return Metadata(
-            collections=self.collections(),
-            permissions=self.permissions(),
-            properties=self.properties(),
-            quality=self.quality(),
-            metadata_values=self.metadata_values(),
-        )
+        duplicate = Metadata()
+        duplicate._collections = self._collections.copy()
+        duplicate._permissions = self._permissions.copy()
+        duplicate._properties = copy.deepcopy(self._properties)
+        duplicate._quality = self._quality
+        duplicate._metadata_values = self._metadata_values.copy()
+        duplicate._given = self._given.copy()
+        return duplicate
 
+    @property
+    def given(
+        self,
+    ) -> frozenset[str]:
+        """Return the categories this instance knows.
+
+        Category names are ``collections``, ``permissions``, ``properties``,
+        ``quality`` and ``metadata_values``.
+        """
+        self._ensure_parsed()
+        return frozenset(self._given)
+
+    @property
     def collections(
         self,
-    ) -> list:
-        """Return document's collections."""
+    ) -> list[str] | None:
+        """Return document's collections, or None if not given."""
         self._ensure_parsed()
-        return self._collections.copy()
+        return self._collections.copy() if "collections" in self._given else None
 
+    @collections.setter
+    def collections(
+        self,
+        collections: Iterable[str] | None,
+    ) -> None:
+        """Replace document's collections; None makes the category not given."""
+        self._ensure_parsed()
+        names = (
+            normalize_names(collections, kind="Collection")
+            if collections is not None
+            else []
+        )
+        self._collections = list(dict.fromkeys(names))
+        self._set_given("collections", given=collections is not None)
+
+    @property
     def permissions(
         self,
-    ) -> list:
-        """Return document's permissions."""
+    ) -> list[Permission] | None:
+        """Return document's permissions, or None if not given."""
         self._ensure_parsed()
-        return [copy.copy(perm) for perm in self._permissions]
+        if "permissions" not in self._given:
+            return None
+        return self._permissions.copy()
 
+    @permissions.setter
+    def permissions(
+        self,
+        permissions: Mapping[str, str | Iterable[str]]
+        | Iterable[Permission | dict]
+        | None,
+    ) -> None:
+        """Replace document's permissions; None makes the category not given.
+
+        Permissions are capabilities per role name (``{'auditor': ['read']}``),
+        Permission instances, or permission objects in MarkLogic's JSON shape.
+
+        Raises
+        ------
+        ValueError
+            If a role name is blank or a capability is unknown
+        TypeError
+            If an item is neither a Permission nor a JSON permission object
+        """
+        self._ensure_parsed()
+        self._permissions = self._get_clean_permissions(permissions)
+        self._set_given("permissions", given=permissions is not None)
+
+    @property
     def properties(
         self,
-    ) -> dict:
-        """Return document's properties."""
+    ) -> dict | None:
+        """Return document's properties, or None if not given."""
         self._ensure_parsed()
-        return self._properties.copy()
+        if "properties" not in self._given:
+            return None
+        return copy.deepcopy(self._properties)
 
+    @properties.setter
+    def properties(
+        self,
+        properties: dict | None,
+    ) -> None:
+        """Replace document's properties; None makes the category not given.
+
+        Raises
+        ------
+        TypeError
+            If a property value is not JSON-serializable
+        """
+        self._ensure_parsed()
+        self._properties = copy.deepcopy(normalize_properties(properties))
+        self._set_given("properties", given=properties is not None)
+
+    @property
     def quality(
         self,
-    ) -> int:
-        """Return document's quality."""
+    ) -> int | None:
+        """Return document's quality, or None if not given."""
         self._ensure_parsed()
-        return self._quality
+        return self._quality if "quality" in self._given else None
 
+    @quality.setter
+    def quality(
+        self,
+        quality: int | None,
+    ) -> None:
+        """Replace document's quality; None makes the category not given.
+
+        Raises
+        ------
+        TypeError
+            If the quality is not an int
+        """
+        if quality is not None and (
+            isinstance(quality, bool) or not isinstance(quality, int)
+        ):
+            msg = f"Quality must be an int, not {type(quality).__name__}"
+            raise TypeError(msg)
+        self._ensure_parsed()
+        self._quality = quality if quality is not None else 0
+        self._set_given("quality", given=quality is not None)
+
+    @property
     def metadata_values(
         self,
-    ) -> dict:
-        """Return document's metadata values."""
+    ) -> dict[str, str] | None:
+        """Return document's metadata values, or None if not given."""
         self._ensure_parsed()
+        if "metadata_values" not in self._given:
+            return None
         return self._metadata_values.copy()
+
+    @metadata_values.setter
+    def metadata_values(
+        self,
+        metadata_values: dict | None,
+    ) -> None:
+        """Replace document's metadata values; None makes the category not given.
+
+        Raises
+        ------
+        TypeError
+            If a value is not a str, int, float or bool
+        """
+        self._ensure_parsed()
+        self._metadata_values = normalize_metadata_values(metadata_values)
+        self._set_given("metadata_values", given=metadata_values is not None)
+
+    def _set_given(
+        self,
+        category: str,
+        *,
+        given: bool,
+    ) -> None:
+        """Mark a category as given or not given."""
+        if given:
+            self._given.add(category)
+        else:
+            self._given.discard(category)
 
     def raw(
         self,
@@ -1314,212 +1686,257 @@ class Metadata:
         """
         return self._raw
 
-    def set_quality(
+    def add_collections(
         self,
-        quality: int,
-    ) -> bool:
-        """Set document's quality.
+        collections: str | Iterable[str],
+    ) -> None:
+        """Add collections, keeping the existing ones.
 
         Parameters
         ----------
-        quality : int
-            A document's new quality
+        collections : str | Iterable[str]
+            A collection name or names
 
-        Returns
-        -------
-        allow : bool
-            True if value provided is an integer. Otherwise, False.
+        Raises
+        ------
+        ValueError
+            If collections were not given, or a name is blank
+        TypeError
+            If a name is not a str
         """
-        allow = isinstance(quality, int)
-        if allow:
-            self._ensure_parsed()
-            self._quality = quality
-        return allow
+        names = normalize_names(collections, kind="Collection")
+        self._ensure_given("collections")
+        self._collections = list(dict.fromkeys([*self._collections, *names]))
 
-    def add_collection(
+    def delete_collections(
         self,
-        collection: str,
-    ) -> bool:
-        """Assign a new collection to document.
+        collections: str | Iterable[str],
+    ) -> None:
+        """Delete collections; names not assigned are ignored.
 
         Parameters
         ----------
-        collection : str
-            A document's new collection
+        collections : str | Iterable[str]
+            A collection name or names
 
-        Returns
-        -------
-        allow : bool
-            True if the collection is non-blank value, and it does not appear already
-            in document's collections. Otherwise, False.
+        Raises
+        ------
+        ValueError
+            If collections were not given, or a name is blank
+        TypeError
+            If a name is not a str
         """
-        allow = (
-            collection is not None
-            and not re.search("^\\s*$", collection)
-            and collection not in self.collections()
+        names = set(normalize_names(collections, kind="Collection"))
+        self._ensure_given("collections")
+        self._collections = [name for name in self._collections if name not in names]
+
+    def add_permissions(
+        self,
+        permissions: Mapping[str, str | Iterable[str]],
+    ) -> None:
+        """Add capabilities to roles, keeping those they have; new roles are created.
+
+        Parameters
+        ----------
+        permissions : Mapping[str, str | Iterable[str]]
+            Capabilities per role name, e.g. ``{'auditor': ['read']}``
+
+        Raises
+        ------
+        ValueError
+            If permissions were not given, a role name is blank or a capability
+            is unknown
+        TypeError
+            If the argument is not a mapping or a name is not a str
+        """
+        additions = normalize_permissions(permissions)
+        self._ensure_given("permissions")
+        capabilities_by_role = self._get_capabilities_by_role()
+        for role_name, role_capabilities in additions.items():
+            capabilities_by_role.setdefault(role_name, set()).update(role_capabilities)
+        self._set_capabilities_by_role(capabilities_by_role)
+
+    def put_permissions(
+        self,
+        permissions: Mapping[str, str | Iterable[str]],
+    ) -> None:
+        """Give roles exactly the capabilities passed, keeping the other roles.
+
+        A role passed with no capabilities is removed.
+
+        Parameters
+        ----------
+        permissions : Mapping[str, str | Iterable[str]]
+            Capabilities per role name, e.g. ``{'app-writer': ['read']}``
+
+        Raises
+        ------
+        ValueError
+            If permissions were not given, a role name is blank or a capability
+            is unknown
+        TypeError
+            If the argument is not a mapping or a name is not a str
+        """
+        replacements = normalize_permissions(permissions)
+        self._ensure_given("permissions")
+        capabilities_by_role = self._get_capabilities_by_role()
+        capabilities_by_role.update(replacements)
+        self._set_capabilities_by_role(capabilities_by_role)
+
+    def delete_permissions(
+        self,
+        role_names: str | Iterable[str],
+    ) -> None:
+        """Delete the permissions of roles; roles without permissions are ignored.
+
+        Parameters
+        ----------
+        role_names : str | Iterable[str]
+            A role name or names
+
+        Raises
+        ------
+        ValueError
+            If permissions were not given, or a role name is blank
+        TypeError
+            If a role name is not a str
+        """
+        names = set(normalize_names(role_names, kind="Role"))
+        self._ensure_given("permissions")
+        self._permissions = [
+            permission
+            for permission in self._permissions
+            if permission.role_name not in names
+        ]
+
+    def _get_capabilities_by_role(
+        self,
+    ) -> dict[str, set[str]]:
+        """Return a mutable copy of the capabilities per role name."""
+        return {
+            permission.role_name: set(permission.capabilities)
+            for permission in self._permissions
+        }
+
+    def _set_capabilities_by_role(
+        self,
+        capabilities_by_role: dict[str, set[str]],
+    ) -> None:
+        """Replace permissions, dropping roles without capabilities."""
+        self._permissions = [
+            Permission(role_name, capabilities)
+            for role_name, capabilities in capabilities_by_role.items()
+            if capabilities
+        ]
+
+    def put_properties(
+        self,
+        properties: Mapping[str, object],
+    ) -> None:
+        """Set properties, keeping the other ones; None values are ignored.
+
+        Parameters
+        ----------
+        properties : Mapping[str, object]
+            Property values (any JSON value) per name
+
+        Raises
+        ------
+        ValueError
+            If properties were not given
+        TypeError
+            If the argument is not a mapping or a value is not JSON-serializable
+        """
+        values = normalize_properties(
+            ensure_mapping(properties, kind="Properties"),
         )
-        if allow:
-            self._collections.append(collection)
-        return allow
+        self._ensure_given("properties")
+        self._properties.update(copy.deepcopy(values))
 
-    def add_permission(
+    def delete_properties(
         self,
-        role_name: str,
-        capability: str,
-    ) -> bool:
-        """Assign a new permission to document.
-
-        Parameters
-        ----------
-        role_name : str
-            a permission's role name
-        capability : str
-            a permission's capability
-
-        Returns
-        -------
-        bool
-            True if there's no such capability assigned to this role already, and it is
-            a correct one. Otherwise, False.
-        """
-        allow = role_name is not None and capability is not None
-        if allow:
-            self._ensure_parsed()
-            permission = self._get_permission_for_role(self._permissions, role_name)
-            if permission is not None:
-                return permission.add_capability(capability)
-
-            self._permissions.append(Permission(role_name, {capability}))
-            return True
-        return allow
-
-    def put_property(
-        self,
-        name: str,
-        value: str,
+        names: str | Iterable[str],
     ) -> None:
-        """Assign a new property to document.
+        """Delete properties; names not set are ignored.
 
         Parameters
         ----------
-        name : str
-            A property name
-        value : str
-            A property value
-        """
-        if name and value:
-            self._ensure_parsed()
-            self._properties[name] = value
+        names : str | Iterable[str]
+            A property name or names
 
-    def put_metadata_value(
+        Raises
+        ------
+        ValueError
+            If properties were not given, or a name is blank
+        TypeError
+            If a name is not a str
+        """
+        names_to_delete = normalize_names(names, kind="Property")
+        self._ensure_given("properties")
+        for name in names_to_delete:
+            self._properties.pop(name, None)
+
+    def put_metadata_values(
         self,
-        name: str,
-        value: str,
+        metadata_values: Mapping[str, str | int | float | bool | None],
     ) -> None:
-        """Assign a new metadata value to document.
+        """Set metadata values, keeping the other ones; None values are ignored.
 
         Parameters
         ----------
-        name : str
-            A metadata name
-        value : str
-            A metadata value
-        """
-        if name and value:
-            self._ensure_parsed()
-            self._metadata_values[name] = value
+        metadata_values : Mapping[str, str | int | float | bool | None]
+            Metadata values per name, stored as the strings MarkLogic stores
 
-    def remove_collection(
+        Raises
+        ------
+        ValueError
+            If metadata values were not given
+        TypeError
+            If the argument is not a mapping or a value is not a str, int,
+            float or bool
+        """
+        values = normalize_metadata_values(
+            ensure_mapping(metadata_values, kind="Metadata values"),
+        )
+        self._ensure_given("metadata_values")
+        self._metadata_values.update(values)
+
+    def delete_metadata_values(
         self,
-        collection: str,
-    ) -> bool:
-        """Remove a collection from document.
+        names: str | Iterable[str],
+    ) -> None:
+        """Delete metadata values; names not set are ignored.
 
         Parameters
         ----------
-        collection : str
-            A document's collection
+        names : str | Iterable[str]
+            A metadata value name or names
 
-        Returns
-        -------
-        allow : bool
-            True if the collection is assigned to the document. Otherwise, False.
+        Raises
+        ------
+        ValueError
+            If metadata values were not given, or a name is blank
+        TypeError
+            If a name is not a str
         """
-        allow = collection is not None and collection in self.collections()
-        if allow:
-            self._collections.remove(collection)
-        return allow
+        names_to_delete = normalize_names(names, kind="Metadata value")
+        self._ensure_given("metadata_values")
+        for name in names_to_delete:
+            self._metadata_values.pop(name, None)
 
-    def remove_permission(
+    def _ensure_given(
         self,
-        role_name: str,
-        capability: str,
-    ) -> bool:
-        """Remove a permission from document.
-
-        Parameters
-        ----------
-        role_name : str
-            A permission's role name
-        capability : str
-            A permission's capability
-
-        Returns
-        -------
-        bool
-            True if the capability is assigned to the role for a document.
-            Otherwise, False.
-        """
-        allow = role_name is not None and capability is not None
-        if allow:
-            self._ensure_parsed()
-            permission = self._get_permission_for_role(self._permissions, role_name)
-            allow = permission is not None
-            if permission is not None:
-                success = permission.remove_capability(capability)
-                if len(permission.capabilities()) == 0:
-                    self._permissions.remove(permission)
-                return success
-            return allow
-        return allow
-
-    def remove_property(
-        self,
-        name: str,
-    ) -> bool:
-        """Remove a property from document.
-
-        Parameters
-        ----------
-        name : str
-            A property name
-
-        Returns
-        -------
-        bool
-            True if the document has a property with such name. Otherwise, False.
-        """
+        category: str,
+    ) -> None:
+        """Raise ValueError if a category is not given."""
         self._ensure_parsed()
-        return self._properties.pop(name, None) is not None
-
-    def remove_metadata_value(
-        self,
-        name: str,
-    ) -> bool:
-        """Remove a metadata value from document.
-
-        Parameters
-        ----------
-        name : str
-            A metadata name
-
-        Returns
-        -------
-        bool
-            True if the document has a metadata with such name. Otherwise, False.
-        """
-        self._ensure_parsed()
-        return self._metadata_values.pop(name, None) is not None
+        if category not in self._given:
+            msg = (
+                f"Metadata category '{category}' is unknown: read the document with "
+                f"its metadata first, or use patch_metadata to change it without "
+                f"reading"
+            )
+            raise ValueError(msg)
 
     def to_json_string(
         self,
@@ -1555,13 +1972,24 @@ class Metadata:
     ) -> dict:
         """Return a JSON representation of the Metadata instance."""
         self._ensure_parsed()
-        return {
-            self._COLLECTIONS_KEY: self.collections(),
-            self._PERMISSIONS_KEY: [p.to_json() for p in self._permissions],
-            self._PROPERTIES_KEY: self.properties(),
-            self._QUALITY_KEY: self.quality(),
-            self._METADATA_VALUES_KEY: self._metadata_values,
+        json_categories = {
+            "collections": (self._COLLECTIONS_KEY, self._collections.copy()),
+            "permissions": (
+                self._PERMISSIONS_KEY,
+                [p.to_json() for p in self._permissions],
+            ),
+            "properties": (self._PROPERTIES_KEY, copy.deepcopy(self._properties)),
+            "quality": (self._QUALITY_KEY, self._quality),
+            "metadata_values": (
+                self._METADATA_VALUES_KEY,
+                self._metadata_values.copy(),
+            ),
         }
+        return dict(
+            json_categories[category]
+            for category in self._CATEGORIES
+            if category in self._given
+        )
 
     def to_xml_string(
         self,
@@ -1614,11 +2042,16 @@ class Metadata:
         attrs = {self._RAPI_NS_PREFIX: self._RAPI_NS_URI}
         root = ElemTree.Element(self._METADATA_TAG, attrib=attrs)
 
-        self._to_xml_collections(root)
-        self._to_xml_permissions(root)
-        self._to_xml_properties(root)
-        self._to_xml_quality(root)
-        self._to_xml_metadata_values(root)
+        xml_categories = {
+            "collections": self._to_xml_collections,
+            "permissions": self._to_xml_permissions,
+            "properties": self._to_xml_properties,
+            "quality": self._to_xml_quality,
+            "metadata_values": self._to_xml_metadata_values,
+        }
+        for category in self._CATEGORIES:
+            if category in self._given:
+                xml_categories[category](root)
         return ElemTree.ElementTree(root)
 
     def _to_xml_collections(
@@ -1627,7 +2060,7 @@ class Metadata:
     ) -> None:
         """Add collections node to Metadata root."""
         parent = ElemTree.SubElement(root, self._COLLECTIONS_TAG)
-        for collection in self.collections():
+        for collection in self._collections:
             child = ElemTree.SubElement(parent, self._COLLECTION_TAG)
             child.text = collection
 
@@ -1638,11 +2071,11 @@ class Metadata:
         """Add permissions node to Metadata root."""
         permissions = ElemTree.SubElement(root, self._PERMISSIONS_TAG)
         for perm in self._permissions:
-            for cap in perm.capabilities():
+            for cap in sorted(perm.capabilities):
                 permission = ElemTree.SubElement(permissions, self._PERMISSION_TAG)
                 role_name = ElemTree.SubElement(permission, self._ROLE_NAME_TAG)
                 capability = ElemTree.SubElement(permission, self._CAPABILITY_TAG)
-                role_name.text = perm.role_name()
+                role_name.text = perm.role_name
                 capability.text = cap
 
     def _to_xml_properties(
@@ -1652,9 +2085,58 @@ class Metadata:
         """Add properties node to Metadata root."""
         attrs = {self._PROP_NS_PREFIX: self._PROP_NS_URI}
         properties = ElemTree.SubElement(root, self._PROPERTIES_TAG, attrib=attrs)
-        for prop_name, prop_value in self.properties().items():
-            property_ = ElemTree.SubElement(properties, prop_name)
-            property_.text = prop_value
+        # MarkLogic's JSON view of properties drops untyped elements standing next
+        # to json/basic ones, so typed properties make every property typed.
+        typed = any(not isinstance(value, str) for value in self._properties.values())
+        for prop_name, prop_value in self._properties.items():
+            if not typed:
+                property_ = ElemTree.SubElement(properties, prop_name)
+                property_.text = prop_value
+            else:
+                attrs = {
+                    "type": self._get_json_basic_type(prop_value),
+                    "xmlns": self._JSON_BASIC_NS_URI,
+                }
+                property_ = ElemTree.SubElement(properties, prop_name, attrib=attrs)
+                self._to_xml_json_basic_value(property_, prop_value)
+
+    @classmethod
+    def _to_xml_json_basic_value(
+        cls,
+        element: ElemTree.Element,
+        value: object,
+    ) -> None:
+        """Write a JSON value into an element in MarkLogic's ``json/basic`` form."""
+        children: list[tuple[str, object]]
+        if isinstance(value, dict):
+            children = list(value.items())
+        elif isinstance(value, (list, tuple)):
+            children = [("item", item) for item in value]
+        else:
+            if value is not None:
+                element.text = value if isinstance(value, str) else json.dumps(value)
+            return
+        for name, child_value in children:
+            attrs = {"type": cls._get_json_basic_type(child_value)}
+            child = ElemTree.SubElement(element, name, attrib=attrs)
+            cls._to_xml_json_basic_value(child, child_value)
+
+    @staticmethod
+    def _get_json_basic_type(
+        value: object,
+    ) -> str:
+        """Return the ``json/basic`` type name of a JSON value."""
+        if value is None:
+            return "null"
+        if isinstance(value, bool):
+            return "boolean"
+        if isinstance(value, (int, float)):
+            return "number"
+        if isinstance(value, dict):
+            return "object"
+        if isinstance(value, (list, tuple)):
+            return "array"
+        return "string"
 
     def _to_xml_quality(
         self,
@@ -1662,7 +2144,7 @@ class Metadata:
     ) -> None:
         """Add quality node to Metadata root."""
         quality = ElemTree.SubElement(root, self._QUALITY_TAG)
-        quality.text = str(self.quality())
+        quality.text = str(self._quality)
 
     def _to_xml_metadata_values(
         self,
@@ -1670,7 +2152,7 @@ class Metadata:
     ) -> None:
         """Add metadata values node to Metadata root."""
         values = ElemTree.SubElement(root, self._METADATA_VALUES_TAG)
-        for metadata_name, metadata_value in self.metadata_values().items():
+        for metadata_name, metadata_value in self._metadata_values.items():
             attrs = {self._KEY_ATTR: metadata_name}
             child = ElemTree.SubElement(values, self._METADATA_VALUE_TAG, attrib=attrs)
             child.text = metadata_value
@@ -1678,99 +2160,88 @@ class Metadata:
     @classmethod
     def _get_clean_permissions(
         cls,
-        source_permissions: list | None,
-    ) -> list:
-        """Return permissions list without duplicates.
-
-        If source permissions are None, it returns an empty list.
+        source_permissions: Mapping[str, str | Iterable[str]]
+        | Iterable[Permission | dict]
+        | None,
+    ) -> list[Permission]:
+        """Return permissions as a list with one Permission per role.
 
         Parameters
         ----------
-        source_permissions : list | None
-            Source permissions to clean out.
+        source_permissions : Mapping | Iterable[Permission | dict] | None
+            Capabilities per role name, Permission instances, or permission
+            objects in MarkLogic's JSON shape (``role-name``, ``capabilities``).
+            For a role given more than once, the first Permission is kept.
 
         Returns
         -------
-        permissions : list
+        list[Permission]
             A clean permissions list
-        """
-        permissions: list[Permission] = []
-        if source_permissions is None:
-            return permissions
 
-        for permission in source_permissions:
-            role_name = permission.role_name()
-            existing_perm = cls._get_permission_for_role(permissions, role_name)
-            if existing_perm is None:
-                permissions.append(permission)
-            else:
+        Raises
+        ------
+        ValueError
+            If a role name is blank or a capability is unknown
+        TypeError
+            If an item is neither a Permission nor a JSON permission object
+        """
+        if source_permissions is None:
+            return []
+        if isinstance(source_permissions, Mapping):
+            return [
+                Permission(role_name, capabilities)
+                for role_name, capabilities in normalize_permissions(
+                    source_permissions,
+                ).items()
+            ]
+        permissions: dict[str, Permission] = {}
+        for item in source_permissions:
+            permission = cls._to_permission(item)
+            existing = permissions.setdefault(permission.role_name, permission)
+            if existing is not permission:
                 logger.warning(
                     "Ignoring permission [%s]: role [%s] is already used in [%s]",
                     permission,
-                    role_name,
-                    existing_perm,
+                    permission.role_name,
+                    existing,
                 )
-        return permissions
+        return list(permissions.values())
 
     @staticmethod
-    def _get_permission_for_role(
-        permissions: list,
-        role_name: str,
-    ) -> Permission | None:
-        """Return permissions assigned to the role provided.
-
-        Parameters
-        ----------
-        permissions : list
-            A permissions list
-        role_name : str
-            A role name
-
-        Returns
-        -------
-        Permission | None
-            A role's permission if exists. Otherwise, None.
-        """
-        return next(filter(lambda p: p.role_name() == role_name, permissions), None)
-
-    @staticmethod
-    def _get_clean_dict(
-        source_dict: dict | None,
-    ) -> dict:
-        """Return a dictionary with stringified values and removed None values.
-
-        If source dictionary are None, it returns an empty one.
-
-        Parameters
-        ----------
-        source_dict : dict | None
-            A source dictionary to clean out.
-
-        Returns
-        -------
-        dict
-            A clean dictionary
-        """
-        if not source_dict:
-            return {}
-        return {k: str(v) for k, v in source_dict.items() if v is not None}
+    def _to_permission(
+        item: Permission | dict,
+    ) -> Permission:
+        """Return a Permission from a Permission or a JSON permission object."""
+        if isinstance(item, Permission):
+            return item
+        if isinstance(item, Mapping) and "role-name" in item:
+            return Permission(item["role-name"], item.get("capabilities", []))
+        msg = (
+            f"Permissions must be Permission instances or JSON permission "
+            f"objects, not {type(item).__name__}"
+        )
+        raise TypeError(msg)
 
 
 class Permission:
-    """A class representing MarkLogic's document permission."""
+    """An immutable MarkLogic document permission: a role and its capabilities."""
 
     READ: str = "read"
     INSERT: str = "insert"
     UPDATE: str = "update"
-    UPDATE_NODE: str = "update-node"
+    NODE_UPDATE: str = "node-update"
     EXECUTE: str = "execute"
 
-    _CAPABILITIES: ClassVar[set[str]] = {READ, INSERT, UPDATE, UPDATE_NODE, EXECUTE}
+    _CAPABILITIES: ClassVar[frozenset[str]] = frozenset(
+        {READ, INSERT, UPDATE, NODE_UPDATE, EXECUTE},
+    )
+
+    __slots__ = ("_capabilities", "_role_name")
 
     def __init__(
         self,
         role_name: str,
-        capabilities: set,
+        capabilities: str | Iterable[str],
     ) -> None:
         """Initialize a Permission instance.
 
@@ -1778,11 +2249,22 @@ class Permission:
         ----------
         role_name : str
             A role name
-        capabilities : set
-            Capabilities set
+        capabilities : str | Iterable[str]
+            A capability or capabilities
+
+        Raises
+        ------
+        ValueError
+            If the role name is blank or a capability is not a MarkLogic
+            capability
+        TypeError
+            If a name is not a str
         """
+        normalize_names(role_name, kind="Role")
+        capability_names = frozenset(normalize_names(capabilities, kind="Capability"))
+        self._ensure_known_capabilities(capability_names)
         self._role_name = role_name
-        self._capabilities = {cap for cap in capabilities if cap in self._CAPABILITIES}
+        self._capabilities = capability_names
 
     def __eq__(
         self,
@@ -1792,110 +2274,268 @@ class Permission:
 
         Parameters
         ----------
-        other : Permission
-            A Permission instance to compare
+        other : object
+            An object to compare
 
         Returns
         -------
         bool
-            True if there's no difference between internal Permission fields.
-            Otherwise, False.
+            True if the other is a Permission with the same role and
+            capabilities. Otherwise, False.
         """
         return (
             isinstance(other, Permission)
-            and self._role_name == other._role_name
-            and self._capabilities == other._capabilities
+            and self._role_name == other.role_name
+            and self._capabilities == other.capabilities
         )
 
     def __hash__(
         self,
     ) -> int:
-        """Generate a hash value of a Permission instance.
-
-        Returns
-        -------
-        int
-            A hash value generated using all internal Permission fields.
-        """
-        items = list(self._capabilities)
-        items.append(self._role_name)
-        return hash(tuple(items))
+        """Generate a hash value from the role name and capabilities."""
+        return hash((self._role_name, self._capabilities))
 
     def __repr__(
         self,
     ) -> str:
         """Return a string representation of the Permission instance."""
+        capabilities = ", ".join(repr(cap) for cap in sorted(self._capabilities))
         return (
             f"Permission("
             f"role_name='{self._role_name}', "
-            f"capabilities={self._capabilities})"
+            f"capabilities={{{capabilities}}})"
         )
 
+    @property
     def role_name(
         self,
     ) -> str:
         """Return permission's role name."""
         return self._role_name
 
+    @property
     def capabilities(
         self,
-    ) -> set:
+    ) -> frozenset[str]:
         """Return permission's capabilities."""
-        return self._capabilities.copy()
-
-    def add_capability(
-        self,
-        capability: str,
-    ) -> bool:
-        """Assign a new capability to the role.
-
-        Parameters
-        ----------
-        capability : str
-            a permission's capability
-
-        Returns
-        -------
-        allow : bool
-            True if there's no such capability assigned to this role already, and it is
-            a correct one. Otherwise, False.
-        """
-        allow = (
-            capability is not None
-            and capability in self._CAPABILITIES
-            and capability not in self.capabilities()
-        )
-        if allow:
-            self._capabilities.add(capability)
-        return allow
-
-    def remove_capability(
-        self,
-        capability: str,
-    ) -> bool:
-        """Remove a capability from the role.
-
-        Parameters
-        ----------
-        capability : str
-            a permission's capability
-
-        Returns
-        -------
-        allow : bool
-            True if the capability is assigned to the role.
-            Otherwise, False.
-        """
-        allow = capability is not None and capability in self.capabilities()
-        if allow:
-            self._capabilities.remove(capability)
-        return allow
+        return self._capabilities
 
     def to_json(
         self,
     ) -> dict:
         """Return a JSON representation of the Permission instance."""
         return {
-            "role-name": self.role_name(),
-            "capabilities": list(self.capabilities()),
+            "role-name": self._role_name,
+            "capabilities": sorted(self._capabilities),
         }
+
+    @classmethod
+    def _ensure_known_capabilities(
+        cls,
+        capabilities: frozenset[str],
+    ) -> None:
+        """Raise ValueError naming capabilities MarkLogic does not know."""
+        unknown = capabilities - cls._CAPABILITIES
+        if unknown:
+            msg = (
+                f"Unknown capability: {', '.join(sorted(unknown))}; "
+                f"allowed: {', '.join(sorted(cls._CAPABILITIES))}"
+            )
+            raise ValueError(msg)
+
+
+def normalize_names(
+    names: str | Iterable[str],
+    *,
+    kind: str,
+) -> list[str]:
+    """Return names as a list: a str is one name, an iterable gives many.
+
+    Parameters
+    ----------
+    names : str | Iterable[str]
+        A name or names
+    kind : str
+        What the names are, for error messages (e.g. ``Collection``)
+
+    Returns
+    -------
+    list[str]
+        The names in their order
+
+    Raises
+    ------
+    ValueError
+        If a name is blank
+    TypeError
+        If the argument or a name is not a str
+    """
+    if isinstance(names, str):
+        names = [names]
+    elif not isinstance(names, Iterable):
+        type_name = type(names).__name__
+        msg = f"{kind} names must be str or an iterable of str, not {type_name}"
+        raise TypeError(msg)
+    normalized = list(names)
+    for name in normalized:
+        if not isinstance(name, str):
+            msg = f"{kind} names must be str, not {type(name).__name__}"
+            raise TypeError(msg)
+        if not name.strip():
+            msg = f"{kind} name must not be blank"
+            raise ValueError(msg)
+    return normalized
+
+
+def normalize_permissions(
+    permissions: Mapping[str, str | Iterable[str]],
+) -> dict[str, set[str]]:
+    """Return validated capabilities per role name.
+
+    Parameters
+    ----------
+    permissions : Mapping[str, str | Iterable[str]]
+        Capabilities per role name, e.g. ``{'auditor': ['read']}``
+
+    Returns
+    -------
+    dict[str, set[str]]
+        Capability names per role name
+
+    Raises
+    ------
+    ValueError
+        If a role name is blank or a capability is unknown
+    TypeError
+        If the argument is not a mapping or a name is not a str
+    """
+    normalized: dict[str, set[str]] = {}
+    for role_name, capabilities in ensure_mapping(
+        permissions,
+        kind="Permissions",
+    ).items():
+        normalize_names(role_name, kind="Role")
+        permission = Permission(
+            role_name,
+            set(normalize_names(capabilities, kind="Capability")),
+        )
+        normalized[role_name] = set(permission.capabilities)
+    return normalized
+
+
+def ensure_mapping(
+    value: object,
+    *,
+    kind: str,
+) -> dict:
+    """Return a mapping argument as a dict.
+
+    Parameters
+    ----------
+    value : object
+        An argument expected to be a mapping
+    kind : str
+        What the argument is, for error messages (e.g. ``Properties``)
+
+    Returns
+    -------
+    dict
+        The mapping's items
+
+    Raises
+    ------
+    TypeError
+        If the argument is not a mapping
+    """
+    if not isinstance(value, Mapping):
+        msg = f"{kind} must be a mapping, not {type(value).__name__}"
+        raise TypeError(msg)
+    return dict(value)
+
+
+def normalize_properties(
+    properties: Mapping[str, object] | None,
+) -> dict:
+    """Return properties without None values, keeping their JSON types.
+
+    Parameters
+    ----------
+    properties : Mapping[str, object] | None
+        Property values per name
+
+    Returns
+    -------
+    dict
+        Properties whose values are JSON values
+
+    Raises
+    ------
+    TypeError
+        If a property value is not JSON-serializable
+    """
+    if not properties:
+        return {}
+    for name, value in properties.items():
+        _ensure_json_property(name, value)
+    return {name: value for name, value in properties.items() if value is not None}
+
+
+def _ensure_json_property(
+    name: str,
+    value: object,
+) -> None:
+    """Raise TypeError if a property value is not JSON-serializable."""
+    try:
+        json.dumps(value)
+    except TypeError:
+        msg = f"Property '{name}' must be a JSON value, not {type(value).__name__}"
+        raise TypeError(msg) from None
+
+
+def normalize_metadata_values(
+    metadata_values: Mapping[str, object] | None,
+) -> dict[str, str]:
+    """Return metadata values without None values, as the strings MarkLogic stores.
+
+    Parameters
+    ----------
+    metadata_values : Mapping[str, object] | None
+        Metadata values per name
+
+    Returns
+    -------
+    dict[str, str]
+        Metadata values with string values (``True`` as ``"true"``)
+
+    Raises
+    ------
+    TypeError
+        If a value is not a str, int, float or bool
+    """
+    if not metadata_values:
+        return {}
+    return {
+        name: _to_metadata_value_string(name, value)
+        for name, value in metadata_values.items()
+        if value is not None
+    }
+
+
+def _to_metadata_value_string(
+    name: str,
+    value: object,
+) -> str:
+    """Return a metadata value as the string MarkLogic stores for it."""
+    if isinstance(value, str):
+        return value
+    if isinstance(value, bool):
+        return "true" if value else "false"
+    if isinstance(value, (int, float)):
+        # ponytail: exponent floats do not round trip (1e+20 here, 1.0E20 on
+        # the server); format like xs:double if that matters
+        return str(value)
+    msg = (
+        f"Metadata value '{name}' must be a str, int, float or bool, "
+        f"not {type(value).__name__}"
+    )
+    raise TypeError(msg)

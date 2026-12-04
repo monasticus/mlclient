@@ -95,10 +95,11 @@ class DocumentsWriter:
         """
         uri = cast("str", document.uri)
         doc_path = cls._document_path(uri, Path(output_path))
+        metadata = document.metadata
         sidecar = (
-            None
-            if document.metadata is None
-            else cls._metadata_sidecar(document.metadata, doc_path)
+            cls._metadata_sidecar(metadata, doc_path)
+            if metadata.raw() is not None or metadata.given
+            else None
         )
         written_paths = [doc_path.parent]
         if document.content_bytes is not None:

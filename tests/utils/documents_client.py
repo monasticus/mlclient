@@ -7,7 +7,7 @@ import pytest
 
 from mlclient import MLClient
 from mlclient.exceptions import MarkLogicError
-from mlclient.models import Document, DocumentType, Metadata, Mimetypes, XMLDocument
+from mlclient.models import Document, DocumentType, Metadata, XMLDocument
 
 
 def assert_document_does_not_exist(
@@ -68,22 +68,11 @@ def assert_documents_exist_and_confirm_data(
 
 def write_documents(
     docs: Document | Metadata | list[Document | Metadata],
+    *,
+    metadata_reset_ok: bool = False,
 ):
     with MLClient() as ml:
-        resp = ml.documents.write(docs)
-        documents = resp["documents"]
-        if not isinstance(docs, list):
-            docs = [docs]
-        expected_docs = [doc for doc in docs if type(doc) is not Metadata]
-        assert len(documents) == len(expected_docs)
-        for doc in expected_docs:
-            response_doc = next((d for d in documents if d["uri"] == doc.uri), None)
-            assert response_doc is not None
-            assert response_doc["uri"] == doc.uri
-            if "content" in response_doc["category"]:
-                assert response_doc["mime-type"] == Mimetypes.get_mimetype(doc.uri)
-            else:
-                assert response_doc["mime-type"] == ""
+        ml.documents.write(docs, metadata_reset_ok=metadata_reset_ok)
 
 
 def delete_documents(

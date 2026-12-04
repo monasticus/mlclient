@@ -9,7 +9,7 @@ import pytest_asyncio
 import respx
 
 from mlclient import AsyncMLClient
-from mlclient.exceptions import MarkLogicError
+from mlclient.exceptions import MarkLogicError, WrongParametersError
 from mlclient.models import (
     BinaryDocument,
     Category,
@@ -48,6 +48,30 @@ ml_mocker.with_delete_side_effect(
 )
 
 
+def _last_post_response():
+    request = ml_mocker.router.calls.last.request
+    assert request.method == "POST"
+    return ml_doc_mocker.post_documents_side_effect(request).json()
+
+
+def _mock_documents_put(
+    params: dict[str, str],
+    *,
+    status_code: int = 201,
+    body: dict | None = None,
+) -> respx.Route:
+    mocker = MLRespXMocker(use_router=False, strict_params=True)
+    mocker.with_url("http://localhost:8000/v1/documents")
+    for name, value in params.items():
+        mocker.with_request_param(name, value)
+    mocker.with_response_code(status_code)
+    if body is None:
+        mocker.with_empty_response_body()
+    else:
+        mocker.with_response_body(body)
+    return mocker.mock_put()
+
+
 @pytest_asyncio.fixture
 async def svc():
 
@@ -84,7 +108,7 @@ async def test_read_xml_doc(svc):
     assert document.doc_type == DocumentType.XML
     assert isinstance(document.content, ElemTree.ElementTree)
     assert document.content.getroot().tag == "root"
-    assert document.metadata is None
+    assert document.metadata.given == set()
 
 
 @pytest.mark.asyncio
@@ -189,7 +213,7 @@ async def test_read_doc_with_full_metadata(svc):
     assert isinstance(document, XMLDocument)
     assert document.uri == uri
     assert document.metadata is not None
-    assert document.metadata.collections() == ["xml"]
+    assert document.metadata.collections == ["xml"]
 
 
 @pytest.mark.asyncio
@@ -211,7 +235,7 @@ async def test_read_full_metadata_without_content(svc):
     assert document.uri == uri
     assert document.content is None
     assert document.metadata is not None
-    assert document.metadata.collections() == ["xml"]
+    assert document.metadata.collections == ["xml"]
 
 
 @pytest.mark.asyncio
@@ -235,7 +259,7 @@ async def test_read_doc_with_full_metadata_using_category_enum(svc):
     assert isinstance(document, XMLDocument)
     assert document.uri == uri
     assert document.metadata is not None
-    assert document.metadata.collections() == ["xml"]
+    assert document.metadata.collections == ["xml"]
 
 
 @pytest.mark.asyncio
@@ -257,7 +281,7 @@ async def test_read_full_metadata_without_content_using_category_enum(svc):
     assert document.uri == uri
     assert document.content is None
     assert document.metadata is not None
-    assert document.metadata.collections() == ["xml"]
+    assert document.metadata.collections == ["xml"]
 
 
 @pytest.mark.asyncio
@@ -362,7 +386,8 @@ async def test_create_xml_document_from_bytes(svc):
     content = b"<root><child>data</child></root>"
     doc = XMLDocument(content, uri)
 
-    resp = await svc.write(doc)
+    await svc.write(doc, metadata_reset_ok=True)
+    resp = _last_post_response()
 
     documents = resp["documents"]
     assert len(documents) == 1
@@ -378,7 +403,8 @@ async def test_create_xml_document(svc):
     content = ElemTree.ElementTree(ElemTree.fromstring(content_str))
     doc = XMLDocument(content, uri)
 
-    resp = await svc.write(doc)
+    await svc.write(doc, metadata_reset_ok=True)
+    resp = _last_post_response()
 
     documents = resp["documents"]
     assert len(documents) == 1
@@ -392,7 +418,8 @@ async def test_create_json_document(svc):
     content = {"root": {"child": "data"}}
     doc = JSONDocument(content, uri)
 
-    resp = await svc.write(doc)
+    await svc.write(doc, metadata_reset_ok=True)
+    resp = _last_post_response()
 
     documents = resp["documents"]
     assert len(documents) == 1
@@ -408,7 +435,8 @@ async def test_create_multiple_documents(svc):
     )
     doc_2 = JSONDocument({"root": {"child": "data"}}, "/some/dir/doc2.json")
 
-    resp = await svc.write([doc_1, doc_2])
+    await svc.write([doc_1, doc_2], metadata_reset_ok=True)
+    resp = _last_post_response()
 
     documents = resp["documents"]
     assert len(documents) == 2
@@ -423,7 +451,8 @@ async def test_create_document_with_metadata(svc):
     metadata = Metadata(collections=["test-collection"])
     doc = XMLDocument(content, uri, metadata)
 
-    resp = await svc.write(doc)
+    await svc.write(doc, metadata_reset_ok=True)
+    resp = _last_post_response()
 
     documents = resp["documents"]
     assert len(documents) == 1
@@ -431,21 +460,31 @@ async def test_create_document_with_metadata(svc):
 
 
 @pytest.mark.asyncio
-@ml_mocker.router
+@respx.mock
 async def test_create_metadata_document_when_doc_does_not_exist(svc):
-    uri = f"/some/dir/{MLDocumentsMocker.NON_EXISTING_TAG}-doc.xml"
-    metadata = Metadata(collections=["test-collection"])
-    doc = MetadataDocument(uri, metadata)
+    uri = "/some/dir/doc1.xml"
+    doc = MetadataDocument(uri, Metadata(collections=["test-collection"]))
+    message = (
+        "RESTAPI-NODOCUMENT: (err:FOER0000) Resource or document does not exist:  "
+        f"category: collections message: {uri}"
+    )
+    _mock_documents_put(
+        {"uri": uri, "category": "collections"},
+        status_code=404,
+        body={
+            "errorResponse": {
+                "statusCode": 404,
+                "status": "Not Found",
+                "messageCode": "RESTAPI-NODOCUMENT",
+                "message": message,
+            },
+        },
+    )
 
     with pytest.raises(MarkLogicError) as err:
         await svc.write(doc)
 
-    expected_error = (
-        "[404 Not Found] (XDMP-DOCNOTFOUND) XDMP-DOCNOTFOUND: "
-        f'xdmp:document-set-collections("{uri}", "test-collection")'
-        " -- Document not found"
-    )
-    assert err.value.args[0] == expected_error
+    assert err.value.args[0] == f"[404 Not Found] (RESTAPI-NODOCUMENT) {message}"
 
 
 @pytest.mark.asyncio
@@ -455,7 +494,12 @@ async def test_create_document_with_temporal_collection(svc):
     content = "<root><child>data</child><systemStart/><systemEnd/></root>"
     doc = XMLDocument(content, uri)
 
-    resp = await svc.write(doc, temporal_collection="temporal-collection")
+    await svc.write(
+        doc,
+        temporal_collection="temporal-collection",
+        metadata_reset_ok=True,
+    )
+    resp = _last_post_response()
 
     documents = resp["documents"]
     assert len(documents) == 1
@@ -475,26 +519,23 @@ async def test_write_forwards_transform_and_system_time(svc):
     mocker.with_request_param("system-time", "2026-11-13T00:00:00Z")
     mocker.with_post_side_effect(side_effect=ml_doc_mocker.post_documents_side_effect)
 
-    resp = await svc.write(
+    await svc.write(
         doc,
+        metadata_reset_ok=True,
         transform="tag",
         transform_params={"tag": "w"},
         temporal_collection="temporal-collection",
         system_time="2026-11-13T00:00:00Z",
     )
 
-    assert resp["documents"][0]["uri"] == "/some/dir/doc1.xml"
+    assert respx.calls.call_count == 1
 
 
 @pytest.mark.asyncio
 @respx.mock
 async def test_write_forwards_txid(svc):
     doc = XMLDocument(b"<root/>", "/some/dir/doc1.xml")
-
-    mocker = MLRespXMocker(use_router=False)
-    mocker.with_url("http://localhost:8000/v1/documents")
-    mocker.with_request_param("txid", "txn-123")
-    mocker.with_post_side_effect(side_effect=ml_doc_mocker.post_documents_side_effect)
+    _mock_documents_put({"uri": "/some/dir/doc1.xml", "txid": "txn-123"})
 
     await svc.write(doc, txid="txn-123")
 
@@ -1155,9 +1196,7 @@ async def test_read_stream_scope_kwargs_clear_service_transaction():
 @pytest.mark.asyncio
 @respx.mock
 async def test_write_without_scope():
-    mocker = MLRespXMocker(use_router=False, strict_params=True)
-    mocker.with_url("http://localhost:8000/v1/documents")
-    mocker.with_post_side_effect(ml_doc_mocker.post_documents_side_effect)
+    _mock_documents_put({"uri": "/some/dir/doc1.xml"})
 
     async with AsyncMLClient() as ml:
         documents = ml.documents
@@ -1165,17 +1204,15 @@ async def test_write_without_scope():
             Document.create("/some/dir/doc1.xml", "<root/>"),
         )
 
-    assert result["documents"][0]["uri"] == "/some/dir/doc1.xml"
+    assert result is None
 
 
 @pytest.mark.asyncio
 @respx.mock
 async def test_write_with_scope_kwargs():
-    mocker = MLRespXMocker(use_router=False, strict_params=True)
-    mocker.with_url("http://localhost:8000/v1/documents")
-    mocker.with_request_param("database", "request-db")
-    mocker.with_request_param("txid", "request-tx")
-    mocker.with_post_side_effect(ml_doc_mocker.post_documents_side_effect)
+    _mock_documents_put(
+        {"uri": "/some/dir/doc1.xml", "database": "request-db", "txid": "request-tx"},
+    )
 
     async with AsyncMLClient() as ml:
         documents = ml.documents
@@ -1185,17 +1222,15 @@ async def test_write_with_scope_kwargs():
             txid="request-tx",
         )
 
-    assert result["documents"][0]["uri"] == "/some/dir/doc1.xml"
+    assert result is None
 
 
 @pytest.mark.asyncio
 @respx.mock
 async def test_write_inherits_service_scope():
-    mocker = MLRespXMocker(use_router=False, strict_params=True)
-    mocker.with_url("http://localhost:8000/v1/documents")
-    mocker.with_request_param("database", "service-db")
-    mocker.with_request_param("txid", "service-tx")
-    mocker.with_post_side_effect(ml_doc_mocker.post_documents_side_effect)
+    _mock_documents_put(
+        {"uri": "/some/dir/doc1.xml", "database": "service-db", "txid": "service-tx"},
+    )
 
     async with AsyncMLClient() as ml:
         documents = ml.documents(database="service-db", txid="service-tx")
@@ -1203,17 +1238,15 @@ async def test_write_inherits_service_scope():
             Document.create("/some/dir/doc1.xml", "<root/>"),
         )
 
-    assert result["documents"][0]["uri"] == "/some/dir/doc1.xml"
+    assert result is None
 
 
 @pytest.mark.asyncio
 @respx.mock
 async def test_write_scope_kwargs_override_service_scope():
-    mocker = MLRespXMocker(use_router=False, strict_params=True)
-    mocker.with_url("http://localhost:8000/v1/documents")
-    mocker.with_request_param("database", "request-db")
-    mocker.with_request_param("txid", "request-tx")
-    mocker.with_post_side_effect(ml_doc_mocker.post_documents_side_effect)
+    _mock_documents_put(
+        {"uri": "/some/dir/doc1.xml", "database": "request-db", "txid": "request-tx"},
+    )
 
     async with AsyncMLClient() as ml:
         documents = ml.documents(database="service-db", txid="service-tx")
@@ -1223,16 +1256,13 @@ async def test_write_scope_kwargs_override_service_scope():
             txid="request-tx",
         )
 
-    assert result["documents"][0]["uri"] == "/some/dir/doc1.xml"
+    assert result is None
 
 
 @pytest.mark.asyncio
 @respx.mock
 async def test_write_scope_kwargs_clear_service_database():
-    mocker = MLRespXMocker(use_router=False, strict_params=True)
-    mocker.with_url("http://localhost:8000/v1/documents")
-    mocker.with_request_param("txid", "service-tx")
-    mocker.with_post_side_effect(ml_doc_mocker.post_documents_side_effect)
+    _mock_documents_put({"uri": "/some/dir/doc1.xml", "txid": "service-tx"})
 
     async with AsyncMLClient() as ml:
         documents = ml.documents(database="service-db", txid="service-tx")
@@ -1241,16 +1271,13 @@ async def test_write_scope_kwargs_clear_service_database():
             database=None,
         )
 
-    assert result["documents"][0]["uri"] == "/some/dir/doc1.xml"
+    assert result is None
 
 
 @pytest.mark.asyncio
 @respx.mock
 async def test_write_scope_kwargs_clear_service_transaction():
-    mocker = MLRespXMocker(use_router=False, strict_params=True)
-    mocker.with_url("http://localhost:8000/v1/documents")
-    mocker.with_request_param("database", "service-db")
-    mocker.with_post_side_effect(ml_doc_mocker.post_documents_side_effect)
+    _mock_documents_put({"uri": "/some/dir/doc1.xml", "database": "service-db"})
 
     async with AsyncMLClient() as ml:
         documents = ml.documents(database="service-db", txid="service-tx")
@@ -1259,7 +1286,7 @@ async def test_write_scope_kwargs_clear_service_transaction():
             txid=None,
         )
 
-    assert result["documents"][0]["uri"] == "/some/dir/doc1.xml"
+    assert result is None
 
 
 @pytest.mark.asyncio
@@ -1526,3 +1553,27 @@ async def test_clearing_scope_on_service_copy_preserves_original_scope():
         cleared_scope_service = original_service(database=None, txid=None)
         await cleared_scope_service.delete("/some/dir/doc1.xml")
         await original_service.delete("/some/dir/doc1.xml")
+
+
+@pytest.mark.asyncio
+@respx.mock
+async def test_write_rejects_document_with_another_temporal_collection(svc):
+    doc = XMLDocument(b"<root/>", "/some/dir/doc2.xml", temporal_collection="tc")
+
+    with pytest.raises(WrongParametersError, match="belongs to temporal") as err:
+        await svc.write(doc)
+
+    assert str(err.value) == (
+        "Document [/some/dir/doc2.xml] belongs to temporal collection [tc], but "
+        "the write uses temporal_collection=None; pass "
+        "temporal_collection='tc' to write it as a temporal document"
+    )
+    assert respx.calls.call_count == 0
+
+
+@pytest.mark.asyncio
+@ml_mocker.router
+async def test_read_sets_temporal_collection(svc):
+    document = await svc.read("/some/dir/doc1.xml", temporal_collection="tc")
+
+    assert document.temporal_collection == "tc"

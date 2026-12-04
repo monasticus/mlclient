@@ -132,7 +132,11 @@ class WriteDocumentsJob:
         batch_uris = [cast("str", doc.uri) for doc in batch]
         async with sem:
             try:
-                await ml.documents.write(batch, database=self._database)
+                await ml.documents.write(
+                    batch,
+                    metadata_reset_ok=True,
+                    database=self._database,
+                )
                 self._report.add_successful_docs(batch_uris)
             except Exception as err:
                 self._report.add_failed_docs(batch_uris, err)

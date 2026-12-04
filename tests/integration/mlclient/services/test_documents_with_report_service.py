@@ -29,7 +29,7 @@ class TestDocumentsWithReport:
             assert sum(type(doc) is XMLDocument for doc in documents) == 2
             assert sum(type(doc) is JSONDocument for doc in documents) == 1
         if category:
-            assert all(doc.metadata.collections() == ["cts-test"] for doc in documents)
+            assert all(doc.metadata.collections == ["cts-test"] for doc in documents)
 
     def test_report_total_and_facets_cover_more_than_the_page(self, indexed_database):
         ml, database, _ = indexed_database
@@ -87,7 +87,7 @@ class TestDocumentsWithReport:
             assert sum(type(doc) is XMLDocument for doc in documents) == 2
             assert sum(type(doc) is JSONDocument for doc in documents) == 1
         if category:
-            assert all(doc.metadata.collections() == ["cts-test"] for doc in documents)
+            assert all(doc.metadata.collections == ["cts-test"] for doc in documents)
 
     @pytest.mark.asyncio
     async def test_async_no_matches_still_returns_report(self, indexed_database):

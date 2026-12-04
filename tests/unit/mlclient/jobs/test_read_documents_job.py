@@ -500,18 +500,17 @@ def _confirm_documents_data(
                     "properties",
                     "metadata_values",
                 ]
-            assert "quality" not in metadata or doc.metadata.quality() == 5
-            assert "collections" not in metadata or doc.metadata.collections() == [
+            assert "quality" not in metadata or doc.metadata.quality == 5
+            assert "collections" not in metadata or doc.metadata.collections == [
                 "test-collection",
             ]
-            assert "permissions" not in metadata or doc.metadata.permissions() == []
-            assert "properties" not in metadata or doc.metadata.properties() == {}
+            assert "permissions" not in metadata or doc.metadata.permissions == []
+            assert "properties" not in metadata or doc.metadata.properties == {}
             assert (
-                "metadata_values" not in metadata
-                or doc.metadata.metadata_values() == {}
+                "metadata_values" not in metadata or doc.metadata.metadata_values == {}
             )
         else:
-            assert doc.metadata is None
+            assert doc.metadata.given == set()
         assert doc.temporal_collection is None
         assert isinstance(doc.content, ElemTree.ElementTree)
         match = re.search(r"doc(\d+)\.xml$", uri)

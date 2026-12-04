@@ -14,19 +14,19 @@ def __assert_permissions_are_equal(
 ):
     assert len(these_permissions) == len(those_permissions)
     for this_permission in these_permissions:
-        this_role = this_permission.role_name()
+        this_role = this_permission.role_name
         that_permission = next(
             (
                 permission
                 for permission in those_permissions
-                if permission.role_name() == this_role
+                if permission.role_name == this_role
             ),
             None,
         )
         assert that_permission is not None
 
-        this_capabilities = this_permission.capabilities()
-        that_capabilities = that_permission.capabilities()
+        this_capabilities = this_permission.capabilities
+        that_capabilities = that_permission.capabilities
         assert this_capabilities.difference(that_capabilities) == set()
 
 
@@ -70,7 +70,6 @@ def test_equal():
         metadata_values=metadata_values,
     )
     assert metadata_1 == metadata_2
-    assert metadata_1.__hash__() == metadata_2.__hash__()
 
 
 def test_not_equal_when_collections_differ():
@@ -94,7 +93,6 @@ def test_not_equal_when_collections_differ():
         metadata_values=metadata_values,
     )
     assert metadata_1 != metadata_2
-    assert metadata_1.__hash__() != metadata_2.__hash__()
 
 
 def test_not_equal_when_permissions_differ():
@@ -118,7 +116,6 @@ def test_not_equal_when_permissions_differ():
         metadata_values=metadata_values,
     )
     assert metadata_1 != metadata_2
-    assert metadata_1.__hash__() != metadata_2.__hash__()
 
 
 def test_not_equal_when_properties_differ():
@@ -142,7 +139,6 @@ def test_not_equal_when_properties_differ():
         metadata_values=metadata_values,
     )
     assert metadata_1 != metadata_2
-    assert metadata_1.__hash__() != metadata_2.__hash__()
 
 
 def test_not_equal_when_qualities_differ():
@@ -165,7 +161,6 @@ def test_not_equal_when_qualities_differ():
         metadata_values=metadata_values,
     )
     assert metadata_1 != metadata_2
-    assert metadata_1.__hash__() != metadata_2.__hash__()
 
 
 def test_not_equal_when_metadata_values_differ():
@@ -189,7 +184,6 @@ def test_not_equal_when_metadata_values_differ():
         metadata_values=metadata_values_2,
     )
     assert metadata_1 != metadata_2
-    assert metadata_1.__hash__() != metadata_2.__hash__()
 
 
 def test_not_equal_when_other_is_not_metadata():
@@ -205,332 +199,165 @@ def test_copy(metadata):
 
 
 def test_get_collections_when_exists():
-    collections = ["collection-1", "collection-2"]
+    collections = ["collection-2", "collection-1", "collection-3"]
     metadata = Metadata(collections=collections)
-    assert metadata.collections().sort() == collections.sort()
-
-
-def test_get_collections_when_empty():
-    metadata = Metadata()
-    assert metadata.collections() == []
+    assert metadata.collections == collections
 
 
 def test_get_permissions_when_exists():
     permission_1 = Permission("role-1", {Permission.READ})
     permission_2 = Permission("role-2", {Permission.READ, Permission.UPDATE})
     metadata = Metadata(permissions=[permission_1, permission_2])
-    __assert_permissions_are_equal(metadata.permissions(), [permission_1, permission_2])
-
-
-def test_get_permissions_when_empty():
-    metadata = Metadata()
-    assert metadata.permissions() == []
+    __assert_permissions_are_equal(metadata.permissions, [permission_1, permission_2])
 
 
 def test_get_properties_when_exists():
     properties = {"prop-name-1": "prop-value-1", "prop-name-2": "prop-value-2"}
     metadata = Metadata(properties=properties)
-    assert metadata.properties() == properties
-
-
-def test_get_properties_when_empty():
-    metadata = Metadata()
-    assert metadata.properties() == {}
+    assert metadata.properties == properties
 
 
 def test_get_quality_when_exists():
     quality = 1
     metadata = Metadata(quality=quality)
-    assert metadata.quality() == quality
-
-
-def test_get_quality_when_empty():
-    metadata = Metadata()
-    assert metadata.quality() == 0
+    assert metadata.quality == quality
 
 
 def test_get_metadata_values_when_exists():
     metadata_values = {"meta-name-1": "meta-1", "meta-name-2": "meta-2"}
     metadata = Metadata(metadata_values=metadata_values)
-    assert metadata.metadata_values() == metadata_values
-
-
-def test_get_metadata_values_when_empty():
-    metadata = Metadata()
-    assert metadata.metadata_values() == {}
+    assert metadata.metadata_values == metadata_values
 
 
 def test_set_quality():
     metadata = Metadata()
-    success = metadata.set_quality(1)
-    assert success is True
-    assert metadata.quality() == 1
+    metadata.quality = 1
+    assert metadata.quality == 1
 
-    success = metadata.set_quality(2)
-    assert success is True
-    assert metadata.quality() == 2
+    metadata.quality = 2
+    assert metadata.quality == 2
 
 
-def test_set_quality_when_not_int():
+@pytest.mark.parametrize(("value", "type_name"), [("1", "str"), (True, "bool")])
+def test_set_quality_when_not_int(value, type_name):
+    metadata = Metadata(quality=1)
+    with pytest.raises(TypeError, match="Quality must be an int") as err:
+        metadata.quality = value
+    assert str(err.value) == f"Quality must be an int, not {type_name}"
+    assert metadata.quality == 1
+
+
+@pytest.mark.parametrize(
+    "category",
+    ["collections", "permissions", "properties", "quality", "metadata_values"],
+)
+def test_category_not_given_reads_none(category):
+    assert getattr(Metadata(), category) is None
+
+
+@pytest.mark.parametrize(
+    ("category", "value"),
+    [
+        ("collections", ["c-1"]),
+        ("permissions", [Permission("role-1", {Permission.READ})]),
+        ("properties", {"p-1": 1}),
+        ("quality", 3),
+        ("metadata_values", {"m-1": "v"}),
+    ],
+)
+def test_assignment_replaces_and_none_unsets(category, value):
     metadata = Metadata()
-    success = metadata.set_quality("1")
-    assert success is False
-    assert metadata.quality() == 0
+    setattr(metadata, category, value)
+    assert metadata.given == {category}
+    assert getattr(metadata, category) == value
+
+    setattr(metadata, category, None)
+    assert metadata.given == set()
+    assert getattr(metadata, category) is None
 
 
-def test_add_collection():
+def test_assign_collections_replaces_them():
+    metadata = Metadata(collections=["c-1", "c-2"])
+    metadata.collections = ["c-3", "c-3", "c-1"]
+    assert metadata.collections == ["c-3", "c-1"]
+
+
+def test_assign_single_collection_as_str():
     metadata = Metadata()
-    success = metadata.add_collection("collection-1")
-    assert success is True
-    assert metadata.collections() == ["collection-1"]
-
-    success = metadata.add_collection("collection-2")
-    assert success is True
-    assert metadata.collections() == ["collection-1", "collection-2"]
+    metadata.collections = "c-1"
+    assert metadata.collections == ["c-1"]
 
 
-def test_add_collection_when_exists():
-    metadata = Metadata(collections=["collection-1"])
-    success = metadata.add_collection("collection-1")
-    assert success is False
-    assert metadata.collections() == ["collection-1"]
+def test_getters_return_independent_values():
+    metadata = Metadata(collections=["c-1"], properties={"p-1": {"nested": [1]}})
+    metadata.collections.append("c-2")
+    metadata.properties["p-1"]["nested"].append(2)
+    assert metadata.collections == ["c-1"]
+    assert metadata.properties == {"p-1": {"nested": [1]}}
 
 
-def test_add_none_collection():
-    metadata = Metadata(collections=["collection-1"])
-    success = metadata.add_collection(None)
-    assert success is False
-    assert metadata.collections() == ["collection-1"]
+def test_not_equal_when_given_differs():
+    assert Metadata(collections=[]) != Metadata()
+    assert Metadata(quality=0) != Metadata()
 
 
-def test_add_blank_collection():
-    metadata = Metadata(collections=["collection-1"])
-    success = metadata.add_collection(" \n")
-    assert success is False
-    assert metadata.collections() == ["collection-1"]
+def test_equal_ignores_collection_order():
+    assert Metadata(collections=["c-1", "c-2"]) == Metadata(collections=["c-2", "c-1"])
 
 
-def test_add_permission():
-    permission_1 = Permission("role-1", {Permission.READ})
-    permission_2 = Permission("role-2", {Permission.READ, Permission.UPDATE})
-    metadata = Metadata()
-    success = metadata.add_permission("role-1", Permission.READ)
-    assert success is True
-    __assert_permissions_are_equal(metadata.permissions(), [permission_1])
-
-    success = metadata.add_permission("role-2", Permission.READ)
-    assert success is True
-    success = metadata.add_permission("role-2", Permission.UPDATE)
-    assert success is True
-    __assert_permissions_are_equal(metadata.permissions(), [permission_1, permission_2])
-
-
-def test_add_permission_when_exists():
-    permission = Permission("role-1", {Permission.READ})
-    metadata = Metadata(permissions=[permission])
-    success = metadata.add_permission("role-1", Permission.READ)
-    assert success is False
-    __assert_permissions_are_equal(metadata.permissions(), [permission])
-
-
-def test_add_permission_with_none_role():
-    permission = Permission("role-1", {Permission.READ})
-    metadata = Metadata(permissions=[permission])
-    success = metadata.add_permission(None, Permission.UPDATE)
-    assert success is False
-    __assert_permissions_are_equal(metadata.permissions(), [permission])
-
-
-def test_add_permission_with_none_capability():
-    permission = Permission("role-1", {Permission.READ})
-    metadata = Metadata(permissions=[permission])
-    success = metadata.add_permission("role-1", None)
-    assert success is False
-    __assert_permissions_are_equal(metadata.permissions(), [permission])
-
-
-def test_put_property():
-    metadata = Metadata()
-    metadata.put_property("prop-name-1", "prop-value-1")
-    assert metadata.properties() == {
-        "prop-name-1": "prop-value-1",
-    }
-
-    metadata.put_property("prop-name-2", "prop-value-2")
-    assert metadata.properties() == {
-        "prop-name-1": "prop-value-1",
-        "prop-name-2": "prop-value-2",
-    }
-
-
-def test_put_property_when_exists():
-    metadata = Metadata(properties={"prop-name-1": "prop-value-1"})
-    metadata.put_property("prop-name-1", "prop-value-2")
-    assert metadata.properties() == {
-        "prop-name-1": "prop-value-2",
-    }
-
-
-def test_put_none_property():
-    metadata = Metadata(properties={"prop-name-1": "prop-value-1"})
-    metadata.put_property("prop-name-1", None)
-    assert metadata.properties() == {
-        "prop-name-1": "prop-value-1",
-    }
-
-
-def test_put_metadata_value():
-    metadata = Metadata()
-    metadata.put_metadata_value("meta-name-1", "meta-1")
-    assert metadata.metadata_values() == {
-        "meta-name-1": "meta-1",
-    }
-
-    metadata.put_metadata_value("meta-name-2", "meta-2")
-    assert metadata.metadata_values() == {
-        "meta-name-1": "meta-1",
-        "meta-name-2": "meta-2",
-    }
-
-
-def test_put_metadata_value_when_exists():
-    metadata = Metadata(metadata_values={"meta-name-1": "meta-1"})
-    metadata.put_metadata_value("meta-name-1", "meta-2")
-    assert metadata.metadata_values() == {
-        "meta-name-1": "meta-2",
-    }
-
-
-def test_put_none_metadata_value():
-    metadata = Metadata(metadata_values={"meta-name-1": "meta-1"})
-    metadata.put_metadata_value("meta-name-1", None)
-    assert metadata.metadata_values() == {
-        "meta-name-1": "meta-1",
-    }
-
-
-def test_remove_collection():
-    metadata = Metadata(collections=["collection-1", "collection-2"])
-    success = metadata.remove_collection("collection-1")
-    assert success is True
-    assert metadata.collections() == ["collection-2"]
-
-    success = metadata.remove_collection("collection-2")
-    assert success is True
-    assert metadata.collections() == []
-
-
-def test_remove_collection_when_does_not_exist():
-    metadata = Metadata(collections=["collection-1"])
-    success = metadata.remove_collection("collection-2")
-    assert success is False
-    assert metadata.collections() == ["collection-1"]
-
-
-def test_remove_permission():
-    permissions = [
-        Permission("role-1", {Permission.READ}),
-        Permission("role-2", {Permission.READ, Permission.UPDATE}),
-    ]
-    metadata = Metadata(permissions=permissions)
-    success = metadata.remove_permission("role-2", Permission.READ)
-    assert success is True
-    __assert_permissions_are_equal(
-        metadata.permissions(),
-        [
-            Permission("role-1", {Permission.READ}),
-            Permission("role-2", {Permission.UPDATE}),
-        ],
+def test_metadata_is_not_hashable():
+    with pytest.raises(TypeError, match="cannot be hashed") as err:
+        hash(Metadata())
+    assert str(err.value) == (
+        "Metadata is mutable and cannot be hashed (used in a set, as a dict key "
+        "or as a cached argument); compare with ==, or use to_json_string() "
+        "as a key"
     )
 
-    success = metadata.remove_permission("role-2", Permission.UPDATE)
-    assert success is True
-    __assert_permissions_are_equal(
-        metadata.permissions(),
-        [
-            Permission("role-1", {Permission.READ}),
-        ],
-    )
 
-    success = metadata.remove_permission("role-1", Permission.READ)
-    assert success is True
-    assert metadata.permissions() == []
+def test_copy_keeps_given_and_is_independent():
+    metadata = Metadata(collections=["c-1"], properties={"p-1": {"nested": [1]}})
+    duplicate = copy.copy(metadata)
+    duplicate.put_properties({"p-2": 2})
+    assert duplicate.given == {"collections", "properties"}
+    assert metadata.properties == {"p-1": {"nested": [1]}}
+    assert copy.copy(Metadata(quality=0)).given == {"quality"}
 
 
-def test_remove_permission_when_does_not_exist():
-    permission = Permission("role-1", {Permission.READ})
-    metadata = Metadata(permissions=[permission])
-    success = metadata.remove_permission("role-2", Permission.READ)
-    assert success is False
-    __assert_permissions_are_equal(metadata.permissions(), [permission])
-
-    success = metadata.remove_permission("role-1", Permission.UPDATE)
-    assert success is False
-    __assert_permissions_are_equal(metadata.permissions(), [permission])
-
-
-def test_remove_permission_when_none():
-    permission = Permission("role-1", {Permission.READ})
-    metadata = Metadata(permissions=[permission])
-    success = metadata.remove_permission(None, Permission.READ)
-    assert success is False
-    __assert_permissions_are_equal(metadata.permissions(), [permission])
-
-    success = metadata.remove_permission("role-1", None)
-    assert success is False
-    __assert_permissions_are_equal(metadata.permissions(), [permission])
-
-
-def test_remove_property():
-    properties = {"prop-name-1": "prop-value-1", "prop-name-2": "prop-value-2"}
-    metadata = Metadata(properties=properties)
-    success = metadata.remove_property("prop-name-1")
-    assert success is True
-    assert metadata.properties() == {
-        "prop-name-2": "prop-value-2",
-    }
-
-    success = metadata.remove_property("prop-name-2")
-    assert success is True
-    assert metadata.properties() == {}
-
-
-def test_remove_property_when_does_not_exist():
-    metadata = Metadata(properties={"prop-name-1": "prop-value-1"})
-    success = metadata.remove_property("prop-name-2")
-    assert success is False
-    assert metadata.properties() == {
-        "prop-name-1": "prop-value-1",
-    }
-
-
-def test_remove_metadata_value():
-    metadata_values = {"meta-name-1": "meta-1", "meta-name-2": "meta-2"}
-    metadata = Metadata(metadata_values=metadata_values)
-    success = metadata.remove_metadata_value("meta-name-1")
-    assert success is True
-    assert metadata.metadata_values() == {
-        "meta-name-2": "meta-2",
-    }
-
-    success = metadata.remove_metadata_value("meta-name-2")
-    assert success is True
-    assert metadata.metadata_values() == {}
-
-
-def test_remove_metadata_value_when_does_not_exist():
-    metadata = Metadata(metadata_values={"meta-name-1": "meta-1"})
-    success = metadata.remove_metadata_value("meta-name-2")
-    assert success is False
-    assert metadata.metadata_values() == {
-        "meta-name-1": "meta-1",
-    }
+def test_permissions_from_server_json_keep_node_update():
+    raw = '{"permissions":[{"role-name":"rest-reader","capabilities":["node-update"]}]}'
+    metadata = Metadata(raw=raw)
+    assert metadata.permissions[0].capabilities == {"node-update"}
 
 
 def test_duplicated_collections():
     collections = ["collection-1", "collection-1"]
     metadata = Metadata(collections=collections)
-    assert metadata.collections() == ["collection-1"]
+    assert metadata.collections == ["collection-1"]
+
+
+def test_duplicated_collections_keep_first_seen_order():
+    collections = ["c-3", "c-1", "c-3", "c-2", "c-1"]
+    metadata = Metadata(collections=collections)
+    assert metadata.collections == ["c-3", "c-1", "c-2"]
+
+
+def test_collections_from_raw_json_keep_order():
+    metadata = Metadata(raw='{"collections": ["c-3", "c-1", "c-2", "c-1"]}')
+    assert metadata.collections == ["c-3", "c-1", "c-2"]
+
+
+def test_collections_from_raw_xml_keep_order():
+    raw = (
+        '<rapi:metadata xmlns:rapi="http://marklogic.com/rest-api">'
+        "<rapi:collections>"
+        "<rapi:collection>c-3</rapi:collection>"
+        "<rapi:collection>c-1</rapi:collection>"
+        "<rapi:collection>c-2</rapi:collection>"
+        "</rapi:collections>"
+        "</rapi:metadata>"
+    )
+    assert Metadata(raw=raw).collections == ["c-3", "c-1", "c-2"]
 
 
 def test_duplicated_permissions():
@@ -540,7 +367,7 @@ def test_duplicated_permissions():
     permission_4 = Permission("role-2", {Permission.READ, Permission.UPDATE})
     permissions = [permission_1, permission_2, permission_3, permission_4]
     metadata = Metadata(permissions=permissions)
-    __assert_permissions_are_equal(metadata.permissions(), [permission_1, permission_4])
+    __assert_permissions_are_equal(metadata.permissions, [permission_1, permission_4])
 
 
 def test_properties_with_none_values():
@@ -551,26 +378,148 @@ def test_properties_with_none_values():
         "prop-name-4": None,
     }
     metadata = Metadata(properties=properties)
-    assert metadata.properties() == {
+    assert metadata.properties == {
         "prop-name-1": "prop-value-1",
         "prop-name-3": "prop-value-1",
     }
 
 
-def test_properties_with_non_string_values():
+def test_properties_keep_json_types():
     properties = {
         "prop-name-1": [1, 2, 3],
         "prop-name-2": {"nested-key": 0.5},
-        "prop-name-3": Permission("custom-role", {Permission.READ}),
+        "prop-name-3": 0,
         "prop-name-4": True,
     }
     metadata = Metadata(properties=properties)
-    assert metadata.properties() == {
-        "prop-name-1": "[1, 2, 3]",
-        "prop-name-2": "{'nested-key': 0.5}",
-        "prop-name-3": "Permission(role_name='custom-role', capabilities={'read'})",
-        "prop-name-4": "True",
+    assert metadata.properties == properties
+    assert metadata.to_json()["properties"] == properties
+
+
+def test_properties_with_non_json_value():
+    properties = {
+        "prop-name-1": "prop-value-1",
+        "prop-name-2": Permission("custom-role", {Permission.READ}),
     }
+    with pytest.raises(TypeError) as err:
+        Metadata(properties=properties)
+    expected = "Property 'prop-name-2' must be a JSON value, not Permission"
+    assert str(err.value) == expected
+
+
+def test_properties_from_raw_keep_json_types():
+    raw = '{"properties": {"prop-name-1": 1, "prop-name-2": {"nested-key": 0.5}}}'
+    metadata = Metadata(raw=raw)
+    assert metadata.properties == {
+        "prop-name-1": 1,
+        "prop-name-2": {"nested-key": 0.5},
+    }
+
+
+def test_properties_to_xml_with_json_basic_types():
+    properties = {
+        "prop-name-1": 1,
+        "prop-name-2": True,
+        "prop-name-3": {"nested-key": 0.5},
+        "prop-name-4": [1, "a", None],
+        "prop-name-5": "text",
+    }
+    metadata_xml = Metadata(properties=properties).to_xml_string()
+    basic = 'xmlns="http://marklogic.com/xdmp/json/basic"'
+    assert f'<prop-name-1 type="number" {basic}>1</prop-name-1>' in metadata_xml
+    assert f'<prop-name-2 type="boolean" {basic}>true</prop-name-2>' in metadata_xml
+    assert (
+        f'<prop-name-3 type="object" {basic}>'
+        '<nested-key type="number">0.5</nested-key>'
+        "</prop-name-3>"
+    ) in metadata_xml
+    assert (
+        f'<prop-name-4 type="array" {basic}>'
+        '<item type="number">1</item>'
+        '<item type="string">a</item>'
+        '<item type="null" />'
+        "</prop-name-4>"
+    ) in metadata_xml
+    assert f'<prop-name-5 type="string" {basic}>text</prop-name-5>' in metadata_xml
+
+
+def test_properties_to_xml_with_strings_only():
+    properties = {"prop-name-1": "1", "prop-name-2": "text"}
+    metadata_xml = Metadata(properties=properties).to_xml_string()
+    assert "<prop-name-1>1</prop-name-1><prop-name-2>text</prop-name-2>" in metadata_xml
+
+
+def test_properties_from_server_xml_with_json_basic_types():
+    raw = (
+        '<rapi:metadata uri="/doc.json" xmlns:rapi="http://marklogic.com/rest-api">'
+        '<prop:properties xmlns:prop="http://marklogic.com/xdmp/property">'
+        '<q type="number" xmlns="http://marklogic.com/xdmp/json/basic">1</q>'
+        '<b type="boolean" xmlns="http://marklogic.com/xdmp/json/basic">true</b>'
+        '<n type="object" xmlns="http://marklogic.com/xdmp/json/basic">'
+        '<x type="number">2</x></n>'
+        '<l type="array" xmlns="http://marklogic.com/xdmp/json/basic">'
+        '<item type="number">1</item><item type="number">2</item></l>'
+        "</prop:properties>"
+        "</rapi:metadata>"
+    )
+    metadata = Metadata(raw=raw)
+    assert metadata.properties == {"q": 1, "b": True, "n": {"x": 2}, "l": [1, 2]}
+
+
+def test_properties_from_xml_with_xsi_types():
+    raw = (
+        '<rapi:metadata xmlns:rapi="http://marklogic.com/rest-api" '
+        'xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" '
+        'xmlns:xs="http://www.w3.org/2001/XMLSchema">'
+        '<prop:properties xmlns:prop="http://marklogic.com/xdmp/property">'
+        '<i xsi:type="xs:int">1</i>'
+        '<b xsi:type="xs:boolean">false</b>'
+        '<d xsi:type="xs:double">0.5</d>'
+        '<s xsi:type="xs:string">text</s>'
+        '<t xsi:type="xs:dateTime">2026-12-03T10:00:00Z</t>'
+        "</prop:properties>"
+        "</rapi:metadata>"
+    )
+    metadata = Metadata(raw=raw)
+    assert metadata.properties == {
+        "i": 1,
+        "b": False,
+        "d": 0.5,
+        "s": "text",
+        "t": "2026-12-03T10:00:00Z",
+    }
+
+
+def test_properties_from_xml_without_types():
+    raw = (
+        '<rapi:metadata xmlns:rapi="http://marklogic.com/rest-api">'
+        '<prop:properties xmlns:prop="http://marklogic.com/xdmp/property">'
+        "<plain>1</plain>"
+        '<my:color xmlns:my="urn:example">red</my:color>'
+        "<nested><a>1</a><b/></nested>"
+        "</prop:properties>"
+        "</rapi:metadata>"
+    )
+    metadata = Metadata(raw=raw)
+    assert metadata.properties == {
+        "plain": "1",
+        "urn:example:color": "red",
+        "nested": "<a>1</a><b />",
+    }
+
+
+def test_properties_round_trip_through_xml():
+    properties = {
+        "prop-name-1": 1,
+        "prop-name-2": 0.5,
+        "prop-name-3": False,
+        "prop-name-4": {"nested-key": [1, "a", None, {"deep": True}]},
+        "prop-name-5": [],
+        "prop-name-6": {},
+        "prop-name-7": "text",
+    }
+    metadata_xml = Metadata(properties=properties).to_xml_string()
+    assert Metadata(raw=metadata_xml).properties == properties
 
 
 def test_metadata_values_with_none_values():
@@ -581,26 +530,44 @@ def test_metadata_values_with_none_values():
         "meta-name-4": None,
     }
     metadata = Metadata(metadata_values=metadata_values)
-    assert metadata.metadata_values() == {
+    assert metadata.metadata_values == {
         "meta-name-1": "meta-1",
         "meta-name-3": "meta-3",
     }
 
 
-def test_metadata_values_stringified():
+def test_metadata_values_stringified_like_the_server():
     metadata_values = {
-        "meta-name-1": [1, 2, 3],
-        "meta-name-2": {"nested-key": 0.5},
-        "meta-name-3": Permission("custom-role", {Permission.READ}),
-        "meta-name-4": True,
+        "meta-name-1": 1,
+        "meta-name-2": 0.5,
+        "meta-name-3": True,
+        "meta-name-4": False,
+        "meta-name-5": 0,
+        "meta-name-6": "",
     }
     metadata = Metadata(metadata_values=metadata_values)
-    assert metadata.metadata_values() == {
-        "meta-name-1": "[1, 2, 3]",
-        "meta-name-2": "{'nested-key': 0.5}",
-        "meta-name-3": "Permission(role_name='custom-role', capabilities={'read'})",
-        "meta-name-4": "True",
+    assert metadata.metadata_values == {
+        "meta-name-1": "1",
+        "meta-name-2": "0.5",
+        "meta-name-3": "true",
+        "meta-name-4": "false",
+        "meta-name-5": "0",
+        "meta-name-6": "",
     }
+
+
+@pytest.mark.parametrize(
+    ("value", "type_name"),
+    [([1, 2], "list"), ({"nested-key": 0.5}, "dict"), (b"bytes", "bytes")],
+)
+def test_metadata_values_with_non_scalar_value(value, type_name):
+    with pytest.raises(TypeError) as err:
+        Metadata(metadata_values={"meta-name-1": "meta-1", "meta-name-2": value})
+    expected = (
+        f"Metadata value 'meta-name-2' must be a str, int, float or bool, "
+        f"not {type_name}"
+    )
+    assert str(err.value) == expected
 
 
 def test_to_json(metadata):
@@ -954,12 +921,9 @@ def test_to_json_string_with_indent_reserializes_raw_payload():
 
 def test_to_json_string_after_field_access_reserializes():
     metadata = Metadata(raw=b'{"collections":["c1"]}')
-    metadata.collections()  # forces parse, drops raw
+    assert metadata.collections == ["c1"]
 
-    rendered = metadata.to_json_string()
-
-    assert "permissions" in rendered
-    assert "quality" in rendered
+    assert metadata.to_json_string() == '{"collections": ["c1"]}'
 
 
 def test_to_xml_string_returns_raw_bytes_payload_unchanged():
@@ -1002,7 +966,7 @@ def test_collections_parse_from_raw_bytes_json():
     raw = b'{"collections":["c1","c2"]}'
     metadata = Metadata(raw=raw)
 
-    assert sorted(metadata.collections()) == ["c1", "c2"]
+    assert sorted(metadata.collections) == ["c1", "c2"]
 
 
 def test_collections_parse_from_raw_bytes_xml():
@@ -1016,7 +980,7 @@ def test_collections_parse_from_raw_bytes_xml():
     )
     metadata = Metadata(raw=raw)
 
-    assert sorted(metadata.collections()) == ["c1", "c2"]
+    assert sorted(metadata.collections) == ["c1", "c2"]
 
 
 def test_copy_preserves_unparsed_raw_payload():
@@ -1031,7 +995,7 @@ def test_copy_preserves_unparsed_raw_payload():
 def test_copy_after_parse_yields_equal_metadata():
     raw = b'{"collections":["c1"]}'
     metadata = Metadata(raw=raw)
-    metadata.collections()  # forces parse
+    assert metadata.collections == ["c1"]
 
     cp = copy.copy(metadata)
 
@@ -1054,11 +1018,11 @@ def test_xml_with_all_empty_elements():
     ).encode()
     metadata = Metadata(raw=raw)
 
-    assert metadata.collections() == []
-    assert metadata.permissions() == []
-    assert metadata.properties() == {}
-    assert metadata.quality() == 0
-    assert metadata.metadata_values() == {}
+    assert metadata.collections == []
+    assert metadata.permissions == []
+    assert metadata.properties == {}
+    assert metadata.quality == 0
+    assert metadata.metadata_values == {}
 
 
 def test_xml_with_some_empty_elements():
@@ -1070,19 +1034,19 @@ def test_xml_with_some_empty_elements():
     ).encode()
     metadata = Metadata(raw=raw)
 
-    assert metadata.collections() == ["c1"]
-    assert metadata.permissions() == []
+    assert metadata.collections == ["c1"]
+    assert metadata.permissions == []
 
 
 def test_xml_with_only_root_element():
     raw = f'<rapi:metadata xmlns:rapi="{_RAPI_NS}"/>'.encode()
     metadata = Metadata(raw=raw)
 
-    assert metadata.collections() == []
-    assert metadata.permissions() == []
-    assert metadata.properties() == {}
-    assert metadata.quality() == 0
-    assert metadata.metadata_values() == {}
+    assert metadata.collections is None
+    assert metadata.permissions is None
+    assert metadata.properties is None
+    assert metadata.quality is None
+    assert metadata.metadata_values is None
 
 
 def test_xml_namespace_declarations_are_not_read_as_properties():
@@ -1095,7 +1059,7 @@ def test_xml_namespace_declarations_are_not_read_as_properties():
     ).encode()
     metadata = Metadata(raw=raw)
 
-    assert metadata.properties() == {"color": "red"}
+    assert metadata.properties == {"color": "red"}
 
 
 def _assert_expected_alternative_lines_in_string(
@@ -1104,3 +1068,276 @@ def _assert_expected_alternative_lines_in_string(
 ):
     for alternative_lines in expected_alternative_lines:
         assert [line in string_value for line in alternative_lines].count(True) == 1
+
+
+def test_given_from_constructor():
+    metadata = Metadata(collections=["c-1"], quality=0)
+    assert metadata.given == {"collections", "quality"}
+
+
+def test_given_includes_empty_categories():
+    metadata = Metadata(collections=[], properties={})
+    assert metadata.given == {"collections", "properties"}
+
+
+def test_nothing_given():
+    metadata = Metadata()
+    assert metadata.given == set()
+    assert metadata.to_json() == {}
+
+
+def test_given_from_raw_json():
+    metadata = Metadata(raw='{"collections": ["c-1"], "quality": 2, "properties": {}}')
+    assert metadata.given == {"collections", "quality", "properties"}
+
+
+def test_given_from_raw_xml_with_empty_elements():
+    raw = (
+        f'<rapi:metadata xmlns:rapi="{_RAPI_NS}" xmlns:prop="{_PROP_NS}">'
+        "<rapi:collections/>"
+        "<prop:properties/>"
+        "<rapi:metadata-values/>"
+        "</rapi:metadata>"
+    )
+    metadata = Metadata(raw=raw)
+    assert metadata.given == {"collections", "properties", "metadata_values"}
+
+
+def test_given_from_raw_xml_without_some_elements():
+    raw = (
+        f'<rapi:metadata xmlns:rapi="{_RAPI_NS}">'
+        "<rapi:quality>3</rapi:quality>"
+        "</rapi:metadata>"
+    )
+    assert Metadata(raw=raw).given == {"quality"}
+
+
+def test_to_json_string_with_given_categories_only():
+    metadata = Metadata(collections=["c-1"])
+    assert metadata.to_json_string() == '{"collections": ["c-1"]}'
+
+
+def test_to_json_with_empty_given_category():
+    metadata = Metadata(properties={}, quality=0)
+    assert metadata.to_json() == {"properties": {}, "quality": 0}
+
+
+def test_to_xml_string_with_given_categories_only():
+    metadata = Metadata(quality=3)
+    assert metadata.to_xml_string() == (
+        '<?xml version="1.0" encoding="UTF-8"?>\n'
+        f'<rapi:metadata xmlns:rapi="{_RAPI_NS}">'
+        "<rapi:quality>3</rapi:quality>"
+        "</rapi:metadata>"
+    )
+
+
+def _given_metadata():
+    return Metadata(
+        collections=["c-1", "c-2"],
+        permissions=[Permission("role-1", {Permission.READ})],
+        properties={"p-1": 1},
+        metadata_values={"m-1": "v-1"},
+    )
+
+
+@pytest.mark.parametrize(
+    ("value", "expected"),
+    [("c-3", ["c-1", "c-2", "c-3"]), (["c-2", "c-3", "c-3"], ["c-1", "c-2", "c-3"])],
+)
+def test_add_collections(value, expected):
+    metadata = _given_metadata()
+    assert metadata.add_collections(value) is None
+    assert metadata.collections == expected
+
+
+@pytest.mark.parametrize(
+    ("value", "expected"),
+    [("c-1", ["c-2"]), (["c-2", "c-9"], ["c-1"]), ({"c-1", "c-2"}, [])],
+)
+def test_delete_collections(value, expected):
+    metadata = _given_metadata()
+    metadata.delete_collections(value)
+    assert metadata.collections == expected
+
+
+@pytest.mark.parametrize("value", ["", " \n", ["c-3", ""]])
+def test_add_blank_collection(value):
+    metadata = _given_metadata()
+    with pytest.raises(ValueError, match="must not be blank") as err:
+        metadata.add_collections(value)
+    assert str(err.value) == "Collection name must not be blank"
+    assert metadata.collections == ["c-1", "c-2"]
+
+
+def test_add_collections_with_non_str_item():
+    metadata = _given_metadata()
+    with pytest.raises(TypeError, match="Collection names must be str") as err:
+        metadata.add_collections(["c-3", 1])
+    assert str(err.value) == "Collection names must be str, not int"
+
+
+def test_add_permissions_adds_roles_and_capabilities():
+    metadata = _given_metadata()
+    metadata.add_permissions({"role-1": "update", "role-2": ["read", "insert"]})
+    assert set(metadata.permissions) == {
+        Permission("role-1", {Permission.READ, Permission.UPDATE}),
+        Permission("role-2", {Permission.READ, Permission.INSERT}),
+    }
+
+
+def test_add_permissions_with_unknown_capability():
+    metadata = _given_metadata()
+    with pytest.raises(ValueError, match="Unknown capability") as err:
+        metadata.add_permissions({"role-2": ["read", "raed"]})
+    expected = (
+        "Unknown capability: raed; allowed: execute, insert, node-update, read, update"
+    )
+    assert str(err.value) == expected
+    assert metadata.permissions == [Permission("role-1", {Permission.READ})]
+
+
+def test_add_permissions_with_blank_role():
+    metadata = _given_metadata()
+    with pytest.raises(ValueError, match="must not be blank") as err:
+        metadata.add_permissions({" ": ["read"]})
+    assert str(err.value) == "Role name must not be blank"
+
+
+@pytest.mark.parametrize("value", ["role-1", ["role-1", "role-9"]])
+def test_delete_permissions_removes_roles(value):
+    metadata = _given_metadata()
+    metadata.delete_permissions(value)
+    assert metadata.permissions == []
+
+
+def _metadata_with_writer():
+    return Metadata(
+        permissions={"app-writer": ["read", "update"], "app-reader": ["read"]},
+    )
+
+
+def test_put_permissions_sets_roles_exactly():
+    metadata = _metadata_with_writer()
+    metadata.put_permissions({"app-writer": "read", "auditor": ["read"]})
+    assert set(metadata.permissions) == {
+        Permission("app-writer", {Permission.READ}),
+        Permission("app-reader", {Permission.READ}),
+        Permission("auditor", {Permission.READ}),
+    }
+
+
+def test_put_permissions_with_no_capabilities_removes_role():
+    metadata = _metadata_with_writer()
+    metadata.put_permissions({"app-writer": []})
+    assert metadata.permissions == [Permission("app-reader", {Permission.READ})]
+
+
+def test_put_properties():
+    metadata = _given_metadata()
+    metadata.put_properties({"p-1": 0, "p-2": {"nested": [1]}, "p-3": None})
+    assert metadata.properties == {"p-1": 0, "p-2": {"nested": [1]}}
+
+
+def test_put_properties_with_non_json_value():
+    metadata = _given_metadata()
+    with pytest.raises(TypeError, match="must be a JSON value") as err:
+        metadata.put_properties({"p-2": 2, "p-3": object()})
+    assert str(err.value) == "Property 'p-3' must be a JSON value, not object"
+    assert metadata.properties == {"p-1": 1}
+
+
+@pytest.mark.parametrize(("value", "expected"), [("p-1", {}), (["p-1", "p-9"], {})])
+def test_delete_properties(value, expected):
+    metadata = _given_metadata()
+    metadata.delete_properties(value)
+    assert metadata.properties == expected
+
+
+def test_put_metadata_values():
+    metadata = _given_metadata()
+    metadata.put_metadata_values({"m-1": 1, "m-2": True})
+    assert metadata.metadata_values == {"m-1": "1", "m-2": "true"}
+
+
+def test_put_metadata_values_with_non_scalar_value():
+    metadata = _given_metadata()
+    with pytest.raises(TypeError, match="must be a str, int, float or bool") as err:
+        metadata.put_metadata_values({"m-2": "ok", "m-3": [1]})
+    expected = "Metadata value 'm-3' must be a str, int, float or bool, not list"
+    assert str(err.value) == expected
+    assert metadata.metadata_values == {"m-1": "v-1"}
+
+
+def test_delete_metadata_values():
+    metadata = _given_metadata()
+    metadata.delete_metadata_values(["m-1", "m-9"])
+    assert metadata.metadata_values == {}
+
+
+def test_map_verb_rejects_non_mapping():
+    metadata = _given_metadata()
+    with pytest.raises(TypeError, match="must be a mapping") as err:
+        metadata.put_properties(["p-1"])
+    assert str(err.value) == "Properties must be a mapping, not list"
+
+
+@pytest.mark.parametrize(
+    ("verb", "argument", "category"),
+    [
+        ("add_collections", "c-1", "collections"),
+        ("delete_collections", "c-1", "collections"),
+        ("put_permissions", {"role-1": "read"}, "permissions"),
+        ("add_permissions", {"role-1": "read"}, "permissions"),
+        ("delete_permissions", "role-1", "permissions"),
+        ("put_properties", {"p-1": 1}, "properties"),
+        ("delete_properties", "p-1", "properties"),
+        ("put_metadata_values", {"m-1": "v"}, "metadata_values"),
+        ("delete_metadata_values", "m-1", "metadata_values"),
+    ],
+)
+def test_verb_on_unknown_category(verb, argument, category):
+    metadata = Metadata()
+    with pytest.raises(ValueError, match="is unknown") as err:
+        getattr(metadata, verb)(argument)
+    assert str(err.value) == (
+        f"Metadata category '{category}' is unknown: read the document with its "
+        f"metadata first, or use patch_metadata to change it without reading"
+    )
+    assert metadata.given == set()
+
+
+def test_add_collections_with_non_iterable():
+    metadata = _given_metadata()
+    with pytest.raises(TypeError, match="iterable of str") as err:
+        metadata.add_collections(5)
+    assert (
+        str(err.value) == "Collection names must be str or an iterable of str, not int"
+    )
+
+
+def test_permissions_from_mapping():
+    metadata = Metadata(permissions={"role-1": ["read", "update"], "role-2": "read"})
+    assert metadata.permissions == [
+        Permission("role-1", {Permission.READ, Permission.UPDATE}),
+        Permission("role-2", {Permission.READ}),
+    ]
+
+
+def test_permissions_from_json_objects():
+    metadata = Metadata()
+    metadata.permissions = [{"role-name": "role-1", "capabilities": ["read"]}]
+    assert metadata.permissions == [Permission("role-1", {Permission.READ})]
+
+
+def test_permissions_with_wrong_item():
+    with pytest.raises(TypeError, match="Permission instances") as err:
+        Metadata(permissions=[("role-1", "read")])
+    assert str(err.value) == (
+        "Permissions must be Permission instances or JSON permission objects, not tuple"
+    )
+
+
+def test_permissions_with_unknown_capability_in_mapping():
+    with pytest.raises(ValueError, match="Unknown capability"):
+        Metadata(permissions={"role-1": ["raed"]})

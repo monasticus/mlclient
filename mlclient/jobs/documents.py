@@ -29,6 +29,7 @@ from pydantic import BaseModel
 
 from mlclient._client import AsyncMLClient
 from mlclient._experimental import experimental
+from mlclient.exceptions import WrongParametersError
 from mlclient.io.loader import DocumentsLoader
 from mlclient.io.writer import DocumentsWriter
 from mlclient.models.document_parts import Category
@@ -58,6 +59,8 @@ class WriteDocumentsJob:
         self,
         concurrency: int | None = None,
         batch_size: int = 100,
+        *,
+        metadata_reset_ok: bool = True,
     ) -> None:
         """Initialize WriteDocumentsJob instance.
 
@@ -67,9 +70,16 @@ class WriteDocumentsJob:
             Maximum number of concurrent batch requests (default: 8)
         batch_size : int, default 100
             A number of documents in a single batch
+        metadata_reset_ok : bool, default True
+            Passed to every batch's ``write``. True, as bulk loaders do: each
+            batch is one request and every metadata category a document does
+            not give goes back to the server default. False keeps the metadata
+            of existing documents, at the cost of a metadata read and a
+            transaction per batch.
         """
         self._concurrency: int = concurrency or 8
         self._batch_size: int = batch_size
+        self._metadata_reset_ok: bool = metadata_reset_ok
         self._config: MLClientOptions = {}
         self._database: str | None = None
         self._documents: list[Document] = []
@@ -97,9 +107,17 @@ class WriteDocumentsJob:
         self._documents.extend(DocumentsLoader.load(path, uri_prefix))
 
     async def run(self) -> DocumentJobReport:
-        """Execute the job and return a report when complete."""
-        for doc in self._documents:
-            self._report.add_pending_doc(cast("str", doc.uri))
+        """Execute the job and return a report when complete.
+
+        Raises
+        ------
+        WrongParametersError
+            If a URI appears twice in the input, before any request.
+        """
+        uris = [cast("str", doc.uri) for doc in self._documents]
+        _reject_duplicate_uris(uris)
+        for uri in uris:
+            self._report.add_pending_doc(uri)
 
         batches = [
             self._documents[i : i + self._batch_size]
@@ -134,7 +152,7 @@ class WriteDocumentsJob:
             try:
                 await ml.documents.write(
                     batch,
-                    metadata_reset_ok=True,
+                    metadata_reset_ok=self._metadata_reset_ok,
                     database=self._database,
                 )
                 self._report.add_successful_docs(batch_uris)
@@ -464,3 +482,13 @@ class DocumentStatusDetails(BaseModel):
 
     error: type
     message: str
+
+
+def _reject_duplicate_uris(uris: list[str]) -> None:
+    """Reject a URI that appears twice, as its report entry would be overwritten."""
+    seen: set[str] = set()
+    for uri in uris:
+        if uri in seen:
+            msg = f"URI [{uri}] appears twice in the job's input"
+            raise WrongParametersError(msg)
+        seen.add(uri)

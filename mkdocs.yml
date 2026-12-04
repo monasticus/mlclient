@@ -94,6 +94,7 @@ nav:
       - Logging to MarkLogic: guides/logging.md
   - Advanced:
       - Services: advanced/services.md
+      - How write sends documents: advanced/writing-documents.md
       - XQuery API: advanced/xquery-api.md
       - Structured and CTS queries: advanced/queries.md
       - More on environments: advanced/more-on-environments.md

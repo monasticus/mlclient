@@ -1,18 +1,19 @@
 """Replace a collection on one document without rewriting its content."""
 
 from mlclient import MLClient
-from mlclient.models import Document
+from mlclient.models import Metadata, MetadataDocument
 
 
 def replace_collection(ml: MLClient, uri: str, old: str, new: str) -> bool:
-    """Read and update metadata in one transaction; return whether it changed."""
+    """Read and update collections in one transaction; return whether it changed."""
     if not new or not new.strip():
         raise ValueError("New collection must not be blank")
     with ml.transaction() as transaction:
-        document = ml.documents.read(uri, category="metadata", **transaction)
-        metadata = document.metadata
-        if old == new or not metadata.remove_collection(old):
+        document = ml.documents.read(uri, category="collections", **transaction)
+        collections = document.metadata.collections
+        if old == new or old not in collections:
             return False
-        metadata.add_collection(new)
-        ml.documents.write(Document.metadata_update(uri, metadata), **transaction)
+        replaced = [new if name == old else name for name in collections]
+        update = MetadataDocument(uri, Metadata(collections=replaced))
+        ml.documents.write(update, **transaction)
         return True

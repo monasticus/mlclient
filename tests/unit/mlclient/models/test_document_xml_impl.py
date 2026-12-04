@@ -207,13 +207,15 @@ def test_xml_document_does_not_resolve_external_entities(tmp_path):
     )
 
 
-def test_xml_document_preserves_prolog_and_epilog_on_invalidation():
+def test_xml_document_preserves_prolog_and_epilog_on_copy_and_invalidation():
     document = XMLDocument(
         "<?before ready?><!--before--><root/><!--after--><?after done?>",
     )
     _ = document.content
 
-    assert document.invalidate().content_bytes == (
+    cloned = document.copy().invalidate()
+
+    assert cloned.content_bytes == (
         b'<?xml version="1.0" encoding="UTF-8"?>\n'
         b"<?before ready?><!--before--><root/><!--after--><?after done?>"
     )
@@ -230,6 +232,22 @@ def test_xpath_reports_invalid_expressions(expression, message):
         document.xpath(expression)
 
     assert str(error.value) == message
+
+
+def test_xml_copy_is_independent_after_parsing():
+    document = XMLDocument(
+        "<?before ready?><root><child>one</child></root><!--after-->",
+    )
+    _ = document.content
+
+    clone = document.copy()
+    clone.content.find("child").text = "two"
+
+    assert document.content.find("child").text == "one"
+    assert clone.invalidate().content_bytes == (
+        b'<?xml version="1.0" encoding="UTF-8"?>\n'
+        b"<?before ready?><root><child>two</child></root><!--after-->"
+    )
 
 
 def test_xml_document_respects_encoded_byte_payloads():

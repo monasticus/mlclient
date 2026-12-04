@@ -504,7 +504,7 @@ class Document(metaclass=ABCMeta):
         """Construct a document of this type from copied parts."""
         return Document.create(
             uri,
-            cast("ElemTree.Element | dict | str | bytes", content),
+            cast("XmlNode | dict | str | bytes", content),
             doc_type=self._doc_type,
             metadata=metadata,
             temporal_collection=temporal_collection,
@@ -634,10 +634,14 @@ class JSONDocument(Document):
         return self
 
     def _content_for_copy(self) -> dict | str | bytes:
-        """Return the parsed content deep-copied, or the unparsed payload."""
+        """Deep-copy parsed JSON, or retain the raw payload."""
         if self._parsed is not None:
             return copy.deepcopy(self._parsed)
-        return cast("str | bytes", self._content_bytes or self._content_string)
+        return (
+            self._content_bytes
+            if self._content_bytes is not None
+            else cast("str", self._content_string)
+        )
 
 
 class XMLDocument(Document):

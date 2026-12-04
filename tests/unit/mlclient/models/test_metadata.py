@@ -426,21 +426,21 @@ def test_properties_to_xml_with_json_basic_types():
     }
     metadata_xml = Metadata(properties=properties).to_xml_string()
     basic = 'xmlns="http://marklogic.com/xdmp/json/basic"'
-    assert f'<prop-name-1 type="number" {basic}>1</prop-name-1>' in metadata_xml
-    assert f'<prop-name-2 type="boolean" {basic}>true</prop-name-2>' in metadata_xml
+    assert f'<prop-name-1 {basic} type="number">1</prop-name-1>' in metadata_xml
+    assert f'<prop-name-2 {basic} type="boolean">true</prop-name-2>' in metadata_xml
     assert (
-        f'<prop-name-3 type="object" {basic}>'
+        f'<prop-name-3 {basic} type="object">'
         '<nested-key type="number">0.5</nested-key>'
         "</prop-name-3>"
     ) in metadata_xml
     assert (
-        f'<prop-name-4 type="array" {basic}>'
+        f'<prop-name-4 {basic} type="array">'
         '<item type="number">1</item>'
         '<item type="string">a</item>'
-        '<item type="null" />'
+        '<item type="null"/>'
         "</prop-name-4>"
     ) in metadata_xml
-    assert f'<prop-name-5 type="string" {basic}>text</prop-name-5>' in metadata_xml
+    assert f'<prop-name-5 {basic} type="string">text</prop-name-5>' in metadata_xml
 
 
 def test_properties_to_xml_with_strings_only():
@@ -504,7 +504,12 @@ def test_properties_from_xml_without_types():
     assert metadata.properties == {
         "plain": "1",
         "urn:example:color": "red",
-        "nested": "<a>1</a><b />",
+        "nested": (
+            '<a xmlns:prop="http://marklogic.com/xdmp/property" xmlns:rap'
+            'i="http://marklogic.com/rest-api">1</a><b xmlns:prop="http:/'
+            '/marklogic.com/xdmp/property" xmlns:rapi="http://marklogic.c'
+            'om/rest-api"/>'
+        ),
     }
 
 

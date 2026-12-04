@@ -1,4 +1,4 @@
-import xml.etree.ElementTree as ElemTree
+from lxml import etree
 
 from mlclient.models import (
     Document,
@@ -292,10 +292,10 @@ def test_copy_of_unparsed_content():
 
 
 def test_copy_of_xml_is_independent():
-    document = Document.xml("/a.xml", ElemTree.fromstring("<root><a/></root>"))
+    document = Document.xml("/a.xml", etree.fromstring("<root><a/></root>"))
 
     duplicate = document.copy()
-    ElemTree.SubElement(duplicate.content.getroot(), "b")
+    etree.SubElement(duplicate.content.getroot(), "b")
     assert document.content_string.count("<b") == 0
     assert isinstance(duplicate, XMLDocument)
 

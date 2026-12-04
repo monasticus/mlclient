@@ -74,8 +74,6 @@ class MetadataPatchBuilder:
             msg = "patch_metadata requires at least one change"
             raise exceptions.WrongParametersError(msg)
         cls._reject_replacing_and_modifying(given)
-        if temporal and given.get("collections") == []:
-            cls._reject_emptying_temporal_collections()
         replaced = Metadata(
             collections=cast("list | None", given.get("collections")),
             permissions=cast("Mapping | None", given.get("permissions")),
@@ -83,6 +81,11 @@ class MetadataPatchBuilder:
             quality=cast("int | None", given.get("quality")),
             metadata_values=cast("dict | None", given.get("metadata_values")),
         )
+        for category in ("collections", "permissions", "properties"):
+            if category in given:
+                given[category] = getattr(replaced, category)
+        if temporal and replaced.collections == []:
+            cls._reject_emptying_temporal_collections()
         operations = {
             "collections": cls._collections_operations(replaced, given),
             "permissions": cls._permissions_operations(replaced, given),

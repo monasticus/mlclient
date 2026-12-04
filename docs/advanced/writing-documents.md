@@ -92,6 +92,11 @@ into what is stored and posts the result.
 | one metadata-only document | 1 `PUT` (temporal: 1 `PATCH`) |
 | anything else | open, one read per batch of URIs, one bulk `POST`, commit |
 
+MarkLogic determines content format from a known URI extension first, for both
+PUT and bulk POST. Choose a URI whose extension matches the document type. When
+there is no known extension, the client sends the document type's default MIME
+type (XML, JSON, text or binary).
+
 On top of the last row, emptied properties, and emptied collections of
 metadata-only documents, cost one request per batch of URIs, or one per
 document for temporal documents. Everything a call posts travels in one
@@ -111,7 +116,9 @@ batches in parallel.
 - A commit that times out leaves the outcome unknown: the write may have
   been applied.
 - The library's own transaction has a time limit: the number of requests
-  times the read timeout, at most one hour. A write that runs longer fails
+  times the explicit per-call read timeout, at most one hour. An unset timeout
+  or a disabled read timeout uses one hour, without assuming the client's
+  configured timeout. A write that runs longer fails
   and is rolled back (`XDMP-NOTXN`); split it, or use `WriteDocumentsJob`.
 
 ## Temporal documents

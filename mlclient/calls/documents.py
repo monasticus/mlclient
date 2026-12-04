@@ -607,7 +607,7 @@ class DocumentsPutCall(ApiCall):
         Raises
         ------
         WrongParametersError
-            If the body is missing or blank, a str or bytes body has no
+            If the body is missing, a str or bytes body has no
             content_type, an enumerated value is not supported, metadata
             parameters are combined with metadata in the body or with a
             metadata-only category, a category for a body with metadata lacks
@@ -740,7 +740,7 @@ class DocumentsPutCall(ApiCall):
         WrongParametersError
             If any of the values is invalid or the parameters conflict.
         """
-        if body is None or (isinstance(body, (str, bytes)) and not body.strip()):
+        if body is None:
             msg = "No request body provided for PUT /v1/documents!"
             raise exceptions.WrongParametersError(msg)
         if not content_type and not isinstance(body, dict):

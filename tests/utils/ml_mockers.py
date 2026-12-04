@@ -364,6 +364,18 @@ class MLRespXMocker(MLMocker):
         self._resp_mock.side_effect = side_effect
         return self.mock_put()
 
+    def with_patch_side_effect(
+        self,
+        side_effect: (
+            Callable
+            | Exception
+            | type[Exception]
+            | Sequence[Response | Exception | type[Exception]]
+        ),
+    ) -> Route:
+        self._resp_mock.side_effect = side_effect
+        return self.mock_patch()
+
     def with_delete_side_effect(
         self,
         side_effect: (

@@ -9,8 +9,8 @@ import asyncio
 import logging
 import math
 from collections import deque
-from dataclasses import dataclass
 from collections.abc import AsyncIterator, Iterable, Iterator, Mapping, Sequence
+from dataclasses import dataclass
 from typing import TYPE_CHECKING, cast
 
 import httpx
@@ -21,12 +21,9 @@ from mlclient._options import UNSET, UnsetType
 if TYPE_CHECKING:
     import httpx
     from mlclient.api.rest import AsyncRestApi, RestApi
+    from mlclient.models.types import DocumentType
 
-from mlclient.exceptions import (
-    MarkLogicError,
-    PartialPatchError,
-    WrongParametersError,
-)
+from mlclient.exceptions import MarkLogicError, PartialPatchError, WrongParametersError
 from mlclient.models.document_parts import Category, DocumentsBodyPart
 from mlclient.models.documents import Document, Metadata, MetadataDocument, Permission
 from mlclient.models.mimetypes import Mimetypes
@@ -58,10 +55,16 @@ URL, the endpoint path, and other query parameters (``database``, ``category``,
 
 _URI_PARAM_OVERHEAD = len("&uri=")
 
-_DEFAULT_READ_TIMEOUT_SECONDS = 60
 _OWN_TRANSACTION_MIN_SECONDS = 30
 _OWN_TRANSACTION_MAX_SECONDS = 3600
 _DEADLOCK_ATTEMPTS = 3
+_DOCUMENT_CONTENT_TYPES = {
+    "xml": constants.HEADER_XML,
+    "json": constants.HEADER_JSON,
+    "text": constants.HEADER_PLAIN_TEXT,
+    "binary": constants.HEADER_BINARY,
+}
+
 
 _EMPTY_PROPERTIES_PATCH = {"patch": [{"delete": {"select": "/properties/node()"}}]}
 _TEMPORAL_SYSTEM_COLLECTION = "latest"
@@ -214,9 +217,9 @@ class DocumentsService:
             A per-request HTTP timeout, applied to each request independently.
             A commit that times out leaves the outcome unknown: the write may
             have been applied. The library's own transaction is limited to the
-            number of requests times the read timeout, at most one hour (one
-            hour also without a read timeout); a longer load belongs in
-            ``WriteDocumentsJob``.
+            number of requests times the explicit per-call read timeout, at most
+            one hour (one hour when timeout is unset or has no read timeout).
+            A longer load belongs in ``WriteDocumentsJob``.
 
         Raises
         ------
@@ -393,7 +396,7 @@ class DocumentsService:
             resp = self._rest.documents.put(
                 uri,
                 cast("bytes", document.content_bytes),
-                content_type=Mimetypes.get_mimetype(uri),
+                content_type=_document_content_type(document),
                 database=params["database"],
                 collections=metadata.collections,
                 quality=metadata.quality,
@@ -828,7 +831,8 @@ class DocumentsService:
         timeout : httpx.Timeout | float | None, default unset
             A per-request HTTP timeout, applied to each request independently.
             A document's own transaction is limited to its patches times the
-            read timeout, at most one hour.
+            explicit per-call read timeout, at most one hour. Unset or disabled
+            read timeouts use one hour.
 
         Raises
         ------
@@ -1020,7 +1024,7 @@ class _DocumentsSender:
         """Instantiate DocumentsBodyPart with Document's content."""
         return DocumentsBodyPart.model_validate(
             {
-                "content-type": Mimetypes.get_mimetype(cast("str", document.uri)),
+                "content-type": _document_content_type(document),
                 "content-disposition": {
                     "type": "attachment",
                     "filename": document.uri,
@@ -1180,9 +1184,9 @@ class AsyncDocumentsService:
             A per-request HTTP timeout, applied to each request independently.
             A commit that times out leaves the outcome unknown: the write may
             have been applied. The library's own transaction is limited to the
-            number of requests times the read timeout, at most one hour (one
-            hour also without a read timeout); a longer load belongs in
-            ``WriteDocumentsJob``.
+            number of requests times the explicit per-call read timeout, at most
+            one hour (one hour when timeout is unset or has no read timeout).
+            A longer load belongs in ``WriteDocumentsJob``.
 
         Raises
         ------
@@ -1364,7 +1368,7 @@ class AsyncDocumentsService:
             resp = await self._rest.documents.put(
                 uri,
                 cast("bytes", document.content_bytes),
-                content_type=Mimetypes.get_mimetype(uri),
+                content_type=_document_content_type(document),
                 database=params["database"],
                 collections=metadata.collections,
                 quality=metadata.quality,
@@ -1799,7 +1803,8 @@ class AsyncDocumentsService:
         timeout : httpx.Timeout | float | None, default unset
             A per-request HTTP timeout, applied to each request independently.
             A document's own transaction is limited to its patches times the
-            read timeout, at most one hour.
+            explicit per-call read timeout, at most one hour. Unset or disabled
+            read timeouts use one hour.
         concurrency : int, default 8
             The number of documents patched at the same time.
 
@@ -2058,6 +2063,14 @@ def _log_patch(
     )
 
 
+def _document_content_type(document: Document) -> str:
+    """Return the URI's media type, or the document format's default if unknown."""
+    return (
+        Mimetypes.get_mimetype(cast("str", document.uri))
+        or _DOCUMENT_CONTENT_TYPES[cast("DocumentType", document.doc_type).value]
+    )
+
+
 def _own_transaction_time_limit(
     timeout: httpx.Timeout | float | UnsetType | None,
     requests: int,
@@ -2066,8 +2079,8 @@ def _own_transaction_time_limit(
 
     The requests times the read timeout, kept between the minimum and the
     maximum: long enough for every request to use its timeout, short enough
-    that a crashed process does not hold locks for long. A call without a read
-    timeout (None) gets the maximum.
+    that a crashed process does not hold locks for long. An unset timeout or a
+    call without a read timeout gets the maximum.
     """
     read_timeout = _read_timeout_seconds(timeout)
     if read_timeout is None:
@@ -2081,8 +2094,7 @@ def _read_timeout_seconds(
 ) -> float | None:
     """Return the read timeout of a call in seconds, None when it has none."""
     if isinstance(timeout, UnsetType):
-        # ponytail: assumes the client's default read timeout when the call gives none
-        return _DEFAULT_READ_TIMEOUT_SECONDS
+        return None
     if isinstance(timeout, httpx.Timeout):
         return timeout.read
     return timeout

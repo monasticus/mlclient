@@ -7,10 +7,19 @@ from contextlib import contextmanager
 from uuid import uuid4
 
 import pytest
+from lxml import etree
 
 from mlclient import AsyncMLClient, MLClient
 from mlclient.exceptions import MarkLogicError
-from mlclient.models import Metadata, MetadataDocument, Permission, XMLDocument
+from mlclient.models import (
+    BinaryDocument,
+    JSONDocument,
+    Metadata,
+    MetadataDocument,
+    Permission,
+    TextDocument,
+    XMLDocument,
+)
 from tests.integration.mlclient.services.conftest import (
     READER,
     STORED,
@@ -43,6 +52,84 @@ _EVAL_IN_PRIVILEGE = {
     "action": "http://marklogic.com/xdmp/privileges/xdmp-eval-in",
     "kind": "execute",
 }
+
+
+@pytest.mark.parametrize("asynchronous", [False, True])
+@pytest.mark.parametrize("metadata_reset_ok", [False, True])
+@pytest.mark.parametrize(
+    "document",
+    [
+        XMLDocument(b"<root/>", "/no-extension"),
+        JSONDocument({"answer": 42}, "/no-extension"),
+        BinaryDocument(b"<root/>", "/no-extension"),
+        TextDocument("hello", "/no-extension"),
+    ],
+)
+def test_write_preserves_the_document_type_without_a_uri_extension(
+    ml,
+    documents_database,
+    asynchronous,
+    document,
+    metadata_reset_ok,
+):
+    db, _ = documents_database
+    document = document.copy(
+        uri=f"/typed/{uuid4().hex}{document.uri}",
+        metadata=Metadata(collections=["c-new"]),
+    )
+    if asynchronous:
+
+        async def write():
+            async with AsyncMLClient() as client:
+                await client.documents.write(
+                    document,
+                    database=db,
+                    metadata_reset_ok=metadata_reset_ok,
+                )
+
+        asyncio.run(write())
+    else:
+        ml.documents.write(document, database=db, metadata_reset_ok=metadata_reset_ok)
+
+    stored = ml.documents.read(document.uri, database=db)
+    assert stored.doc_type == document.doc_type
+    if isinstance(document, XMLDocument):
+        assert stored.content.getroot().tag == document.content.getroot().tag
+    else:
+        assert stored.content == document.content
+
+
+@pytest.mark.parametrize("asynchronous", [False, True])
+@pytest.mark.parametrize("body", [b"", b"   "])
+@pytest.mark.parametrize(
+    "document_class",
+    [TextDocument, BinaryDocument],
+)
+def test_write_and_read_preserve_empty_or_whitespace_content(
+    ml,
+    documents_database,
+    asynchronous,
+    body,
+    document_class,
+):
+    db, _ = documents_database
+    suffix = ".txt" if document_class is TextDocument else ".bin"
+    document = document_class(body, f"/empty/{uuid4().hex}{suffix}")
+    if asynchronous:
+
+        async def write():
+            async with AsyncMLClient() as client:
+                await client.documents.write(document, database=db)
+                stored = await client.documents.read(document.uri, database=db)
+                assert stored.doc_type == document.doc_type
+                assert stored.content == document.content
+
+        asyncio.run(write())
+    else:
+        ml.documents.write(document, database=db)
+        stored = ml.documents.read(document.uri, database=db)
+        assert stored.doc_type == document.doc_type
+        assert stored.content == document.content
 
 
 @pytest.fixture(scope="module")
@@ -280,6 +367,69 @@ def test_document_metadata_wins_over_a_preceding_default(ml, documents_database)
     assert stored[uri_default].metadata.quality == 5
     assert stored[uri_own].metadata.collections == ["c-own"]
     assert stored[uri_own].metadata.quality == 0
+
+
+@pytest.mark.asyncio
+async def test_lxml_document_roundtrip_and_copy(documents_database):
+    db, _ = documents_database
+    uri = f"/lxml/{uuid4().hex}.xml"
+    root = etree.fromstring(
+        b'<catalog xmlns="urn:catalog"><!--note--><?status ready?>'
+        b"<name>Tea</name><stock>3</stock></catalog>",
+    )
+    async with AsyncMLClient() as client:
+        try:
+            await client.documents.write(XMLDocument(root, uri), database=db)
+            document = await client.documents.read(uri, database=db)
+            assert isinstance(document.content, etree._ElementTree)
+            assert document.xpath("p:name/text()", p="urn:catalog") == ["Tea"]
+            assert document.xpath("count(p:stock)", p="urn:catalog") == 1.0
+            assert document.xpath("boolean(p:stock > 0)", p="urn:catalog") is True
+            assert document.xpath("count(/p:catalog/comment())", p="urn:catalog") == 1.0
+            assert (
+                document.xpath(
+                    "count(/p:catalog/processing-instruction())",
+                    p="urn:catalog",
+                )
+                == 1.0
+            )
+
+            cloned = document.copy()
+            cloned.xpath("p:stock", p="urn:catalog")[0].text = "4"
+            await client.documents.write(cloned.invalidate(), database=db)
+
+            stored = await client.documents.read(uri, database=db)
+            assert stored.xpath("p:stock/text()", p="urn:catalog") == ["4"]
+            assert document.xpath("p:stock/text()", p="urn:catalog") == ["3"]
+        finally:
+            await client.documents.delete(uri, database=db)
+
+
+def test_lxml_metadata_xml_roundtrip(ml, documents_database):
+    db, _ = documents_database
+    uri = f"/lxml/{uuid4().hex}.xml"
+    metadata = Metadata(
+        collections=["lxml"],
+        permissions=[READER, WRITER],
+        properties={"text": "café", "count": 2, "nested": {"items": [True, None]}},
+        quality=2,
+        metadata_values={"tag": "żółć"},
+    )
+    try:
+        response = ml.rest.documents.put(
+            uri,
+            "<root/>",
+            content_type="application/xml",
+            metadata=metadata.to_xml_string(indent=2),
+            database=db,
+        )
+        response.raise_for_status()
+
+        document = ml.documents.read(uri, category="metadata", database=db)
+
+        assert document.metadata == metadata
+    finally:
+        ml.documents.delete(uri, database=db)
 
 
 def _documents(

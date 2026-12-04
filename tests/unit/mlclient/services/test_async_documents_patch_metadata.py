@@ -8,8 +8,10 @@ import pytest_asyncio
 import respx
 
 from mlclient import AsyncMLClient
+from mlclient._options import UNSET
 from mlclient.exceptions import MarkLogicError, PartialPatchError, WrongParametersError
 from mlclient.models import Permission
+from tests.utils.ml_mockers import MLRespXMocker
 
 DOCUMENTS_URL = "http://localhost:8000/v1/documents"
 TRANSACTIONS_URL = "http://localhost:8000/v1/transactions"
@@ -38,17 +40,15 @@ async def ml():
         yield client
 
 
-def _patched(route):
-    return [
-        (dict(call.request.url.params.multi_items()), json.loads(call.request.content))
-        for call in route.calls
-    ]
-
-
 @pytest.mark.asyncio
 @respx.mock
 async def test_patch_metadata_modifies_every_category_in_one_patch(ml):
-    route = respx.patch(DOCUMENTS_URL).mock(return_value=httpx.Response(204))
+    ml_mocker = MLRespXMocker(use_router=False)
+    ml_mocker.with_url(DOCUMENTS_URL)
+    ml_mocker.with_method("PATCH")
+    ml_mocker.with_response_code(204)
+    ml_mocker.with_empty_response_body()
+    route = ml_mocker.mock_response()
 
     await ml.documents.patch_metadata(
         "/a.json",
@@ -123,7 +123,12 @@ async def test_patch_metadata_modifies_every_category_in_one_patch(ml):
 @pytest.mark.asyncio
 @respx.mock
 async def test_patch_metadata_replaces_categories(ml):
-    route = respx.patch(DOCUMENTS_URL).mock(return_value=httpx.Response(204))
+    ml_mocker = MLRespXMocker(use_router=False)
+    ml_mocker.with_url(DOCUMENTS_URL)
+    ml_mocker.with_method("PATCH")
+    ml_mocker.with_response_code(204)
+    ml_mocker.with_empty_response_body()
+    route = ml_mocker.mock_response()
 
     await ml.documents.patch_metadata(
         "/a.json",
@@ -149,7 +154,12 @@ async def test_patch_metadata_replaces_categories(ml):
 @pytest.mark.asyncio
 @respx.mock
 async def test_patch_metadata_quotes_names_with_double_quotes(ml):
-    route = respx.patch(DOCUMENTS_URL).mock(return_value=httpx.Response(204))
+    ml_mocker = MLRespXMocker(use_router=False)
+    ml_mocker.with_url(DOCUMENTS_URL)
+    ml_mocker.with_method("PATCH")
+    ml_mocker.with_response_code(204)
+    ml_mocker.with_empty_response_body()
+    route = ml_mocker.mock_response()
 
     await ml.documents.patch_metadata("/a.json", delete_collections='say "hi"')
 
@@ -161,7 +171,12 @@ async def test_patch_metadata_quotes_names_with_double_quotes(ml):
 @pytest.mark.asyncio
 @respx.mock
 async def test_patch_metadata_emptying_collections_alone_is_one_patch(ml):
-    route = respx.patch(DOCUMENTS_URL).mock(return_value=httpx.Response(204))
+    ml_mocker = MLRespXMocker(use_router=False)
+    ml_mocker.with_url(DOCUMENTS_URL)
+    ml_mocker.with_method("PATCH")
+    ml_mocker.with_response_code(204)
+    ml_mocker.with_empty_response_body()
+    route = ml_mocker.mock_response()
 
     await ml.documents.patch_metadata("/a.json", collections=[], properties={})
 
@@ -181,20 +196,28 @@ async def test_patch_metadata_emptying_collections_alone_is_one_patch(ml):
 @pytest.mark.asyncio
 @respx.mock
 async def test_patch_metadata_splits_a_possible_emptying_in_own_transaction(ml):
-    create = respx.post(TRANSACTIONS_URL).mock(
-        return_value=httpx.Response(
-            303,
-            headers={"Location": "/v1/transactions/12345"},
-        ),
-    )
-    finish = respx.post(f"{TRANSACTIONS_URL}/12345").mock(
-        return_value=httpx.Response(204),
-    )
-    route = respx.patch(DOCUMENTS_URL).mock(return_value=httpx.Response(204))
+    ml_mocker = MLRespXMocker(use_router=False)
+    ml_mocker.with_url(TRANSACTIONS_URL)
+    ml_mocker.with_method("POST")
+    ml_mocker.with_response_code(303)
+    for name, value in {"Location": "/v1/transactions/12345"}.items():
+        ml_mocker.with_response_header(name, value)
+    ml_mocker.with_empty_response_body()
+    create = ml_mocker.mock_response()
+    ml_mocker.with_url(f"{TRANSACTIONS_URL}/12345")
+    ml_mocker.with_method("POST")
+    ml_mocker.with_response_code(204)
+    ml_mocker.with_empty_response_body()
+    finish = ml_mocker.mock_response()
+    ml_mocker.with_url(DOCUMENTS_URL)
+    ml_mocker.with_method("PATCH")
+    ml_mocker.with_response_code(204)
+    ml_mocker.with_empty_response_body()
+    route = ml_mocker.mock_response()
 
     await ml.documents.patch_metadata("/a.json", delete_collections="c-1", quality=5)
 
-    assert dict(create.calls[0].request.url.params) == {"timeLimit": "120"}
+    assert dict(create.calls[0].request.url.params) == {"timeLimit": "3600"}
     assert _patched(route) == [
         (
             {"uri": "/a.json", "category": "metadata", "txid": "12345"},
@@ -211,17 +234,23 @@ async def test_patch_metadata_splits_a_possible_emptying_in_own_transaction(ml):
 @pytest.mark.asyncio
 @respx.mock
 async def test_patch_metadata_retries_a_split_document_after_a_deadlock(ml):
-    create = respx.post(TRANSACTIONS_URL).mock(
-        return_value=httpx.Response(
-            303,
-            headers={"Location": "/v1/transactions/12345"},
-        ),
-    )
-    finish = respx.post(f"{TRANSACTIONS_URL}/12345").mock(
-        return_value=httpx.Response(204),
-    )
-    route = respx.patch(DOCUMENTS_URL).mock(
-        side_effect=[
+    ml_mocker = MLRespXMocker(use_router=False)
+    ml_mocker.with_url(TRANSACTIONS_URL)
+    ml_mocker.with_method("POST")
+    ml_mocker.with_response_code(303)
+    for name, value in {"Location": "/v1/transactions/12345"}.items():
+        ml_mocker.with_response_header(name, value)
+    ml_mocker.with_empty_response_body()
+    create = ml_mocker.mock_response()
+    ml_mocker.with_url(f"{TRANSACTIONS_URL}/12345")
+    ml_mocker.with_method("POST")
+    ml_mocker.with_response_code(204)
+    ml_mocker.with_empty_response_body()
+    finish = ml_mocker.mock_response()
+    ml_mocker.with_url(DOCUMENTS_URL)
+    ml_mocker.with_method("PATCH")
+    route = ml_mocker.with_patch_side_effect(
+        [
             httpx.Response(503, json=DEADLOCK_BODY),
             httpx.Response(204),
             httpx.Response(204),
@@ -241,16 +270,24 @@ async def test_patch_metadata_retries_a_split_document_after_a_deadlock(ml):
 @pytest.mark.asyncio
 @respx.mock
 async def test_patch_metadata_reports_a_deadlock_repeated_on_every_attempt(ml):
-    create = respx.post(TRANSACTIONS_URL).mock(
-        return_value=httpx.Response(
-            303,
-            headers={"Location": "/v1/transactions/12345"},
-        ),
-    )
-    respx.post(f"{TRANSACTIONS_URL}/12345").mock(return_value=httpx.Response(204))
-    respx.patch(DOCUMENTS_URL).mock(
-        return_value=httpx.Response(503, json=DEADLOCK_BODY),
-    )
+    ml_mocker = MLRespXMocker(use_router=False)
+    ml_mocker.with_url(TRANSACTIONS_URL)
+    ml_mocker.with_method("POST")
+    ml_mocker.with_response_code(303)
+    for name, value in {"Location": "/v1/transactions/12345"}.items():
+        ml_mocker.with_response_header(name, value)
+    ml_mocker.with_empty_response_body()
+    create = ml_mocker.mock_response()
+    ml_mocker.with_url(f"{TRANSACTIONS_URL}/12345")
+    ml_mocker.with_method("POST")
+    ml_mocker.with_response_code(204)
+    ml_mocker.with_empty_response_body()
+    ml_mocker.mock_response()
+    ml_mocker.with_url(DOCUMENTS_URL)
+    ml_mocker.with_method("PATCH")
+    ml_mocker.with_response_code(503)
+    ml_mocker.with_response_body(DEADLOCK_BODY)
+    ml_mocker.mock_response()
 
     with pytest.raises(PartialPatchError) as err:
         await ml.documents.patch_metadata(
@@ -266,17 +303,23 @@ async def test_patch_metadata_reports_a_deadlock_repeated_on_every_attempt(ml):
 @pytest.mark.asyncio
 @respx.mock
 async def test_patch_metadata_rolls_back_a_split_document_that_fails(ml):
-    respx.post(TRANSACTIONS_URL).mock(
-        return_value=httpx.Response(
-            303,
-            headers={"Location": "/v1/transactions/12345"},
-        ),
-    )
-    finish = respx.post(f"{TRANSACTIONS_URL}/12345").mock(
-        return_value=httpx.Response(204),
-    )
-    respx.patch(DOCUMENTS_URL).mock(
-        side_effect=[httpx.Response(204), httpx.Response(404, json=NOT_FOUND_BODY)],
+    ml_mocker = MLRespXMocker(use_router=False)
+    ml_mocker.with_url(TRANSACTIONS_URL)
+    ml_mocker.with_method("POST")
+    ml_mocker.with_response_code(303)
+    for name, value in {"Location": "/v1/transactions/12345"}.items():
+        ml_mocker.with_response_header(name, value)
+    ml_mocker.with_empty_response_body()
+    ml_mocker.mock_response()
+    ml_mocker.with_url(f"{TRANSACTIONS_URL}/12345")
+    ml_mocker.with_method("POST")
+    ml_mocker.with_response_code(204)
+    ml_mocker.with_empty_response_body()
+    finish = ml_mocker.mock_response()
+    ml_mocker.with_url(DOCUMENTS_URL)
+    ml_mocker.with_method("PATCH")
+    ml_mocker.with_patch_side_effect(
+        [httpx.Response(204), httpx.Response(404, json=NOT_FOUND_BODY)],
     )
 
     with pytest.raises(PartialPatchError) as err:
@@ -290,15 +333,28 @@ async def test_patch_metadata_rolls_back_a_split_document_that_fails(ml):
 @pytest.mark.asyncio
 @respx.mock
 async def test_patch_metadata_reports_each_document_outcome(ml):
-    respx.patch(DOCUMENTS_URL, params={"uri": "/a.json"}).mock(
-        return_value=httpx.Response(204),
-    )
-    respx.patch(DOCUMENTS_URL, params={"uri": "/b.json"}).mock(
-        return_value=httpx.Response(404, json=NOT_FOUND_BODY),
-    )
-    not_sent = respx.patch(DOCUMENTS_URL, params={"uri": "/c.json"}).mock(
-        return_value=httpx.Response(204),
-    )
+    ml_mocker = MLRespXMocker(use_router=False)
+    ml_mocker.with_url(DOCUMENTS_URL)
+    ml_mocker.with_method("PATCH")
+    for name, value in {"uri": "/a.json"}.items():
+        ml_mocker.with_request_param(name, value)
+    ml_mocker.with_response_code(204)
+    ml_mocker.with_empty_response_body()
+    ml_mocker.mock_response()
+    ml_mocker.with_url(DOCUMENTS_URL)
+    ml_mocker.with_method("PATCH")
+    for name, value in {"uri": "/b.json"}.items():
+        ml_mocker.with_request_param(name, value)
+    ml_mocker.with_response_code(404)
+    ml_mocker.with_response_body(NOT_FOUND_BODY)
+    ml_mocker.mock_response()
+    ml_mocker.with_url(DOCUMENTS_URL)
+    ml_mocker.with_method("PATCH")
+    for name, value in {"uri": "/c.json"}.items():
+        ml_mocker.with_request_param(name, value)
+    ml_mocker.with_response_code(204)
+    ml_mocker.with_empty_response_body()
+    not_sent = ml_mocker.mock_response()
 
     with pytest.raises(PartialPatchError) as err:
         await ml.documents.patch_metadata(
@@ -320,11 +376,12 @@ async def test_patch_metadata_reports_each_document_outcome(ml):
 
 @pytest.mark.asyncio
 @respx.mock
-async def test_patch_metadata_reports_an_unexpected_error_as_unknown(ml, mocker):
-    respx.patch(DOCUMENTS_URL).mock(return_value=httpx.Response(204))
-    mocker.patch(
-        "mlclient.services.documents.MLResponseParser.raise_for_status",
-        side_effect=[None, ValueError("unexpected")],
+async def test_patch_metadata_reports_an_unexpected_error_as_unknown(ml):
+    ml_mocker = MLRespXMocker(use_router=False)
+    ml_mocker.with_url(DOCUMENTS_URL)
+    ml_mocker.with_method("PATCH")
+    ml_mocker.with_patch_side_effect(
+        [httpx.Response(204), ValueError("unexpected")],
     )
 
     with pytest.raises(PartialPatchError) as err:
@@ -342,7 +399,10 @@ async def test_patch_metadata_reports_an_unexpected_error_as_unknown(ml, mocker)
 @pytest.mark.asyncio
 @respx.mock
 async def test_patch_metadata_reports_a_request_without_answer_as_unknown(ml):
-    respx.patch(DOCUMENTS_URL).mock(side_effect=httpx.ReadTimeout("timed out"))
+    ml_mocker = MLRespXMocker(use_router=False)
+    ml_mocker.with_url(DOCUMENTS_URL)
+    ml_mocker.with_method("PATCH")
+    ml_mocker.with_patch_side_effect(httpx.ReadTimeout("timed out"))
 
     with pytest.raises(PartialPatchError) as err:
         await ml.documents.patch_metadata(["/a.json", "/b.json"], quality=2)
@@ -356,9 +416,12 @@ async def test_patch_metadata_reports_a_request_without_answer_as_unknown(ml):
 @pytest.mark.asyncio
 @respx.mock
 async def test_patch_metadata_in_caller_transaction_raises_the_error(ml):
-    route = respx.patch(DOCUMENTS_URL).mock(
-        return_value=httpx.Response(404, json=NOT_FOUND_BODY),
-    )
+    ml_mocker = MLRespXMocker(use_router=False)
+    ml_mocker.with_url(DOCUMENTS_URL)
+    ml_mocker.with_method("PATCH")
+    ml_mocker.with_response_code(404)
+    ml_mocker.with_response_body(NOT_FOUND_BODY)
+    route = ml_mocker.mock_response()
 
     with pytest.raises(MarkLogicError):
         await ml.documents.patch_metadata(
@@ -466,7 +529,12 @@ async def test_patch_metadata_rejects_invalid_values(
 @pytest.mark.asyncio
 @respx.mock
 async def test_patch_metadata_logs_the_requests(ml, caplog):
-    respx.patch(DOCUMENTS_URL).mock(return_value=httpx.Response(204))
+    ml_mocker = MLRespXMocker(use_router=False)
+    ml_mocker.with_url(DOCUMENTS_URL)
+    ml_mocker.with_method("PATCH")
+    ml_mocker.with_response_code(204)
+    ml_mocker.with_empty_response_body()
+    ml_mocker.mock_response()
 
     with caplog.at_level(logging.DEBUG, logger="mlclient.services.documents"):
         await ml.documents.patch_metadata(["/a.json", "/b.json"], quality=1)
@@ -487,16 +555,30 @@ async def test_patch_metadata_logs_the_requests(ml, caplog):
         (4000, "3600"),
         (httpx.Timeout(5, read=None), "3600"),
         (None, "3600"),
+        (UNSET, "3600"),
     ],
 )
 @pytest.mark.asyncio
 @respx.mock
 async def test_patch_metadata_own_transaction_time_limit(ml, timeout, time_limit):
-    create = respx.post(TRANSACTIONS_URL).mock(
-        return_value=httpx.Response(303, headers={"Location": "/v1/transactions/1"}),
-    )
-    respx.post(f"{TRANSACTIONS_URL}/1").mock(return_value=httpx.Response(204))
-    respx.patch(DOCUMENTS_URL).mock(return_value=httpx.Response(204))
+    ml_mocker = MLRespXMocker(use_router=False)
+    ml_mocker.with_url(TRANSACTIONS_URL)
+    ml_mocker.with_method("POST")
+    ml_mocker.with_response_code(303)
+    for name, value in {"Location": "/v1/transactions/1"}.items():
+        ml_mocker.with_response_header(name, value)
+    ml_mocker.with_empty_response_body()
+    create = ml_mocker.mock_response()
+    ml_mocker.with_url(f"{TRANSACTIONS_URL}/1")
+    ml_mocker.with_method("POST")
+    ml_mocker.with_response_code(204)
+    ml_mocker.with_empty_response_body()
+    ml_mocker.mock_response()
+    ml_mocker.with_url(DOCUMENTS_URL)
+    ml_mocker.with_method("PATCH")
+    ml_mocker.with_response_code(204)
+    ml_mocker.with_empty_response_body()
+    ml_mocker.mock_response()
 
     await ml.documents.patch_metadata(
         "/a.json",
@@ -526,11 +608,24 @@ async def test_patch_metadata_splits_only_when_an_emptying_meets_a_write(
     changes,
     patches,
 ):
-    respx.post(TRANSACTIONS_URL).mock(
-        return_value=httpx.Response(303, headers={"Location": "/v1/transactions/1"}),
-    )
-    respx.post(f"{TRANSACTIONS_URL}/1").mock(return_value=httpx.Response(204))
-    route = respx.patch(DOCUMENTS_URL).mock(return_value=httpx.Response(204))
+    ml_mocker = MLRespXMocker(use_router=False)
+    ml_mocker.with_url(TRANSACTIONS_URL)
+    ml_mocker.with_method("POST")
+    ml_mocker.with_response_code(303)
+    for name, value in {"Location": "/v1/transactions/1"}.items():
+        ml_mocker.with_response_header(name, value)
+    ml_mocker.with_empty_response_body()
+    ml_mocker.mock_response()
+    ml_mocker.with_url(f"{TRANSACTIONS_URL}/1")
+    ml_mocker.with_method("POST")
+    ml_mocker.with_response_code(204)
+    ml_mocker.with_empty_response_body()
+    ml_mocker.mock_response()
+    ml_mocker.with_url(DOCUMENTS_URL)
+    ml_mocker.with_method("PATCH")
+    ml_mocker.with_response_code(204)
+    ml_mocker.with_empty_response_body()
+    route = ml_mocker.mock_response()
 
     await ml.documents.patch_metadata("/a.json", **changes)
 
@@ -560,7 +655,10 @@ async def test_patch_metadata_lets_requests_in_flight_finish(ml):
         await asyncio.sleep(0.01)
         return httpx.Response(204)
 
-    route = respx.patch(DOCUMENTS_URL).mock(side_effect=answer)
+    ml_mocker = MLRespXMocker(use_router=False)
+    ml_mocker.with_url(DOCUMENTS_URL)
+    ml_mocker.with_method("PATCH")
+    route = ml_mocker.with_patch_side_effect(answer)
 
     with pytest.raises(PartialPatchError) as err:
         await ml.documents.patch_metadata(
@@ -578,7 +676,12 @@ async def test_patch_metadata_lets_requests_in_flight_finish(ml):
 @pytest.mark.asyncio
 @respx.mock
 async def test_patch_metadata_replaces_properties_with_new_ones(ml):
-    route = respx.patch(DOCUMENTS_URL).mock(return_value=httpx.Response(204))
+    ml_mocker = MLRespXMocker(use_router=False)
+    ml_mocker.with_url(DOCUMENTS_URL)
+    ml_mocker.with_method("PATCH")
+    ml_mocker.with_response_code(204)
+    ml_mocker.with_empty_response_body()
+    route = ml_mocker.mock_response()
 
     await ml.documents.patch_metadata("/a.json", properties={"only": {"n": 1}})
 
@@ -612,7 +715,12 @@ async def test_patch_metadata_rejects_emptying_collections_of_a_temporal_documen
 @pytest.mark.asyncio
 @respx.mock
 async def test_patch_metadata_replaces_collections_of_a_temporal_document(ml):
-    route = respx.patch(DOCUMENTS_URL).mock(return_value=httpx.Response(204))
+    ml_mocker = MLRespXMocker(use_router=False)
+    ml_mocker.with_url(DOCUMENTS_URL)
+    ml_mocker.with_method("PATCH")
+    ml_mocker.with_response_code(204)
+    ml_mocker.with_empty_response_body()
+    route = ml_mocker.mock_response()
 
     await ml.documents.patch_metadata(
         "/a.json",
@@ -642,7 +750,12 @@ async def test_patch_metadata_rejects_a_name_with_both_quotes(ml):
 @pytest.mark.asyncio
 @respx.mock
 async def test_patch_metadata_in_caller_transaction_patches_every_document(ml):
-    route = respx.patch(DOCUMENTS_URL).mock(return_value=httpx.Response(204))
+    ml_mocker = MLRespXMocker(use_router=False)
+    ml_mocker.with_url(DOCUMENTS_URL)
+    ml_mocker.with_method("PATCH")
+    ml_mocker.with_response_code(204)
+    ml_mocker.with_empty_response_body()
+    route = ml_mocker.mock_response()
 
     await ml.documents.patch_metadata(["/a.json", "/b.json"], quality=1, txid="777")
 
@@ -650,4 +763,65 @@ async def test_patch_metadata_in_caller_transaction_patches_every_document(ml):
     assert [call.request.url.params["uri"] for call in route.calls] == [
         "/a.json",
         "/b.json",
+    ]
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("collections", [(), iter(())])
+@respx.mock
+async def test_patch_metadata_rejects_empty_iterables_for_temporal_collections(
+    ml,
+    collections,
+):
+    with pytest.raises(
+        WrongParametersError,
+        match=r"collections=\[\] cannot be patched",
+    ):
+        await ml.documents.patch_metadata(
+            "/a.json",
+            collections=collections,
+            temporal_collection="tc",
+        )
+
+
+@pytest.mark.asyncio
+@respx.mock
+@pytest.mark.parametrize(
+    ("changes", "select"),
+    [
+        ({"collections": iter(())}, "/array-node('collections')/node()"),
+        ({"properties": {"removed": None}}, "/properties/node()"),
+    ],
+)
+async def test_patch_metadata_normalizes_categories_before_splitting_emptying(
+    ml, changes, select,
+):
+    ml_mocker = MLRespXMocker(use_router=False)
+    ml_mocker.with_url(TRANSACTIONS_URL)
+    ml_mocker.with_response_code(303)
+    ml_mocker.with_response_header("Location", "/v1/transactions/1")
+    ml_mocker.with_empty_response_body()
+    ml_mocker.mock_post()
+    ml_mocker.with_url(f"{TRANSACTIONS_URL}/1")
+    ml_mocker.with_response_code(204)
+    ml_mocker.with_empty_response_body()
+    ml_mocker.mock_post()
+    ml_mocker.with_url(DOCUMENTS_URL)
+    ml_mocker.with_response_code(204)
+    ml_mocker.with_empty_response_body()
+    route = ml_mocker.mock_patch()
+
+    await ml.documents.patch_metadata("/a.json", **changes, quality=1)
+
+    assert route.call_count == 2
+    assert [body for _, body in _patched(route)] == [
+        {"patch": [{"delete": {"select": select}}]},
+        {"patch": [{"replace": {"select": "/quality", "content": 1}}]},
+    ]
+
+
+def _patched(route):
+    return [
+        (dict(call.request.url.params.multi_items()), json.loads(call.request.content))
+        for call in route.calls
     ]

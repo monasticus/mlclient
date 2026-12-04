@@ -6,9 +6,10 @@ shown. These recipes use stable document, client and XQuery APIs.
 ## Replace a collection without rewriting content
 
 A data cleanup often changes classification rather than document content.
-Read the complete metadata, modify its collection membership, and write a
-metadata-only document. Keeping the read and write in a transaction avoids a
-separate uncoordinated read/modify/write sequence.
+Read the document's collections, replace one, and write a metadata-only
+document that gives only collections: every other category is kept. Keeping
+the read and write in a transaction stops another client from changing the
+collections in between.
 
 ```python
 --8<-- "examples/collections.py"

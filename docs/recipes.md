@@ -6,10 +6,9 @@ shown. These recipes use stable document, client and XQuery APIs.
 ## Replace a collection without rewriting content
 
 A data cleanup often changes classification rather than document content.
-Read the document's collections, replace one, and write a metadata-only
-document that gives only collections: every other category is kept. Keeping
-the read and write in a transaction stops another client from changing the
-collections in between.
+`patch_metadata` sends the change itself, one request per document: nothing is
+read, and every other collection and metadata category stays as it is. A
+document that is not in `old` still gets `new`.
 
 ```python
 --8<-- "examples/collections.py"
@@ -22,19 +21,14 @@ from mlclient import MLClient
 from collections_recipe import replace_collection
 
 with MLClient() as ml:
-    changed = replace_collection(ml, "/invoices/42.json", "pending", "processed")
-    print(changed)
+    replace_collection(ml, ["/invoices/42.json", "/invoices/43.json"], "pending", "processed")
 ```
 
-Save the first block as `collections_recipe.py`. The operation preserves content
-and other metadata by reading all metadata categories before updating. It returns
-`False` when the old collection is absent or the names are equal. A blank new
-collection name is rejected before opening a transaction.
-
-A successful context-manager exit commits; an exception rolls back. For a large
-migration, use a deliberate batch size and checkpoint strategy rather than one
-unbounded transaction. See [document models](guides/documents.md) and
-[transactions](guides/transactions.md).
+Save the first block as `collections_recipe.py`. Equal names are rejected
+before any request. Each document is patched on its own: when one fails, the
+raised `PartialPatchError` lists which documents were patched and which were
+not. For many documents use the [async client](guides/async.md), which patches
+several at a time. See [documents](guides/documents.md).
 
 ## Evaluate queries across databases concurrently
 

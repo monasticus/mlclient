@@ -1,6 +1,7 @@
+import pytest
 import respx
 
-from mlclient.exceptions import MarkLogicError
+from mlclient.exceptions import MarkLogicError, WrongParametersError
 from mlclient.jobs import WriteDocumentsJob
 from mlclient.models import XMLDocument
 from tests.utils import resources as resources_utils
@@ -36,6 +37,37 @@ def test_basic_job_with_documents_input():
     assert job.report.completed == 5
     assert job.report.successful == 5
     assert job.report.failed == 0
+
+
+@respx.mock
+def test_job_rejects_a_uri_given_twice_before_any_request():
+    job = WriteDocumentsJob()
+    job.with_documents_input(
+        [XMLDocument(b"<a/>", "/a.xml"), XMLDocument(b"<b/>", "/a.xml")],
+    )
+
+    with pytest.raises(WrongParametersError, match=r"URI \[/a.xml\] appears twice"):
+        job.run_sync()
+
+    assert respx.calls.call_count == 0
+    assert job.report.completed == 0
+
+
+@respx.mock
+def test_job_keeping_metadata_writes_through_the_keeping_paths():
+    mocker = MLRespXMocker(use_router=False, strict_params=True)
+    mocker.with_url("http://localhost:8000/v1/documents")
+    mocker.with_request_param("uri", "/a.xml")
+    mocker.with_response_code(201)
+    mocker.with_empty_response_body()
+    put = mocker.mock_put()
+
+    job = WriteDocumentsJob(metadata_reset_ok=False)
+    job.with_documents_input([XMLDocument(b"<a/>", "/a.xml")])
+    job.run_sync()
+
+    assert put.call_count == 1
+    assert job.report.successful == 1
 
 
 @ml_mocker.router

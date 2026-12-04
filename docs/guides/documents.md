@@ -2,9 +2,10 @@
 
 `ml.documents` is the higher-level
 [DocumentsService][mlclient.services.DocumentsService] for
-`/v1/documents`. It exposes three operations - `read`, `write` (create or update)
-and `delete` - that work with typed [`Document`][mlclient.models.Document] models instead of raw multipart
-bodies, and `exists` to check a single URI without downloading the document.
+`/v1/documents`. It exposes `read`, `write` (create or update), `delete` and
+`patch_metadata` (change metadata without reading it), all working with typed
+[`Document`][mlclient.models.Document] models instead of raw multipart bodies,
+and `exists` to check a single URI without downloading the document.
 
 `read`, `write` and `delete` accept one URI or many. Every operation takes an
 optional `database` and a `txid` to run inside a [transaction](transactions.md).
@@ -55,6 +56,19 @@ extension would mislead the inference (`.log` text, `.dat` binary):
 `Document.metadata_update` builds a [`MetadataDocument`][mlclient.models.MetadataDocument] for a metadata-only
 change - see [Update only the metadata](#update-only-the-metadata).
 
+`doc.copy` returns a new document with any of `content`, `uri`, `metadata` or
+`temporal_collection` replaced. `doc.copy(metadata=None)` drops the metadata, so
+writing the copy changes the content only - otherwise the metadata you read
+is written back, undoing changes made since:
+
+```python
+>>> doc = Document.create("/doc-1.xml", "<root/>", metadata=Metadata(quality=2))
+>>> doc.copy(uri="/doc-1-copy.xml").metadata.quality
+2
+>>> doc.copy(metadata=None).metadata.given
+frozenset()
+```
+
 ### Inspecting a document
 
 Whatever the subclass, the same accessors read it back. `content` is typed per
@@ -82,31 +96,79 @@ subclass (`dict` for JSON, `ElementTree` for XML); `content_string` and
 [`Metadata`][mlclient.models.Metadata] holds the five categories MarkLogic keeps beside a document:
 `collections`, `permissions`, `properties`, `quality` and `metadata_values`.
 
-### Structured metadata
+### Given and unknown categories
 
-Build it field by field:
+A `Metadata` knows which categories it gives. A category you do not set is
+unknown: its attribute is `None`, and [`write`](#write-create-or-update) keeps
+what the database has for it.
 
 ```python
 >>> from mlclient.models import Metadata
 
 >>> metadata = Metadata(collections=["some-collection"], quality=2)
+>>> metadata.collections
+['some-collection']
+>>> metadata.permissions is None
+True
+>>> metadata.given
+frozenset({'collections', 'quality'})
 >>> metadata.to_json()
-{'collections': ['some-collection'], 'permissions': [], 'properties': {}, 'quality': 2, 'metadataValues': {}}
+{'collections': ['some-collection'], 'quality': 2}
 ```
+
+Metadata read from the database gives all five categories. Assigning an
+attribute gives that category; an empty value (`[]`, `{}`) gives it empty.
+
+### Changing categories
+
+Verbs change one category in place: `add_collections`, `delete_collections`,
+`put_properties`, `delete_properties`, `put_metadata_values`,
+`delete_metadata_values`, and for permissions:
+
+| Verb | Effect |
+|---|---|
+| `add_permissions({"role": "read"})` | adds the capabilities to the role, keeping its others |
+| `put_permissions({"role": ["read"]})` | sets the role's capabilities exactly; `[]` removes the role |
+| `delete_permissions("role")` | removes whole roles |
+
+```python
+>>> from mlclient.models import Permission
+
+>>> metadata = Metadata(permissions=[Permission("app-reader", {Permission.READ})])
+>>> metadata.add_permissions({"app-writer": "update"})
+>>> metadata.put_permissions({"app-reader": ["read", "update"]})
+>>> metadata.permissions
+[Permission(role_name='app-reader', capabilities={'read', 'update'}), Permission(role_name='app-writer', capabilities={'update'})]
+```
+
+A verb on an unknown category raises `ValueError`: it cannot add to values it
+has not seen. Read the document with its metadata first, or send the change
+with [`patch_metadata`](#change-metadata-without-reading).
+
+A [`Permission`][mlclient.models.Permission] is immutable; build a new one to
+change it.
+
+### Equality
+
+Two `Metadata` are equal when they give the same categories with the same
+values. `Metadata(collections=["a"])` is not equal to the five categories read
+back from the database, even when the others are defaults.
 
 ### Raw metadata
 
 When you already hold a JSON or XML metadata payload, pass it as `raw` - the
-format is auto-detected and parsing is deferred until a field is read:
+format is auto-detected; the categories it contains are the given ones:
 
 ```python
 >>> metadata = Metadata(raw=b'{"collections": ["some-collection"]}')
->>> metadata.collections()
+>>> metadata.collections
 ['some-collection']
 ```
 
 `Document.create(..., metadata=...)` accepts a [`Metadata`][mlclient.models.Metadata], or the raw `bytes` /
 `str` payload directly - see [Write with raw metadata](#write-with-raw-metadata).
+Passing a `Metadata` to a document copies it: changing the original later does
+not change the document.
 
 ## Read
 
@@ -197,8 +259,10 @@ the requested metadata categories:
 >>> doc.content_string is None
 True
 
->>> doc.metadata.collections()
+>>> doc.metadata.collections
 ['some-collection']
+>>> doc.metadata.quality is None
+True
 ```
 
 ### Stream a large URI list
@@ -269,32 +333,62 @@ services support the same scoping syntax.
 
 ## Write (create or update)
 
-`write` accepts one [`Document`][mlclient.models.Document], one [`Metadata`][mlclient.models.Metadata] (default metadata for a batch),
-or a list mixing both.
+`write` sends a state: each document's content and the metadata it gives. The
+rule for every metadata category:
+
+| The document's metadata | After `write` |
+|---|---|
+| does not give the category (`None`) | the database keeps what it has |
+| gives it with values | the category is exactly those values |
+| gives it empty (`[]`, `{}`) | the category is emptied |
+
+For a document stored with collections `['c1', 'c2']` and quality 3:
+
+```python
+>>> doc = Document.create("/doc-1.xml", "<root/>", metadata=Metadata(collections=["a"]))
+>>> with MLClient() as ml:
+...     ml.documents.write(doc)
+...     ml.documents.read("/doc-1.xml", category="metadata").metadata.to_json()
+{'collections': ['a'], 'permissions': [...], 'properties': {...}, 'quality': 3, 'metadataValues': {...}}
+```
+
+`write` accepts one [`Document`][mlclient.models.Document] or a list of them
+and returns `None`. The call is all or nothing; a write that needs more than
+one request runs in a transaction. See
+[How `write` sends documents](../advanced/writing-documents.md) for the
+requests it sends, their cost, temporal documents and the read permission it
+relies on.
 
 ### Write content
 
-```python
->>> from mlclient.models import Document
+A document without metadata changes the content only:
 
+```python
 >>> doc = Document.create("/doc-1.xml", "<root><child>data</child></root>")
 >>> with MLClient() as ml:
 ...     ml.documents.write(doc)
 ```
 
-### Write content with metadata
+### Write content with some metadata
 
-Attach a [`Metadata`][mlclient.models.Metadata] to the document and both parts are written together:
+Attach a [`Metadata`][mlclient.models.Metadata] giving the categories to set;
+the others are kept:
 
 ```python
 >>> from mlclient.models import Document, Metadata
 
->>> metadata = Metadata(collections=["some-collection"])
->>> doc = Document.create(
-...     "/doc-2.json",
-...     {"root": {"child": "data"}},
-...     metadata=metadata,
-... )
+>>> metadata = Metadata(collections=["some-collection"], quality=2)
+>>> doc = Document.create("/doc-2.json", {"root": {"child": "data"}}, metadata=metadata)
+>>> with MLClient() as ml:
+...     ml.documents.write(doc)
+```
+
+### Empty a category
+
+Give the category empty:
+
+```python
+>>> doc = Document.create("/doc-2.json", {"root": {}}, metadata=Metadata(properties={}))
 >>> with MLClient() as ml:
 ...     ml.documents.write(doc)
 ```
@@ -302,7 +396,8 @@ Attach a [`Metadata`][mlclient.models.Metadata] to the document and both parts a
 ### Write with raw metadata
 
 `metadata` also accepts a raw JSON/XML payload as `bytes` or `str`, skipping the
-[`Metadata`][mlclient.models.Metadata] model entirely:
+[`Metadata`][mlclient.models.Metadata] model entirely; the categories in the
+payload are the given ones:
 
 ```python
 >>> doc = Document.create(
@@ -316,8 +411,8 @@ Attach a [`Metadata`][mlclient.models.Metadata] to the document and both parts a
 
 ### Update only the metadata
 
-`Document.metadata_update` builds a [`MetadataDocument`][mlclient.models.MetadataDocument] that rewrites a
-document's metadata without touching its content body:
+`Document.metadata_update` builds a [`MetadataDocument`][mlclient.models.MetadataDocument] that changes the
+categories it gives without touching the content. The document must exist:
 
 ```python
 >>> metadata = Metadata(collections=["some-collection"])
@@ -326,8 +421,19 @@ document's metadata without touching its content body:
 ...     ml.documents.write(doc)
 ```
 
-For a read-modify-write that preserves the other categories, see the
-[collection update recipe](../recipes.md#replace-a-collection-without-rewriting-content).
+### Read, modify and write
+
+A read and a write are two calls; another client can change the document in
+between. Wrap both in a [transaction](transactions.md), or send the change
+itself with [`patch_metadata`](#change-metadata-without-reading):
+
+```python
+>>> with MLClient() as ml:
+...     with ml.transaction() as txn:
+...         doc = ml.documents.read("/doc-2.json", category="metadata", **txn)
+...         doc.metadata.add_collections("reviewed")
+...         ml.documents.write(doc, **txn)
+```
 
 ### Write multiple documents
 
@@ -338,18 +444,29 @@ For a read-modify-write that preserves the other categories, see the
 ...     ml.documents.write([doc_1, doc_2])
 ```
 
-### Write with default metadata for a batch
+A URI given twice in one call raises `WrongParametersError` before any request.
 
-A bare [`Metadata`][mlclient.models.Metadata] in the list is default metadata: it applies to every document
-after it that carries none of its own.
+### Bulk loads: `metadata_reset_ok`
+
+Keeping metadata costs a read of the stored metadata. A load that does not
+need it passes `metadata_reset_ok=True`: one bulk request, nothing read, and
+every category a document does not give (or gives empty) goes back to the
+server default. Properties are the exception: MarkLogic keeps them.
+[`WriteDocumentsJob`][mlclient.jobs.WriteDocumentsJob] uses this by default.
+
+A bare [`Metadata`][mlclient.models.Metadata] in the list is default metadata
+for the documents after it that carry none of their own. It needs
+`metadata_reset_ok=True`, and a document with its own metadata ignores it:
 
 ```python
 >>> default_metadata = Metadata(collections=["some-collection"])
 >>> doc_1 = Document.create("/doc-1.xml", "<root><child>data</child></root>")
 >>> doc_2 = Document.create("/doc-2.json", {"root": {"child": "data"}})
 >>> with MLClient() as ml:
-...     ml.documents.write([default_metadata, doc_1, doc_2])
+...     ml.documents.write([default_metadata, doc_1, doc_2], metadata_reset_ok=True)
 ```
+
+Metadata-only documents cannot be written with `metadata_reset_ok=True`.
 
 ### Write to a custom database
 
@@ -358,6 +475,43 @@ after it that carries none of its own.
 >>> with MLClient() as ml:
 ...     ml.documents.write(doc, database="Documents")
 ```
+
+## Change metadata without reading
+
+`write` sends a state; `patch_metadata` sends a change. For a document stored
+with collections `['c1', 'c2']`:
+
+| Call | Collections after |
+|---|---|
+| `write(Document.metadata_update(uri, Metadata(collections=["b"])))` | `['b']` |
+| `patch_metadata(uri, add_collections="b")` | `['c1', 'c2', 'b']` |
+
+`patch_metadata` takes one URI or many and keyword arguments per category: a
+bare category name (`collections=`, `permissions=`, `properties=`, `quality=`,
+`metadata_values=`) replaces it, the verbs (`add_collections`,
+`delete_collections`, `add_permissions`, `put_permissions`,
+`delete_permissions`, `put_properties`, `delete_properties`,
+`put_metadata_values`, `delete_metadata_values`) modify it, with the same
+meaning as on [`Metadata`](#changing-categories). A category cannot be both
+replaced and modified in one call.
+
+```python
+>>> with MLClient() as ml:
+...     ml.documents.patch_metadata(
+...         ["/doc-1.xml", "/doc-2.json"],
+...         delete_collections="pending",
+...         add_collections="processed",
+...         put_permissions={"app-reader": ["read"]},
+...     )
+```
+
+Each document gets one request, atomic for that document, and nothing is
+read. When a document fails, the call stops starting new ones and raises
+[`PartialPatchError`][mlclient.exceptions.PartialPatchError]:
+`patched` lists the documents changed, `failed` maps a URI to its error,
+`unknown` lists documents whose request got no answer, and `not_sent` the rest.
+For many URIs use the [async client](async.md): it patches up to `concurrency`
+documents at a time (8 by default).
 
 ## Delete
 
@@ -452,6 +606,10 @@ snapshot on its own.
 [bitemporal](https://docs.marklogic.com/guide/temporal) document.
 
 ### Write into a temporal collection
+
+Pass `temporal_collection` on every write of a temporal document; MarkLogic
+rejects the write without it. A document's own `temporal_collection` must be
+the same or `None`.
 
 ```python
 >>> doc = Document.create("/doc-1.xml", "<root><child>data</child></root>")

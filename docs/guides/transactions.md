@@ -4,6 +4,9 @@ A multi-statement transaction groups several document, eval or search operations
 
 Spread it with `**` into any content operation to run that operation inside the transaction - it unpacks to `txid` (and `database`, when the transaction was opened against one).
 
+MarkLogic runs the requests of one transaction one at a time, also when an
+[async client](async.md) sends them together.
+
 ## Commit on clean exit
 
 ```python

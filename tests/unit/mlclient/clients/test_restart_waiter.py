@@ -608,7 +608,7 @@ def test_wait_for_restart_completion_retries_after_retryable_status(
 
     waiter.wait_for_restart_completion(
         response=None,
-        timeout=FAST_TIMEOUT,
+        timeout=1.0,
         poll_interval=FAST_POLL_INTERVAL,
         retry=_RESTART_RETRY_STRATEGY,
     )

@@ -29,17 +29,19 @@ import copy
 import json
 import logging
 import re
-import xml.etree.ElementTree as ElemTree
 from abc import ABCMeta, abstractmethod
 from pathlib import Path
 from types import NotImplementedType
-from typing import Callable, ClassVar, TextIO, cast
-from xml.dom import minidom
+from typing import ClassVar, TextIO, cast
 
-import xmltodict
+from lxml import etree
+from lxml.etree import _Element as XmlNode
+from lxml.etree import _ElementTree as XmlTree
 
+from mlclient._xml import parse_xml
 from mlclient.exceptions import InvalidMetadataError
 from mlclient.models.mimetypes import Mimetypes
+from mlclient.models.results import XPathResult
 from mlclient.models.types import DocumentType
 
 logger = logging.getLogger(__name__)
@@ -107,7 +109,7 @@ class Document(metaclass=ABCMeta):
     def create(
         cls,
         uri: str | None = None,
-        content: ElemTree.Element | dict | str | bytes | None = None,
+        content: XmlTree | XmlNode | dict | str | bytes | None = None,
         *,
         doc_type: DocumentType | str | None = None,
         metadata: Metadata | bytes | str | None = None,
@@ -124,7 +126,7 @@ class Document(metaclass=ABCMeta):
 
         Type inference order:
         1. Explicit ``doc_type`` parameter.
-        2. ``ElemTree.Element`` content -> XML.
+        2. ``etree.Element`` content -> XML.
         3. ``dict`` content -> JSON.
         4. ``str`` or ``bytes`` content + ``uri`` -> ``Mimetypes.get_doc_type(uri)``
            (fallback: BINARY when the extension is unrecognised).
@@ -135,7 +137,7 @@ class Document(metaclass=ABCMeta):
         ----------
         uri : str | None, default None
             A document URI.
-        content : ElemTree.Element | dict | str | bytes | None, default None
+        content : etree.Element | dict | str | bytes | None, default None
             A document content.
         doc_type : DocumentType | str | None, default None
             A document type override.
@@ -178,14 +180,14 @@ class Document(metaclass=ABCMeta):
     def xml(
         cls,
         uri: str | None = None,
-        content: ElemTree.Element | str | bytes | None = None,
+        content: XmlTree | XmlNode | str | bytes | None = None,
         *,
         metadata: Metadata | bytes | str | None = None,
         temporal_collection: str | None = None,
     ) -> XMLDocument:
         """Instantiate an XMLDocument.
 
-        Accepts ``ElemTree.Element``, ``str``, or ``bytes`` content.
+        Accepts ``etree.Element``, ``str``, or ``bytes`` content.
         String and bytes are stored as-is; parsing to ElementTree is deferred
         to the first ``.content`` access.
 
@@ -193,7 +195,7 @@ class Document(metaclass=ABCMeta):
         ----------
         uri : str | None, default None
             A document URI.
-        content : ElemTree.Element | str | bytes
+        content : etree.Element | str | bytes
             XML content. Required; ``None`` raises ``TypeError``.
         metadata : Metadata | bytes | str | None, default None
             A document metadata.
@@ -361,16 +363,16 @@ class Document(metaclass=ABCMeta):
     @abstractmethod
     def content(
         self,
-    ) -> ElemTree.ElementTree | dict | str | bytes | None:
+    ) -> XmlTree | dict | str | bytes | None:
         """A document content.
 
         Typed content-bearing implementations narrow this to a non-``None``
-        return type (``ElemTree.ElementTree``, ``dict``, ``str``, ``bytes``).
+        return type (``etree.ElementTree``, ``dict``, ``str``, ``bytes``).
         ``MetadataDocument`` carries no content body and returns ``None``.
 
         Returns
         -------
-        ElemTree.ElementTree | dict | str | bytes | None
+        etree.ElementTree | dict | str | bytes | None
             A document's content, or ``None`` for metadata-only documents.
         """
         raise NotImplementedError
@@ -566,7 +568,7 @@ class JSONDocument(Document):
 class XMLDocument(Document):
     """A Document implementation representing a single MarkLogic XML document.
 
-    Accepts ``ElemTree.Element``, ``str``, or ``bytes`` content.
+    Accepts ``etree.Element``, ``str``, or ``bytes`` content.
     String and bytes are stored as-is; parsing to ``ElementTree`` is deferred
     to the first ``.content`` access.
     """
@@ -575,7 +577,7 @@ class XMLDocument(Document):
 
     def __init__(
         self,
-        content: ElemTree.ElementTree | ElemTree.Element | str | bytes | None,
+        content: XmlTree | XmlNode | str | bytes | None,
         uri: str | None = None,
         metadata: Metadata | bytes | str | None = None,
         temporal_collection: str | None = None,
@@ -587,9 +589,9 @@ class XMLDocument(Document):
             )
             raise TypeError(msg)
         super().__init__(uri, DocumentType.XML, metadata, temporal_collection)
-        if isinstance(content, ElemTree.Element):
-            self._parsed: ElemTree.ElementTree | None = ElemTree.ElementTree(content)
-        elif isinstance(content, ElemTree.ElementTree):
+        if isinstance(content, XmlNode):
+            self._parsed: XmlTree | None = etree.ElementTree(content)
+        elif isinstance(content, XmlTree):
             self._parsed = content
         else:
             self._parsed = None
@@ -599,7 +601,7 @@ class XMLDocument(Document):
         self._content_string: str | None = content if isinstance(content, str) else None
 
     @property
-    def content(self) -> ElemTree.ElementTree:
+    def content(self) -> XmlTree:
         """A parsed ElementTree representation of the XML content.
 
         Parsing from the raw string/bytes form is deferred to the first access
@@ -607,13 +609,13 @@ class XMLDocument(Document):
 
         Returns
         -------
-        ElemTree.ElementTree
+        etree.ElementTree
             The parsed XML content as an ElementTree.
         """
         if self._parsed is None:
             if self._content_bytes is not None:
-                self._parsed = ElemTree.ElementTree(
-                    ElemTree.fromstring(self._content_bytes),
+                self._parsed = etree.ElementTree(
+                    parse_xml(self._content_bytes, keep_comments=True),
                 )
             else:
                 source = self._XML_DECL_RE.sub(
@@ -621,7 +623,7 @@ class XMLDocument(Document):
                     cast("str", self._content_string),
                     count=1,
                 )
-                self._parsed = ElemTree.ElementTree(ElemTree.fromstring(source))
+                self._parsed = etree.ElementTree(parse_xml(source, keep_comments=True))
         return self._parsed
 
     @property
@@ -655,9 +657,12 @@ class XMLDocument(Document):
         """
         if self._content_string is None:
             if self._content_bytes is not None:
-                self._content_string = cast("bytes", self._content_bytes).decode(
-                    "utf-8",
-                )
+                try:
+                    self._content_string = self._content_bytes.decode("utf-8")
+                except UnicodeDecodeError:
+                    self._content_string = self._content_bytes.decode(
+                        self.content.docinfo.encoding,
+                    )
             else:
                 self._content_string = self._serialize_tree().decode("utf-8")
         return self._content_string
@@ -665,29 +670,38 @@ class XMLDocument(Document):
     def _serialize_tree(self) -> bytes:
         """Serialize the parsed ElementTree to UTF-8 bytes with XML declaration."""
         return _normalize_xml_declaration(
-            ElemTree.tostring(
-                cast("ElemTree.Element", self.content.getroot()),
+            etree.tostring(
+                self.content,
                 encoding="UTF-8",
                 xml_declaration=True,
             ),
         )
 
-    def xpath(self, expr: str, **namespaces: str) -> list:
-        """Run an XPath expression against the document content.
+    def xpath(self, expr: str, **namespaces: str) -> XPathResult:
+        """Evaluate XPath 1.0 against the document content.
 
         Parameters
         ----------
         expr : str
-            XPath expression.
+            XPath 1.0 expression.
         **namespaces : str
             Namespace prefix-to-URI mappings used in ``expr``.
 
         Returns
         -------
-        list
-            Matching elements.
+        XPathResult
+            Matching nodes, ordinary strings or namespace bindings, or a scalar
+            str, float or bool.
+
+        Raises
+        ------
+        etree.XPathError
+            If the expression is invalid or a namespace prefix is undefined.
         """
-        return self.content.findall(expr, namespaces or None)
+        return cast(
+            "XPathResult",
+            self.content.xpath(expr, namespaces=namespaces, smart_strings=False),
+        )
 
     def invalidate(self) -> XMLDocument:
         """Drop cached bytes/string serializations of the parsed ElementTree.
@@ -896,7 +910,7 @@ _TYPED_IMPLS: dict[DocumentType, type] = {
 
 
 def _resolve_doc_type(
-    content: ElemTree.Element | dict | str | bytes | None,
+    content: XmlTree | XmlNode | dict | str | bytes | None,
     doc_type: DocumentType | None,
     uri: str | None,
 ) -> DocumentType:
@@ -904,7 +918,7 @@ def _resolve_doc_type(
 
     Resolution order:
     1. Explicit ``doc_type``.
-    2. ``ElemTree.Element`` -> XML.
+    2. ``etree.Element`` -> XML.
     3. ``dict`` -> JSON.
     4. ``str``/``bytes`` + ``uri`` -> ``Mimetypes.get_doc_type(uri)``.
     5. ``str`` + no URI -> TEXT.
@@ -912,7 +926,7 @@ def _resolve_doc_type(
     """
     if doc_type is not None:
         return doc_type
-    if isinstance(content, ElemTree.Element):
+    if isinstance(content, (XmlTree, XmlNode)):
         return DocumentType.XML
     if isinstance(content, dict):
         return DocumentType.JSON
@@ -949,29 +963,22 @@ class Metadata:
     _QUALITY_KEY: str = "quality"
     _METADATA_VALUES_KEY: str = "metadataValues"
 
-    _METADATA_TAG: str = "rapi:metadata"
-    _COLLECTIONS_TAG: str = "rapi:collections"
-    _COLLECTION_TAG: str = "rapi:collection"
-    _PERMISSIONS_TAG: str = "rapi:permissions"
-    _PERMISSION_TAG: str = "rapi:permission"
-    _ROLE_NAME_TAG: str = "rapi:role-name"
-    _CAPABILITY_TAG: str = "rapi:capability"
-    _PROPERTIES_TAG: str = "prop:properties"
-    _QUALITY_TAG: str = "rapi:quality"
-    _METADATA_VALUES_TAG: str = "rapi:metadata-values"
-    _METADATA_VALUE_TAG: str = "rapi:metadata-value"
+    _METADATA_TAG: str = "{http://marklogic.com/rest-api}metadata"
+    _COLLECTIONS_TAG: str = "{http://marklogic.com/rest-api}collections"
+    _COLLECTION_TAG: str = "{http://marklogic.com/rest-api}collection"
+    _PERMISSIONS_TAG: str = "{http://marklogic.com/rest-api}permissions"
+    _PERMISSION_TAG: str = "{http://marklogic.com/rest-api}permission"
+    _ROLE_NAME_TAG: str = "{http://marklogic.com/rest-api}role-name"
+    _CAPABILITY_TAG: str = "{http://marklogic.com/rest-api}capability"
+    _PROPERTIES_TAG: str = "{http://marklogic.com/xdmp/property}properties"
+    _QUALITY_TAG: str = "{http://marklogic.com/rest-api}quality"
+    _METADATA_VALUES_TAG: str = "{http://marklogic.com/rest-api}metadata-values"
+    _METADATA_VALUE_TAG: str = "{http://marklogic.com/rest-api}metadata-value"
     _KEY_ATTR: str = "key"
 
-    _RAPI_NS_PREFIX: str = "xmlns:rapi"
-    _PROP_NS_PREFIX: str = "xmlns:prop"
     _RAPI_NS_URI: str = "http://marklogic.com/rest-api"
     _PROP_NS_URI: str = "http://marklogic.com/xdmp/property"
 
-    _XML_FILE_MAPPINGS: ClassVar[dict] = {
-        "collections": "collection",
-        "permissions": "permission",
-        "metadata-values": "metadata-value",
-    }
     _VALID_XML_CHILDREN: ClassVar[set] = {
         "collections",
         "permissions",
@@ -1047,88 +1054,104 @@ class Metadata:
 
         Empty XML elements (``<rapi:collections/>``, ``<rapi:permissions/>``
         etc.) are normal in MarkLogic responses for documents that have no
-        values for a category. ``xmltodict`` represents them as ``None``;
-        treat them as absent so ``Metadata.__init__`` defaults take over.
+        values for a category.
         """
-        cls._validate_xml_metadata(content)
-        parsed = xmltodict.parse(
-            content,
-            process_namespaces=True,
-            namespaces={
-                cls._RAPI_NS_URI: None,
-                cls._PROP_NS_URI: None,
-            },
-            postprocessor=cast("Callable", cls._skip_namespace_declarations),
-        )
-        metadata_node = parsed["metadata"] or {}
-        raw_metadata = {
-            k: v
-            for k, v in metadata_node.items()
-            if v is not None and not k.startswith("@")
-        }
-        for items, item in cls._XML_FILE_MAPPINGS.items():
-            if items in raw_metadata:
-                values = raw_metadata[items][item]
-                if not isinstance(values, list):
-                    values = [values]
-                raw_metadata[items] = values
-        if "permissions" in raw_metadata:
-            permissions: list[Permission] = []
-            for permission in raw_metadata["permissions"]:
-                role_name = permission["role-name"]
-                capability = permission["capability"]
-                existing_perm = next(
-                    (p for p in permissions if p.role_name() == role_name),
-                    None,
+        root = parse_xml(content)
+        cls._validate_xml_metadata(root)
+        raw_metadata: dict[str, object] = {}
+        for child in root:
+            name = etree.QName(child).localname
+            if name == "collections":
+                raw_metadata[name] = [item.text or "" for item in child]
+            elif name == "permissions":
+                raw_metadata[name] = cls._parse_xml_permissions(
+                    [
+                        {
+                            "role-name": item.findtext(
+                                f"{{{cls._RAPI_NS_URI}}}role-name",
+                            ),
+                            "capability": item.findtext(
+                                f"{{{cls._RAPI_NS_URI}}}capability",
+                            ),
+                        }
+                        for item in child
+                    ],
                 )
-                if existing_perm is None:
-                    permissions.append(Permission(role_name, {capability}))
-                else:
-                    existing_perm.add_capability(capability)
-            raw_metadata["permissions"] = permissions
-        if "metadata-values" in raw_metadata:
-            metadata_values = {}
-            for metadata_value in raw_metadata["metadata-values"]:
-                key = metadata_value["@key"]
-                value = metadata_value["#text"]
-                metadata_values[key] = value
-            raw_metadata["metadata_values"] = metadata_values
-            del raw_metadata["metadata-values"]
-        if "quality" in raw_metadata:
-            raw_metadata["quality"] = int(raw_metadata["quality"])
+            elif name == "metadata-values":
+                raw_metadata["metadata_values"] = {
+                    item.attrib["key"]: item.text or "" for item in child
+                }
+            elif name == "quality" and child.text:
+                raw_metadata[name] = int(child.text)
+        properties = root.find(cls._PROPERTIES_TAG)
+        if properties is not None:
+            raw_metadata["properties"] = {
+                cls._xml_property_name(item): (
+                    "".join(etree.tostring(node, encoding="unicode") for node in item)
+                    if len(item)
+                    else item.text
+                )
+                for item in properties
+            }
         return raw_metadata
 
+    @classmethod
+    def _xml_property_name(cls, element: XmlNode) -> str:
+        """Return the XML property key with any foreign namespace."""
+        name = etree.QName(element)
+        if name.namespace in {None, cls._PROP_NS_URI}:
+            return name.localname
+        return f"{name.namespace}:{name.localname}"
+
     @staticmethod
-    def _skip_namespace_declarations(
-        _path: list,
-        key: str,
-        value: object,
-    ) -> tuple[str, object] | None:
-        """Drop the ``@xmlns`` key xmltodict 1.x adds for namespace declarations."""
-        if key == "@xmlns":
-            return None
-        return key, value
+    def _parse_xml_permissions(
+        permission_items: list[dict],
+    ) -> list[Permission]:
+        """Group XML permission items (one capability each) into Permissions."""
+        capabilities_by_role: dict[str, set[str]] = {}
+        for item in permission_items:
+            capabilities_by_role.setdefault(item["role-name"], set()).add(
+                item["capability"],
+            )
+        return [
+            Permission(role_name, capabilities)
+            for role_name, capabilities in capabilities_by_role.items()
+        ]
 
     @classmethod
     def _validate_xml_metadata(
         cls,
-        content: str,
+        root: XmlNode,
     ) -> None:
-        """Validate XML metadata structure before parsing."""
-        root = ElemTree.fromstring(content)
+        """Validate the metadata root and its category elements.
+
+        Parameters
+        ----------
+        root : XmlNode
+            Parsed metadata root.
+
+        Raises
+        ------
+        InvalidMetadataError
+            If the root or a category uses an unexpected name or namespace.
+        """
         expected_root = f"{{{cls._RAPI_NS_URI}}}metadata"
         if root.tag != expected_root:
-            msg = f"Unexpected root element [{root.tag}]; expected [{expected_root}]"
+            msg = (
+                f"Unexpected root element [{etree.QName(root).text}]; "
+                f"expected [{expected_root}]"
+            )
             raise InvalidMetadataError(msg)
         valid_namespaces = {cls._RAPI_NS_URI, cls._PROP_NS_URI}
         for child in root:
-            ns = child.tag.split("}")[0].lstrip("{") if "}" in child.tag else None
+            name = etree.QName(child)
+            ns = name.namespace
             if ns not in valid_namespaces:
-                msg = f"Unexpected element [{child.tag}] in metadata"
+                msg = f"Unexpected element [{name.text}] in metadata"
                 raise InvalidMetadataError(msg)
-            local_name = child.tag.split("}")[1] if "}" in child.tag else child.tag
+            local_name = name.localname
             if ns == cls._RAPI_NS_URI and local_name not in cls._VALID_XML_CHILDREN:
-                msg = f"Unexpected element [{child.tag}] in metadata"
+                msg = f"Unexpected element [{name.text}] in metadata"
                 raise InvalidMetadataError(msg)
 
     def __init__(
@@ -1589,90 +1612,85 @@ class Metadata:
             )
             if source.lstrip().startswith("<"):
                 return source
-        metadata_xml = cast("ElemTree.Element", self.to_xml().getroot())
-        if indent is None:
-            metadata_str = ElemTree.tostring(
-                metadata_xml,
-                encoding="utf-8",
-                method="xml",
-                xml_declaration=True,
-            )
-        else:
-            metadata_xml_string = ElemTree.tostring(metadata_xml)
-            metadata_xml_minidom = minidom.parseString(metadata_xml_string)
-            metadata_str = metadata_xml_minidom.toprettyxml(
-                indent=" " * indent,
-                encoding="utf-8",
-            )
-        return _normalize_xml_declaration(metadata_str).decode("ascii")
+        metadata_xml = cast("XmlNode", self.to_xml().getroot())
+        if indent is not None:
+            etree.indent(metadata_xml, space=" " * indent)
+        metadata_str = etree.tostring(
+            metadata_xml,
+            encoding="UTF-8",
+            xml_declaration=True,
+        )
+        return _normalize_xml_declaration(metadata_str).decode("utf-8")
 
     def to_xml(
         self,
-    ) -> ElemTree.ElementTree:
+    ) -> XmlTree:
         """Return an XML representation of the Metadata instance."""
         self._ensure_parsed()
-        attrs = {self._RAPI_NS_PREFIX: self._RAPI_NS_URI}
-        root = ElemTree.Element(self._METADATA_TAG, attrib=attrs)
+        root = etree.Element(self._METADATA_TAG, nsmap={"rapi": self._RAPI_NS_URI})
 
         self._to_xml_collections(root)
         self._to_xml_permissions(root)
         self._to_xml_properties(root)
         self._to_xml_quality(root)
         self._to_xml_metadata_values(root)
-        return ElemTree.ElementTree(root)
+        return etree.ElementTree(root)
 
     def _to_xml_collections(
         self,
-        root: ElemTree.Element,
+        root: XmlNode,
     ) -> None:
         """Add collections node to Metadata root."""
-        parent = ElemTree.SubElement(root, self._COLLECTIONS_TAG)
+        parent = etree.SubElement(root, self._COLLECTIONS_TAG)
         for collection in self.collections():
-            child = ElemTree.SubElement(parent, self._COLLECTION_TAG)
+            child = etree.SubElement(parent, self._COLLECTION_TAG)
             child.text = collection
 
     def _to_xml_permissions(
         self,
-        root: ElemTree.Element,
+        root: XmlNode,
     ) -> None:
         """Add permissions node to Metadata root."""
-        permissions = ElemTree.SubElement(root, self._PERMISSIONS_TAG)
+        permissions = etree.SubElement(root, self._PERMISSIONS_TAG)
         for perm in self._permissions:
             for cap in perm.capabilities():
-                permission = ElemTree.SubElement(permissions, self._PERMISSION_TAG)
-                role_name = ElemTree.SubElement(permission, self._ROLE_NAME_TAG)
-                capability = ElemTree.SubElement(permission, self._CAPABILITY_TAG)
+                permission = etree.SubElement(permissions, self._PERMISSION_TAG)
+                role_name = etree.SubElement(permission, self._ROLE_NAME_TAG)
+                capability = etree.SubElement(permission, self._CAPABILITY_TAG)
                 role_name.text = perm.role_name()
                 capability.text = cap
 
     def _to_xml_properties(
         self,
-        root: ElemTree.Element,
+        root: XmlNode,
     ) -> None:
         """Add properties node to Metadata root."""
-        attrs = {self._PROP_NS_PREFIX: self._PROP_NS_URI}
-        properties = ElemTree.SubElement(root, self._PROPERTIES_TAG, attrib=attrs)
+        properties = etree.SubElement(
+            root,
+            self._PROPERTIES_TAG,
+            nsmap={"prop": self._PROP_NS_URI},
+        )
         for prop_name, prop_value in self.properties().items():
-            property_ = ElemTree.SubElement(properties, prop_name)
+            property_ = etree.SubElement(properties, prop_name)
             property_.text = prop_value
 
     def _to_xml_quality(
         self,
-        root: ElemTree.Element,
+        root: XmlNode,
     ) -> None:
         """Add quality node to Metadata root."""
-        quality = ElemTree.SubElement(root, self._QUALITY_TAG)
+        quality = etree.SubElement(root, self._QUALITY_TAG)
         quality.text = str(self.quality())
 
     def _to_xml_metadata_values(
         self,
-        root: ElemTree.Element,
+        root: XmlNode,
     ) -> None:
         """Add metadata values node to Metadata root."""
-        values = ElemTree.SubElement(root, self._METADATA_VALUES_TAG)
+        values = etree.SubElement(root, self._METADATA_VALUES_TAG)
         for metadata_name, metadata_value in self.metadata_values().items():
             attrs = {self._KEY_ATTR: metadata_name}
-            child = ElemTree.SubElement(values, self._METADATA_VALUE_TAG, attrib=attrs)
+            child = etree.SubElement(values, self._METADATA_VALUE_TAG, attrib=attrs)
             child.text = metadata_value
 
     @classmethod

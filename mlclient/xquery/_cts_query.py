@@ -16,29 +16,22 @@ from contextlib import contextmanager
 from copy import deepcopy
 from dataclasses import Field, dataclass, fields, replace
 from decimal import Decimal
-from io import StringIO
 from typing import (
     TYPE_CHECKING,
     ClassVar,
     Generic,
     Literal,
     NoReturn,
-    Protocol,
     TypeVar,
     cast,
     overload,
 )
-from xml.dom import minidom
-from xml.etree.ElementTree import (
-    Element,
-    SubElement,
-    TreeBuilder,
-    XMLParser,
-    iterparse,
-    register_namespace,
-)
-from xml.parsers.expat import ExpatError
 
+from lxml.etree import Element, SubElement, XMLSyntaxError
+from lxml.etree import _Element as XmlNode
+from lxml.etree import tostring
+
+from mlclient._xml import parse_xml
 from mlclient.search.base import SearchQuery, build_combined_query
 from mlclient.xquery.expressions import (
     AtomicInput,
@@ -60,9 +53,6 @@ if TYPE_CHECKING:
     from mlclient.search.options import SearchOptions
 
 CTS_NS_URI = "http://marklogic.com/cts"
-# ElementTree has no per-call prefix map; registering the prefix makes every
-# serialized query read cts: instead of ns0:.
-register_namespace("cts", CTS_NS_URI)
 _SCIENTIFIC_WEIGHT_THRESHOLD = 0.000001
 _XS_NS_URI = "http://www.w3.org/2001/XMLSchema"
 _XSI_NS_URI = "http://www.w3.org/2001/XMLSchema-instance"
@@ -230,15 +220,15 @@ class CtsQuery(SearchQuery, _NativeCall):
     def serialize(self, output_format: Literal["json"] = "json") -> dict: ...
 
     @overload
-    def serialize(self, output_format: Literal["xml"]) -> Element: ...
+    def serialize(self, output_format: Literal["xml"]) -> XmlNode: ...
 
     @overload
-    def serialize(self, output_format: Literal["json", "xml"]) -> dict | Element: ...
+    def serialize(self, output_format: Literal["json", "xml"]) -> dict | XmlNode: ...
 
     def serialize(
         self,
         output_format: Literal["json", "xml"] = "json",
-    ) -> dict | Element:
+    ) -> dict | XmlNode:
         """Build a fresh native representation in the selected format.
 
         Errors name where serialization failed: the native function, then for
@@ -251,7 +241,7 @@ class CtsQuery(SearchQuery, _NativeCall):
 
         Returns
         -------
-        dict or xml.etree.ElementTree.Element
+        dict or lxml.XmlNode
             Fresh representation using the native CTS vocabulary.
 
         Raises
@@ -359,7 +349,7 @@ class CtsQuery(SearchQuery, _NativeCall):
         self,
         members: list[_Member],
         output_format: Literal["json", "xml"],
-    ) -> dict | Element:
+    ) -> dict | XmlNode:
         """Render this query's native element from its described fields.
 
         Parameters
@@ -371,7 +361,7 @@ class CtsQuery(SearchQuery, _NativeCall):
 
         Returns
         -------
-        dict or xml.etree.ElementTree.Element
+        dict or lxml.XmlNode
             Fresh native representation named after ``_FUNCTION``.
         """
         return _render(self._FUNCTION.removeprefix("cts:"), members, output_format)
@@ -694,7 +684,7 @@ class AfterQuery(CtsQuery):
             timestamp=as_expr(timestamp),
         )
 
-    def _serialize(self, output_format: Literal["json", "xml"]) -> dict | Element:
+    def _serialize(self, output_format: Literal["json", "xml"]) -> dict | XmlNode:
         """Serialize the native arguments in the requested format.
 
         Parameters
@@ -704,7 +694,7 @@ class AfterQuery(CtsQuery):
 
         Returns
         -------
-        dict or xml.etree.ElementTree.Element
+        dict or lxml.XmlNode
             Native query.
 
         Raises
@@ -756,7 +746,7 @@ class AndNotQuery(CtsQuery):
             negative_query=as_expr(negative_query),
         )
 
-    def _serialize(self, output_format: Literal["json", "xml"]) -> dict | Element:
+    def _serialize(self, output_format: Literal["json", "xml"]) -> dict | XmlNode:
         """Serialize the positive and negative queries in native wrappers.
 
         Parameters
@@ -766,7 +756,7 @@ class AndNotQuery(CtsQuery):
 
         Returns
         -------
-        dict or xml.etree.ElementTree.Element
+        dict or lxml.XmlNode
             Native query.
         """
         return self._native(
@@ -808,7 +798,7 @@ class AndQuery(CtsQuery):
             options=_choice_options_argument(options, _ORDER_OPTIONS, "and-query"),
         )
 
-    def _serialize(self, output_format: Literal["json", "xml"]) -> dict | Element:
+    def _serialize(self, output_format: Literal["json", "xml"]) -> dict | XmlNode:
         """Serialize the intersection with native child-query cardinality.
 
         Parameters
@@ -818,7 +808,7 @@ class AndQuery(CtsQuery):
 
         Returns
         -------
-        dict or xml.etree.ElementTree.Element
+        dict or lxml.XmlNode
             Native query.
 
         Raises
@@ -867,7 +857,7 @@ class BeforeQuery(CtsQuery):
             timestamp=as_expr(timestamp),
         )
 
-    def _serialize(self, output_format: Literal["json", "xml"]) -> dict | Element:
+    def _serialize(self, output_format: Literal["json", "xml"]) -> dict | XmlNode:
         """Serialize the native arguments in the requested format.
 
         Parameters
@@ -877,7 +867,7 @@ class BeforeQuery(CtsQuery):
 
         Returns
         -------
-        dict or xml.etree.ElementTree.Element
+        dict or lxml.XmlNode
             Native query.
 
         Raises
@@ -929,7 +919,7 @@ class BoostQuery(CtsQuery):
             boosting_query=as_expr(boosting_query),
         )
 
-    def _serialize(self, output_format: Literal["json", "xml"]) -> dict | Element:
+    def _serialize(self, output_format: Literal["json", "xml"]) -> dict | XmlNode:
         """Serialize the matching and boosting queries in native wrappers.
 
         Parameters
@@ -939,7 +929,7 @@ class BoostQuery(CtsQuery):
 
         Returns
         -------
-        dict or xml.etree.ElementTree.Element
+        dict or lxml.XmlNode
             Native query.
         """
         return self._native(
@@ -985,7 +975,7 @@ class CollectionQuery(CtsQuery):
             uris=as_expr(uris),
         )
 
-    def _serialize(self, output_format: Literal["json", "xml"]) -> dict | Element:
+    def _serialize(self, output_format: Literal["json", "xml"]) -> dict | XmlNode:
         """Serialize the collection URIs.
 
         Parameters
@@ -995,7 +985,7 @@ class CollectionQuery(CtsQuery):
 
         Returns
         -------
-        dict or xml.etree.ElementTree.Element
+        dict or lxml.XmlNode
             Native query.
         """
         return self._native(
@@ -1124,7 +1114,7 @@ class ColumnRangeQuery(CtsQuery):
         """
         return replace(self, column_id=column_id)
 
-    def _serialize(self, output_format: Literal["json", "xml"]) -> dict | Element:
+    def _serialize(self, output_format: Literal["json", "xml"]) -> dict | XmlNode:
         """Serialize as the native triple-range query over the TDE column.
 
         MarkLogic stores a column range query as a triple-range query whose
@@ -1137,7 +1127,7 @@ class ColumnRangeQuery(CtsQuery):
 
         Returns
         -------
-        dict or xml.etree.ElementTree.Element
+        dict or lxml.XmlNode
             Native triple-range query.
 
         Raises
@@ -1198,7 +1188,7 @@ class DirectoryQuery(CtsQuery):
             depth=_depth_argument(depth),
         )
 
-    def _serialize(self, output_format: Literal["json", "xml"]) -> dict | Element:
+    def _serialize(self, output_format: Literal["json", "xml"]) -> dict | XmlNode:
         """Serialize the directory URIs and a non-default depth.
 
         Parameters
@@ -1208,7 +1198,7 @@ class DirectoryQuery(CtsQuery):
 
         Returns
         -------
-        dict or xml.etree.ElementTree.Element
+        dict or lxml.XmlNode
             Native query.
 
         Raises
@@ -1263,7 +1253,7 @@ class DocumentFormatQuery(CtsQuery):
             format=as_expr(format),
         )
 
-    def _serialize(self, output_format: Literal["json", "xml"]) -> dict | Element:
+    def _serialize(self, output_format: Literal["json", "xml"]) -> dict | XmlNode:
         """Serialize the native arguments in the requested format.
 
         Parameters
@@ -1273,7 +1263,7 @@ class DocumentFormatQuery(CtsQuery):
 
         Returns
         -------
-        dict or xml.etree.ElementTree.Element
+        dict or lxml.XmlNode
             Native query.
 
         Raises
@@ -1317,7 +1307,7 @@ class DocumentFragmentQuery(CtsQuery):
             query=as_expr(query),
         )
 
-    def _serialize(self, output_format: Literal["json", "xml"]) -> dict | Element:
+    def _serialize(self, output_format: Literal["json", "xml"]) -> dict | XmlNode:
         """Serialize the nested query.
 
         Parameters
@@ -1327,7 +1317,7 @@ class DocumentFragmentQuery(CtsQuery):
 
         Returns
         -------
-        dict or xml.etree.ElementTree.Element
+        dict or lxml.XmlNode
             Native query.
         """
         return self._native(
@@ -1371,7 +1361,7 @@ class DocumentPermissionQuery(CtsQuery):
             capability=as_expr(capability),
         )
 
-    def _serialize(self, output_format: Literal["json", "xml"]) -> dict | Element:
+    def _serialize(self, output_format: Literal["json", "xml"]) -> dict | XmlNode:
         """Serialize the native arguments in the requested format.
 
         Parameters
@@ -1381,7 +1371,7 @@ class DocumentPermissionQuery(CtsQuery):
 
         Returns
         -------
-        dict or xml.etree.ElementTree.Element
+        dict or lxml.XmlNode
             Native query.
 
         Raises
@@ -1426,7 +1416,7 @@ class DocumentQuery(CtsQuery):
             uris=as_expr(uris),
         )
 
-    def _serialize(self, output_format: Literal["json", "xml"]) -> dict | Element:
+    def _serialize(self, output_format: Literal["json", "xml"]) -> dict | XmlNode:
         """Serialize the document URIs.
 
         Parameters
@@ -1436,7 +1426,7 @@ class DocumentQuery(CtsQuery):
 
         Returns
         -------
-        dict or xml.etree.ElementTree.Element
+        dict or lxml.XmlNode
             Native query.
         """
         return self._native(
@@ -1474,7 +1464,7 @@ class DocumentRootQuery(CtsQuery):
             root=as_qname(root),
         )
 
-    def _serialize(self, output_format: Literal["json", "xml"]) -> dict | Element:
+    def _serialize(self, output_format: Literal["json", "xml"]) -> dict | XmlNode:
         """Serialize the native arguments in the requested format.
 
         Parameters
@@ -1484,7 +1474,7 @@ class DocumentRootQuery(CtsQuery):
 
         Returns
         -------
-        dict or xml.etree.ElementTree.Element
+        dict or lxml.XmlNode
             Native query.
 
         Raises
@@ -1577,7 +1567,7 @@ class ElementAttributePairGeospatialQuery(CtsQuery):
             weight=_optional_double(weight),
         )
 
-    def _serialize(self, output_format: Literal["json", "xml"]) -> dict | Element:
+    def _serialize(self, output_format: Literal["json", "xml"]) -> dict | XmlNode:
         """Serialize the native arguments in the requested format.
 
         Parameters
@@ -1587,7 +1577,7 @@ class ElementAttributePairGeospatialQuery(CtsQuery):
 
         Returns
         -------
-        dict or xml.etree.ElementTree.Element
+        dict or lxml.XmlNode
             Native query.
 
         Raises
@@ -1686,7 +1676,7 @@ class ElementAttributeRangeQuery(CtsQuery):
             weight=_optional_double(weight),
         )
 
-    def _serialize(self, output_format: Literal["json", "xml"]) -> dict | Element:
+    def _serialize(self, output_format: Literal["json", "xml"]) -> dict | XmlNode:
         """Serialize the native arguments in the requested format.
 
         Parameters
@@ -1696,7 +1686,7 @@ class ElementAttributeRangeQuery(CtsQuery):
 
         Returns
         -------
-        dict or xml.etree.ElementTree.Element
+        dict or lxml.XmlNode
             Native query.
 
         Raises
@@ -1776,7 +1766,7 @@ class ElementAttributeValueQuery(CtsQuery):
             weight=_optional_double(weight),
         )
 
-    def _serialize(self, output_format: Literal["json", "xml"]) -> dict | Element:
+    def _serialize(self, output_format: Literal["json", "xml"]) -> dict | XmlNode:
         """Serialize the native arguments in the requested format.
 
         Parameters
@@ -1786,7 +1776,7 @@ class ElementAttributeValueQuery(CtsQuery):
 
         Returns
         -------
-        dict or xml.etree.ElementTree.Element
+        dict or lxml.XmlNode
             Native query.
 
         Raises
@@ -1867,7 +1857,7 @@ class ElementAttributeWordQuery(CtsQuery):
             weight=_optional_double(weight),
         )
 
-    def _serialize(self, output_format: Literal["json", "xml"]) -> dict | Element:
+    def _serialize(self, output_format: Literal["json", "xml"]) -> dict | XmlNode:
         """Serialize the native arguments in the requested format.
 
         Parameters
@@ -1877,7 +1867,7 @@ class ElementAttributeWordQuery(CtsQuery):
 
         Returns
         -------
-        dict or xml.etree.ElementTree.Element
+        dict or lxml.XmlNode
             Native query.
 
         Raises
@@ -1967,7 +1957,7 @@ class ElementChildGeospatialQuery(CtsQuery):
             weight=_optional_double(weight),
         )
 
-    def _serialize(self, output_format: Literal["json", "xml"]) -> dict | Element:
+    def _serialize(self, output_format: Literal["json", "xml"]) -> dict | XmlNode:
         """Serialize the native arguments in the requested format.
 
         Parameters
@@ -1977,7 +1967,7 @@ class ElementChildGeospatialQuery(CtsQuery):
 
         Returns
         -------
-        dict or xml.etree.ElementTree.Element
+        dict or lxml.XmlNode
             Native query.
 
         Raises
@@ -2052,7 +2042,7 @@ class ElementGeospatialQuery(CtsQuery):
             weight=_optional_double(weight),
         )
 
-    def _serialize(self, output_format: Literal["json", "xml"]) -> dict | Element:
+    def _serialize(self, output_format: Literal["json", "xml"]) -> dict | XmlNode:
         """Serialize the native arguments in the requested format.
 
         Parameters
@@ -2062,7 +2052,7 @@ class ElementGeospatialQuery(CtsQuery):
 
         Returns
         -------
-        dict or xml.etree.ElementTree.Element
+        dict or lxml.XmlNode
             Native query.
 
         Raises
@@ -2156,7 +2146,7 @@ class ElementPairGeospatialQuery(CtsQuery):
             weight=_optional_double(weight),
         )
 
-    def _serialize(self, output_format: Literal["json", "xml"]) -> dict | Element:
+    def _serialize(self, output_format: Literal["json", "xml"]) -> dict | XmlNode:
         """Serialize the native arguments in the requested format.
 
         Parameters
@@ -2166,7 +2156,7 @@ class ElementPairGeospatialQuery(CtsQuery):
 
         Returns
         -------
-        dict or xml.etree.ElementTree.Element
+        dict or lxml.XmlNode
             Native query.
 
         Raises
@@ -2224,7 +2214,7 @@ class ElementQuery(CtsQuery):
             query=as_expr(query),
         )
 
-    def _serialize(self, output_format: Literal["json", "xml"]) -> dict | Element:
+    def _serialize(self, output_format: Literal["json", "xml"]) -> dict | XmlNode:
         """Serialize the native arguments in the requested format.
 
         Parameters
@@ -2234,7 +2224,7 @@ class ElementQuery(CtsQuery):
 
         Returns
         -------
-        dict or xml.etree.ElementTree.Element
+        dict or lxml.XmlNode
             Native query.
 
         Raises
@@ -2316,7 +2306,7 @@ class ElementRangeQuery(CtsQuery):
             weight=_optional_double(weight),
         )
 
-    def _serialize(self, output_format: Literal["json", "xml"]) -> dict | Element:
+    def _serialize(self, output_format: Literal["json", "xml"]) -> dict | XmlNode:
         """Serialize the native arguments in the requested format.
 
         Parameters
@@ -2326,7 +2316,7 @@ class ElementRangeQuery(CtsQuery):
 
         Returns
         -------
-        dict or xml.etree.ElementTree.Element
+        dict or lxml.XmlNode
             Native query.
 
         Raises
@@ -2400,7 +2390,7 @@ class ElementValueQuery(CtsQuery):
             weight=_optional_double(weight),
         )
 
-    def _serialize(self, output_format: Literal["json", "xml"]) -> dict | Element:
+    def _serialize(self, output_format: Literal["json", "xml"]) -> dict | XmlNode:
         """Serialize the native arguments in the requested format.
 
         Parameters
@@ -2410,7 +2400,7 @@ class ElementValueQuery(CtsQuery):
 
         Returns
         -------
-        dict or xml.etree.ElementTree.Element
+        dict or lxml.XmlNode
             Native query.
 
         Raises
@@ -2485,7 +2475,7 @@ class ElementWordQuery(CtsQuery):
             weight=_optional_double(weight),
         )
 
-    def _serialize(self, output_format: Literal["json", "xml"]) -> dict | Element:
+    def _serialize(self, output_format: Literal["json", "xml"]) -> dict | XmlNode:
         """Serialize the native arguments in the requested format.
 
         Parameters
@@ -2495,7 +2485,7 @@ class ElementWordQuery(CtsQuery):
 
         Returns
         -------
-        dict or xml.etree.ElementTree.Element
+        dict or lxml.XmlNode
             Native query.
 
         Raises
@@ -2528,7 +2518,7 @@ class FalseQuery(CtsQuery):
     _FUNCTION: ClassVar[str] = "cts:false-query"
     _REQUIRED_ARGUMENTS: ClassVar[int] = 0
 
-    def _serialize(self, output_format: Literal["json", "xml"]) -> dict | Element:
+    def _serialize(self, output_format: Literal["json", "xml"]) -> dict | XmlNode:
         """Serialize the query, which has no arguments.
 
         Parameters
@@ -2538,7 +2528,7 @@ class FalseQuery(CtsQuery):
 
         Returns
         -------
-        dict or xml.etree.ElementTree.Element
+        dict or lxml.XmlNode
             Native query.
         """
         return self._native([], output_format)
@@ -2608,7 +2598,7 @@ class FieldRangeQuery(CtsQuery):
             weight=_optional_double(weight),
         )
 
-    def _serialize(self, output_format: Literal["json", "xml"]) -> dict | Element:
+    def _serialize(self, output_format: Literal["json", "xml"]) -> dict | XmlNode:
         """Serialize the native arguments in the requested format.
 
         Parameters
@@ -2618,7 +2608,7 @@ class FieldRangeQuery(CtsQuery):
 
         Returns
         -------
-        dict or xml.etree.ElementTree.Element
+        dict or lxml.XmlNode
             Native query.
 
         Raises
@@ -2703,7 +2693,7 @@ class FieldValueQuery(CtsQuery):
             weight=_optional_double(weight),
         )
 
-    def _serialize(self, output_format: Literal["json", "xml"]) -> dict | Element:
+    def _serialize(self, output_format: Literal["json", "xml"]) -> dict | XmlNode:
         """Serialize the native arguments in the requested format.
 
         Parameters
@@ -2713,7 +2703,7 @@ class FieldValueQuery(CtsQuery):
 
         Returns
         -------
-        dict or xml.etree.ElementTree.Element
+        dict or lxml.XmlNode
             Native query.
 
         Raises
@@ -2788,7 +2778,7 @@ class FieldWordQuery(CtsQuery):
             weight=_optional_double(weight),
         )
 
-    def _serialize(self, output_format: Literal["json", "xml"]) -> dict | Element:
+    def _serialize(self, output_format: Literal["json", "xml"]) -> dict | XmlNode:
         """Serialize the field and its words; options are retained as supplied.
 
         Parameters
@@ -2798,7 +2788,7 @@ class FieldWordQuery(CtsQuery):
 
         Returns
         -------
-        dict or xml.etree.ElementTree.Element
+        dict or lxml.XmlNode
             Native query.
         """
         return self._native(
@@ -2871,7 +2861,7 @@ class GeospatialRegionQuery(CtsQuery):
             weight=_optional_double(weight),
         )
 
-    def _serialize(self, output_format: Literal["json", "xml"]) -> dict | Element:
+    def _serialize(self, output_format: Literal["json", "xml"]) -> dict | XmlNode:
         """Serialize the native arguments in the requested format.
 
         Parameters
@@ -2881,7 +2871,7 @@ class GeospatialRegionQuery(CtsQuery):
 
         Returns
         -------
-        dict or xml.etree.ElementTree.Element
+        dict or lxml.XmlNode
             Native query.
 
         Raises
@@ -2976,7 +2966,7 @@ class JsonPropertyChildGeospatialQuery(CtsQuery):
             weight=_optional_double(weight),
         )
 
-    def _serialize(self, output_format: Literal["json", "xml"]) -> dict | Element:
+    def _serialize(self, output_format: Literal["json", "xml"]) -> dict | XmlNode:
         """Serialize the native arguments in the requested format.
 
         Parameters
@@ -2986,7 +2976,7 @@ class JsonPropertyChildGeospatialQuery(CtsQuery):
 
         Returns
         -------
-        dict or xml.etree.ElementTree.Element
+        dict or lxml.XmlNode
             Native query.
 
         Raises
@@ -3061,7 +3051,7 @@ class JsonPropertyGeospatialQuery(CtsQuery):
             weight=_optional_double(weight),
         )
 
-    def _serialize(self, output_format: Literal["json", "xml"]) -> dict | Element:
+    def _serialize(self, output_format: Literal["json", "xml"]) -> dict | XmlNode:
         """Serialize the native arguments in the requested format.
 
         Parameters
@@ -3071,7 +3061,7 @@ class JsonPropertyGeospatialQuery(CtsQuery):
 
         Returns
         -------
-        dict or xml.etree.ElementTree.Element
+        dict or lxml.XmlNode
             Native query.
 
         Raises
@@ -3167,7 +3157,7 @@ class JsonPropertyPairGeospatialQuery(CtsQuery):
             weight=_optional_double(weight),
         )
 
-    def _serialize(self, output_format: Literal["json", "xml"]) -> dict | Element:
+    def _serialize(self, output_format: Literal["json", "xml"]) -> dict | XmlNode:
         """Serialize the native arguments in the requested format.
 
         Parameters
@@ -3177,7 +3167,7 @@ class JsonPropertyPairGeospatialQuery(CtsQuery):
 
         Returns
         -------
-        dict or xml.etree.ElementTree.Element
+        dict or lxml.XmlNode
             Native query.
 
         Raises
@@ -3264,7 +3254,7 @@ class JsonPropertyRangeQuery(CtsQuery):
             weight=_optional_double(weight),
         )
 
-    def _serialize(self, output_format: Literal["json", "xml"]) -> dict | Element:
+    def _serialize(self, output_format: Literal["json", "xml"]) -> dict | XmlNode:
         """Serialize the native arguments in the requested format.
 
         Parameters
@@ -3274,7 +3264,7 @@ class JsonPropertyRangeQuery(CtsQuery):
 
         Returns
         -------
-        dict or xml.etree.ElementTree.Element
+        dict or lxml.XmlNode
             Native query.
 
         Raises
@@ -3327,7 +3317,7 @@ class JsonPropertyScopeQuery(CtsQuery):
             query=as_expr(query),
         )
 
-    def _serialize(self, output_format: Literal["json", "xml"]) -> dict | Element:
+    def _serialize(self, output_format: Literal["json", "xml"]) -> dict | XmlNode:
         """Serialize the scoping properties and the nested query.
 
         Parameters
@@ -3337,7 +3327,7 @@ class JsonPropertyScopeQuery(CtsQuery):
 
         Returns
         -------
-        dict or xml.etree.ElementTree.Element
+        dict or lxml.XmlNode
             Native query.
         """
         return self._native(
@@ -3409,7 +3399,7 @@ class JsonPropertyValueQuery(CtsQuery):
             weight=_optional_double(weight),
         )
 
-    def _serialize(self, output_format: Literal["json", "xml"]) -> dict | Element:
+    def _serialize(self, output_format: Literal["json", "xml"]) -> dict | XmlNode:
         """Serialize the native arguments in the requested format.
 
         Parameters
@@ -3419,7 +3409,7 @@ class JsonPropertyValueQuery(CtsQuery):
 
         Returns
         -------
-        dict or xml.etree.ElementTree.Element
+        dict or lxml.XmlNode
             Native query.
 
         Raises
@@ -3494,7 +3484,7 @@ class JsonPropertyWordQuery(CtsQuery):
             weight=_optional_double(weight),
         )
 
-    def _serialize(self, output_format: Literal["json", "xml"]) -> dict | Element:
+    def _serialize(self, output_format: Literal["json", "xml"]) -> dict | XmlNode:
         """Serialize the properties and their words; options are retained as supplied.
 
         Parameters
@@ -3504,7 +3494,7 @@ class JsonPropertyWordQuery(CtsQuery):
 
         Returns
         -------
-        dict or xml.etree.ElementTree.Element
+        dict or lxml.XmlNode
             Native query.
         """
         return self._native(
@@ -3544,7 +3534,7 @@ class LocksFragmentQuery(CtsQuery):
             query=as_expr(query),
         )
 
-    def _serialize(self, output_format: Literal["json", "xml"]) -> dict | Element:
+    def _serialize(self, output_format: Literal["json", "xml"]) -> dict | XmlNode:
         """Serialize the nested query.
 
         Parameters
@@ -3554,7 +3544,7 @@ class LocksFragmentQuery(CtsQuery):
 
         Returns
         -------
-        dict or xml.etree.ElementTree.Element
+        dict or lxml.XmlNode
             Native query.
         """
         return self._native(
@@ -3614,7 +3604,7 @@ class LsqtQuery(CtsQuery):
             weight=_optional_double(weight),
         )
 
-    def _serialize(self, output_format: Literal["json", "xml"]) -> dict | Element:
+    def _serialize(self, output_format: Literal["json", "xml"]) -> dict | XmlNode:
         """Serialize the native arguments in the requested format.
 
         Parameters
@@ -3624,7 +3614,7 @@ class LsqtQuery(CtsQuery):
 
         Returns
         -------
-        dict or xml.etree.ElementTree.Element
+        dict or lxml.XmlNode
             Native query.
 
         Raises
@@ -3694,7 +3684,7 @@ class NearQuery(CtsQuery):
             distance_weight=_optional_double(distance_weight),
         )
 
-    def _serialize(self, output_format: Literal["json", "xml"]) -> dict | Element:
+    def _serialize(self, output_format: Literal["json", "xml"]) -> dict | XmlNode:
         """Serialize the queries with the distance MarkLogic reads back natively.
 
         Parameters
@@ -3704,7 +3694,7 @@ class NearQuery(CtsQuery):
 
         Returns
         -------
-        dict or xml.etree.ElementTree.Element
+        dict or lxml.XmlNode
             Native query.
 
         Raises
@@ -3764,7 +3754,7 @@ class NotInQuery(CtsQuery):
             negative_query=as_expr(negative_query),
         )
 
-    def _serialize(self, output_format: Literal["json", "xml"]) -> dict | Element:
+    def _serialize(self, output_format: Literal["json", "xml"]) -> dict | XmlNode:
         """Serialize the positive and negative queries in native wrappers.
 
         Parameters
@@ -3774,7 +3764,7 @@ class NotInQuery(CtsQuery):
 
         Returns
         -------
-        dict or xml.etree.ElementTree.Element
+        dict or lxml.XmlNode
             Native query.
         """
         return self._native(
@@ -3812,7 +3802,7 @@ class NotQuery(CtsQuery):
             query=as_expr(query),
         )
 
-    def _serialize(self, output_format: Literal["json", "xml"]) -> dict | Element:
+    def _serialize(self, output_format: Literal["json", "xml"]) -> dict | XmlNode:
         """Serialize the negated query.
 
         Parameters
@@ -3822,7 +3812,7 @@ class NotQuery(CtsQuery):
 
         Returns
         -------
-        dict or xml.etree.ElementTree.Element
+        dict or lxml.XmlNode
             Native query.
         """
         return self._native(
@@ -3861,7 +3851,7 @@ class OrQuery(CtsQuery):
             options=_choice_options_argument(options, _OR_OPTIONS, "or-query"),
         )
 
-    def _serialize(self, output_format: Literal["json", "xml"]) -> dict | Element:
+    def _serialize(self, output_format: Literal["json", "xml"]) -> dict | XmlNode:
         """Serialize the union with native child-query cardinality.
 
         Parameters
@@ -3871,7 +3861,7 @@ class OrQuery(CtsQuery):
 
         Returns
         -------
-        dict or xml.etree.ElementTree.Element
+        dict or lxml.XmlNode
             Native query.
 
         Raises
@@ -3943,7 +3933,7 @@ class PathGeospatialQuery(CtsQuery):
             weight=_optional_double(weight),
         )
 
-    def _serialize(self, output_format: Literal["json", "xml"]) -> dict | Element:
+    def _serialize(self, output_format: Literal["json", "xml"]) -> dict | XmlNode:
         """Serialize the native arguments in the requested format.
 
         Parameters
@@ -3953,7 +3943,7 @@ class PathGeospatialQuery(CtsQuery):
 
         Returns
         -------
-        dict or xml.etree.ElementTree.Element
+        dict or lxml.XmlNode
             Native query.
 
         Raises
@@ -4043,7 +4033,7 @@ class PathRangeQuery(CtsQuery):
             weight=_optional_double(weight),
         )
 
-    def _serialize(self, output_format: Literal["json", "xml"]) -> dict | Element:
+    def _serialize(self, output_format: Literal["json", "xml"]) -> dict | XmlNode:
         """Serialize the native arguments in the requested format.
 
         Parameters
@@ -4053,7 +4043,7 @@ class PathRangeQuery(CtsQuery):
 
         Returns
         -------
-        dict or xml.etree.ElementTree.Element
+        dict or lxml.XmlNode
             Native query.
 
         Raises
@@ -4130,7 +4120,7 @@ class PeriodCompareQuery(CtsQuery):
             options=_optional(options),
         )
 
-    def _serialize(self, output_format: Literal["json", "xml"]) -> dict | Element:
+    def _serialize(self, output_format: Literal["json", "xml"]) -> dict | XmlNode:
         """Serialize the native arguments in the requested format.
 
         Parameters
@@ -4140,7 +4130,7 @@ class PeriodCompareQuery(CtsQuery):
 
         Returns
         -------
-        dict or xml.etree.ElementTree.Element
+        dict or lxml.XmlNode
             Native query.
 
         Raises
@@ -4214,7 +4204,7 @@ class PeriodRangeQuery(CtsQuery):
             options=_optional(options),
         )
 
-    def _serialize(self, output_format: Literal["json", "xml"]) -> dict | Element:
+    def _serialize(self, output_format: Literal["json", "xml"]) -> dict | XmlNode:
         """Serialize the native arguments in the requested format.
 
         Parameters
@@ -4224,7 +4214,7 @@ class PeriodRangeQuery(CtsQuery):
 
         Returns
         -------
-        dict or xml.etree.ElementTree.Element
+        dict or lxml.XmlNode
             Native query.
 
         Raises
@@ -4271,7 +4261,7 @@ class PropertiesFragmentQuery(CtsQuery):
             query=as_expr(query),
         )
 
-    def _serialize(self, output_format: Literal["json", "xml"]) -> dict | Element:
+    def _serialize(self, output_format: Literal["json", "xml"]) -> dict | XmlNode:
         """Serialize the nested query.
 
         Parameters
@@ -4281,7 +4271,7 @@ class PropertiesFragmentQuery(CtsQuery):
 
         Returns
         -------
-        dict or xml.etree.ElementTree.Element
+        dict or lxml.XmlNode
             Native query.
         """
         return self._native(
@@ -4352,7 +4342,7 @@ class RangeQuery(CtsQuery):
             weight=_optional_double(weight),
         )
 
-    def _serialize(self, output_format: Literal["json", "xml"]) -> dict | Element:
+    def _serialize(self, output_format: Literal["json", "xml"]) -> dict | XmlNode:
         """Serialize the native arguments in the requested format.
 
         Parameters
@@ -4362,7 +4352,7 @@ class RangeQuery(CtsQuery):
 
         Returns
         -------
-        dict or xml.etree.ElementTree.Element
+        dict or lxml.XmlNode
             Native query.
 
         Raises
@@ -4428,7 +4418,7 @@ class RegisteredQuery(CtsQuery):
             weight=_optional_double(weight),
         )
 
-    def _serialize(self, output_format: Literal["json", "xml"]) -> dict | Element:
+    def _serialize(self, output_format: Literal["json", "xml"]) -> dict | XmlNode:
         """Serialize the native arguments in the requested format.
 
         Parameters
@@ -4438,7 +4428,7 @@ class RegisteredQuery(CtsQuery):
 
         Returns
         -------
-        dict or xml.etree.ElementTree.Element
+        dict or lxml.XmlNode
             Native query.
 
         Raises
@@ -4495,7 +4485,7 @@ class ReverseQuery(CtsQuery):
             weight=_optional_double(weight),
         )
 
-    def _serialize(self, output_format: Literal["json", "xml"]) -> dict | Element:
+    def _serialize(self, output_format: Literal["json", "xml"]) -> dict | XmlNode:
         """Serialize the native arguments in the requested format.
 
         Parameters
@@ -4505,7 +4495,7 @@ class ReverseQuery(CtsQuery):
 
         Returns
         -------
-        dict or xml.etree.ElementTree.Element
+        dict or lxml.XmlNode
             Native query.
 
         Raises
@@ -4626,7 +4616,7 @@ class SimilarQuery(CtsQuery):
             options=_optional(options),
         )
 
-    def _serialize(self, output_format: Literal["json", "xml"]) -> dict | Element:
+    def _serialize(self, output_format: Literal["json", "xml"]) -> dict | XmlNode:
         """Serialize the native arguments in the requested format.
 
         Parameters
@@ -4636,7 +4626,7 @@ class SimilarQuery(CtsQuery):
 
         Returns
         -------
-        dict or xml.etree.ElementTree.Element
+        dict or lxml.XmlNode
             Native query.
 
         Raises
@@ -4739,7 +4729,7 @@ class TripleRangeQuery(CtsQuery):
             weight=_optional_double(weight),
         )
 
-    def _serialize(self, output_format: Literal["json", "xml"]) -> dict | Element:
+    def _serialize(self, output_format: Literal["json", "xml"]) -> dict | XmlNode:
         """Serialize the native arguments in the requested format.
 
         Parameters
@@ -4749,7 +4739,7 @@ class TripleRangeQuery(CtsQuery):
 
         Returns
         -------
-        dict or xml.etree.ElementTree.Element
+        dict or lxml.XmlNode
             Native query.
 
         Raises
@@ -4784,7 +4774,7 @@ class TrueQuery(CtsQuery):
     _FUNCTION: ClassVar[str] = "cts:true-query"
     _REQUIRED_ARGUMENTS: ClassVar[int] = 0
 
-    def _serialize(self, output_format: Literal["json", "xml"]) -> dict | Element:
+    def _serialize(self, output_format: Literal["json", "xml"]) -> dict | XmlNode:
         """Serialize the query, which has no arguments.
 
         Parameters
@@ -4794,7 +4784,7 @@ class TrueQuery(CtsQuery):
 
         Returns
         -------
-        dict or xml.etree.ElementTree.Element
+        dict or lxml.XmlNode
             Native query.
         """
         return self._native([], output_format)
@@ -4840,7 +4830,7 @@ class WordQuery(CtsQuery):
             weight=_optional_double(weight),
         )
 
-    def _serialize(self, output_format: Literal["json", "xml"]) -> dict | Element:
+    def _serialize(self, output_format: Literal["json", "xml"]) -> dict | XmlNode:
         """Serialize the words; options are retained as supplied.
 
         Parameters
@@ -4850,7 +4840,7 @@ class WordQuery(CtsQuery):
 
         Returns
         -------
-        dict or xml.etree.ElementTree.Element
+        dict or lxml.XmlNode
             Native query.
         """
         return self._native(
@@ -4937,20 +4927,20 @@ def _subquery(
 def _subquery(
     expression: XqyExpression,
     output_format: Literal["xml"],
-) -> Element: ...
+) -> XmlNode: ...
 
 
 @overload
 def _subquery(
     expression: XqyExpression,
     output_format: Literal["json", "xml"],
-) -> dict | Element: ...
+) -> dict | XmlNode: ...
 
 
 def _subquery(
     expression: XqyExpression,
     output_format: Literal["json", "xml"],
-) -> dict | Element:
+) -> dict | XmlNode:
     """Serialize one nested query in the format of its parent.
 
     A literal string stays a word query, as MarkLogic converts it implicitly.
@@ -4964,7 +4954,7 @@ def _subquery(
 
     Returns
     -------
-    dict or xml.etree.ElementTree.Element
+    dict or lxml.XmlNode
         The nested query's native representation.
 
     Raises
@@ -4999,12 +4989,12 @@ def _json_name(name: str) -> str:
     return head + "".join(part.title() for part in tail)
 
 
-def _text_nodes(root: Element, tag: str, values: list[str]) -> None:
+def _text_nodes(root: XmlNode, tag: str, values: list[str]) -> None:
     """Append one text child per value.
 
     Parameters
     ----------
-    root : xml.etree.ElementTree.Element
+    root : lxml.XmlNode
         The query element.
     tag : str
         Local name of the children in the cts namespace.
@@ -5152,7 +5142,7 @@ def _render(
     name: str,
     members: list[_Member],
     output_format: Literal["xml"],
-) -> Element: ...
+) -> XmlNode: ...
 
 
 @overload
@@ -5160,14 +5150,14 @@ def _render(
     name: str,
     members: list[_Member],
     output_format: Literal["json", "xml"],
-) -> dict | Element: ...
+) -> dict | XmlNode: ...
 
 
 def _render(
     name: str,
     members: list[_Member],
     output_format: Literal["json", "xml"],
-) -> dict | Element:
+) -> dict | XmlNode:
     """Render described members as one native CTS element.
 
     Parameters
@@ -5181,7 +5171,7 @@ def _render(
 
     Returns
     -------
-    dict or xml.etree.ElementTree.Element
+    dict or lxml.XmlNode
         Fresh native representation; omitted members are left out.
     """
     members = [member for member in members if not member.omitted]
@@ -5217,7 +5207,7 @@ def _render_json(name: str, members: list[_Member]) -> dict:
     return {_json_name(name): fields}
 
 
-def _render_xml(name: str, members: list[_Member]) -> Element:
+def _render_xml(name: str, members: list[_Member]) -> XmlNode:
     """Render resolved CTS members as native XML.
 
     Parameters
@@ -5237,7 +5227,7 @@ def _render_xml(name: str, members: list[_Member]) -> Element:
     TypeError, ValueError
         If a member cannot serialize locally, with its argument context.
     """
-    root = Element(f"{{{CTS_NS_URI}}}{name}")
+    root = Element(f"{{{CTS_NS_URI}}}{name}", nsmap={"cts": CTS_NS_URI})
     for member in members:
         with _error_context(member.json_key):
             member.add_to_xml(root)
@@ -5290,12 +5280,12 @@ class _Member(ABC, Generic[_MemberValue_co]):
         return self.values
 
     @abstractmethod
-    def add_to_xml(self, root: Element) -> None:
+    def add_to_xml(self, root: XmlNode) -> None:
         """Append or set the native XML form of the field on a query element.
 
         Parameters
         ----------
-        root : xml.etree.ElementTree.Element
+        root : lxml.XmlNode
             The query element.
         """
 
@@ -5303,12 +5293,12 @@ class _Member(ABC, Generic[_MemberValue_co]):
 class _TextsMember(_Member[list[str]]):
     """Repeated literal strings, one child element each."""
 
-    def add_to_xml(self, root: Element) -> None:
+    def add_to_xml(self, root: XmlNode) -> None:
         """Append one text child per value.
 
         Parameters
         ----------
-        root : xml.etree.ElementTree.Element
+        root : lxml.XmlNode
             The query element.
         """
         _text_nodes(root, self.xml_tag, self.values)
@@ -5317,12 +5307,12 @@ class _TextsMember(_Member[list[str]]):
 class _TextMember(_Member[str | None]):
     """One literal string: a JSON string and one child element."""
 
-    def add_to_xml(self, root: Element) -> None:
+    def add_to_xml(self, root: XmlNode) -> None:
         """Append one text child.
 
         Parameters
         ----------
-        root : xml.etree.ElementTree.Element
+        root : lxml.XmlNode
             The query element.
         """
         _text_nodes(root, self.xml_tag, [cast("str", self.values)])
@@ -5331,12 +5321,12 @@ class _TextMember(_Member[str | None]):
 class _BooleanMember(_Member[bool | None]):
     """A boolean: a JSON boolean and a true/false child element."""
 
-    def add_to_xml(self, root: Element) -> None:
+    def add_to_xml(self, root: XmlNode) -> None:
         """Append one child holding true or false.
 
         Parameters
         ----------
-        root : xml.etree.ElementTree.Element
+        root : lxml.XmlNode
             The query element.
         """
         _text_nodes(root, self.xml_tag, ["true" if self.values else "false"])
@@ -5345,12 +5335,12 @@ class _BooleanMember(_Member[bool | None]):
 class _AttributeMember(_Member[object]):
     """One scalar rendered as an XML attribute of the query element."""
 
-    def add_to_xml(self, root: Element) -> None:
+    def add_to_xml(self, root: XmlNode) -> None:
         """Set the attribute to the value's lexical form.
 
         Parameters
         ----------
-        root : xml.etree.ElementTree.Element
+        root : lxml.XmlNode
             The query element.
         """
         root.set(self.xml_tag, str(self.values))
@@ -5359,12 +5349,12 @@ class _AttributeMember(_Member[object]):
 class _WeightMember(_Member[float | None]):
     """A scoring weight: a JSON number and a native double XML attribute."""
 
-    def add_to_xml(self, root: Element) -> None:
+    def add_to_xml(self, root: XmlNode) -> None:
         """Set the weight attribute in the native double lexical form.
 
         Parameters
         ----------
-        root : xml.etree.ElementTree.Element
+        root : lxml.XmlNode
             The query element.
         """
         root.set(self.xml_tag, _weight_text(cast("float", self.values)))
@@ -5383,12 +5373,12 @@ class _QueryMember(_Member[XqyExpression | None]):
         """
         return _subquery(cast("XqyExpression", self.values), "json")
 
-    def add_to_xml(self, root: Element) -> None:
+    def add_to_xml(self, root: XmlNode) -> None:
         """Append the nested query element directly.
 
         Parameters
         ----------
-        root : xml.etree.ElementTree.Element
+        root : lxml.XmlNode
             The query element.
         """
         root.append(_subquery(cast("XqyExpression", self.values), "xml"))
@@ -5397,12 +5387,12 @@ class _QueryMember(_Member[XqyExpression | None]):
 class _WrappedQueryMember(_QueryMember):
     """One nested query inside a named XML wrapper, such as positive."""
 
-    def add_to_xml(self, root: Element) -> None:
+    def add_to_xml(self, root: XmlNode) -> None:
         """Append the nested query inside its wrapper element.
 
         Parameters
         ----------
-        root : xml.etree.ElementTree.Element
+        root : lxml.XmlNode
             The query element.
         """
         wrapper = SubElement(root, f"{{{CTS_NS_URI}}}{self.xml_tag}")
@@ -5422,12 +5412,12 @@ class _QueriesMember(_Member[list[XqyExpression]]):
         """
         return [_subquery(query, "json") for query in self.values]
 
-    def add_to_xml(self, root: Element) -> None:
+    def add_to_xml(self, root: XmlNode) -> None:
         """Append every nested query element.
 
         Parameters
         ----------
-        root : xml.etree.ElementTree.Element
+        root : lxml.XmlNode
             The query element.
         """
         root.extend([_subquery(query, "xml") for query in self.values])
@@ -5446,12 +5436,12 @@ class _QNamesMember(_Member[list[tuple[str, str]]]):
         """
         return [_clark(uri, local) for uri, local in self.values]
 
-    def add_to_xml(self, root: Element) -> None:
+    def add_to_xml(self, root: XmlNode) -> None:
         """Append one QName child per value.
 
         Parameters
         ----------
-        root : xml.etree.ElementTree.Element
+        root : lxml.XmlNode
             The query element.
         """
         _qname_nodes(root, self.xml_tag, self.values)
@@ -5470,12 +5460,12 @@ class _QNameMember(_Member[tuple[str, str] | None]):
         """
         return _clark(*cast("tuple[str, str]", self.values))
 
-    def add_to_xml(self, root: Element) -> None:
+    def add_to_xml(self, root: XmlNode) -> None:
         """Append the QName child.
 
         Parameters
         ----------
-        root : xml.etree.ElementTree.Element
+        root : lxml.XmlNode
             The query element.
         """
         _qname_nodes(root, self.xml_tag, [cast("tuple[str, str]", self.values)])
@@ -5497,12 +5487,12 @@ class _TypedMember(_Member[list[tuple[str, str]]]):
             for atomic_type, lexical in self.values
         ]
 
-    def add_to_xml(self, root: Element) -> None:
+    def add_to_xml(self, root: XmlNode) -> None:
         """Append one child typed with xsi:type per value.
 
         Parameters
         ----------
-        root : xml.etree.ElementTree.Element
+        root : lxml.XmlNode
             The query element.
         """
         for atomic_type, lexical in self.values:
@@ -5524,12 +5514,12 @@ class _JsonValuesMember(_Member[list[tuple[str, str]]]):
             _json_scalar(atomic_type, lexical) for atomic_type, lexical in self.values
         ]
 
-    def add_to_xml(self, root: Element) -> None:
+    def add_to_xml(self, root: XmlNode) -> None:
         """Append one child per value: strings untyped, numbers as xs:double.
 
         Parameters
         ----------
-        root : xml.etree.ElementTree.Element
+        root : lxml.XmlNode
             The query element.
         """
         for atomic_type, lexical in self.values:
@@ -5549,17 +5539,20 @@ class _RegionsMember(_Member[list[tuple[str, str]]]):
         """
         return [text for _, text in self.values]
 
-    def add_to_xml(self, root: Element) -> None:
+    def add_to_xml(self, root: XmlNode) -> None:
         """Append one child typed with its cts: region type per region.
 
         Parameters
         ----------
-        root : xml.etree.ElementTree.Element
+        root : lxml.XmlNode
             The query element.
         """
         for region_type, text in self.values:
-            child = SubElement(root, f"{{{CTS_NS_URI}}}{self.xml_tag}")
-            child.set("xmlns:cts", CTS_NS_URI)
+            child = SubElement(
+                root,
+                f"{{{CTS_NS_URI}}}{self.xml_tag}",
+                nsmap={"cts": CTS_NS_URI},
+            )
             child.set(f"{{{_XSI_NS_URI}}}type", f"cts:{region_type}")
             child.text = text
 
@@ -5577,12 +5570,12 @@ class _PeriodsMember(_Member[list[tuple[str, str]]]):
         """
         return [{"periodStart": start, "periodEnd": end} for start, end in self.values]
 
-    def add_to_xml(self, root: Element) -> None:
+    def add_to_xml(self, root: XmlNode) -> None:
         """Append one period element per period.
 
         Parameters
         ----------
-        root : xml.etree.ElementTree.Element
+        root : lxml.XmlNode
             The query element.
         """
         for start, end in self.values:
@@ -5616,12 +5609,12 @@ class _ReferencesMember(_Member[list[tuple[str, list[_Member]]]]):
             raise TypeError(message)
         return [_render(name, members, "json") for name, members in self.values]
 
-    def add_to_xml(self, root: Element) -> None:
+    def add_to_xml(self, root: XmlNode) -> None:
         """Append every native reference element.
 
         Parameters
         ----------
-        root : xml.etree.ElementTree.Element
+        root : lxml.XmlNode
             The query element.
         """
         root.extend([_render(name, members, "xml") for name, members in self.values])
@@ -5648,12 +5641,12 @@ class _TriplesMember(_Member[list[tuple[str | None, str]]]):
             for datatype, lexical in self.values
         ]
 
-    def add_to_xml(self, root: Element) -> None:
+    def add_to_xml(self, root: XmlNode) -> None:
         """Append native RDF terms with datatype attributes, not xsi:type.
 
         Parameters
         ----------
-        root : xml.etree.ElementTree.Element
+        root : lxml.XmlNode
             The query element.
         """
         for datatype, lexical in self.values:
@@ -5676,12 +5669,12 @@ class _NodesMember(_Member[list[tuple[object, bool]]]):
         """
         return [deepcopy(value) for value, _ in self.values]
 
-    def add_to_xml(self, root: Element) -> None:
+    def add_to_xml(self, root: XmlNode) -> None:
         """Append fresh model nodes inside native CTS wrappers.
 
         Parameters
         ----------
-        root : xml.etree.ElementTree.Element
+        root : lxml.XmlNode
             The query element.
         """
         for value, is_xml in self.values:
@@ -5730,12 +5723,12 @@ class _DistinctiveOptionsMember(_Member[Element | None]):
             result[_json_name(name)] = converters[name](cast("str", child.text))
         return result
 
-    def add_to_xml(self, root: Element) -> None:
+    def add_to_xml(self, root: XmlNode) -> None:
         """Append a fresh copy of the options element.
 
         Parameters
         ----------
-        root : xml.etree.ElementTree.Element
+        root : lxml.XmlNode
             The query element.
         """
         root.append(deepcopy(cast("Element", self.values)))
@@ -5755,12 +5748,12 @@ class _ColumnMember(_Member[tuple[str, int] | None]):
         name, column_id = cast("tuple[str, int]", self.values)
         return [{"column": name, "columnID": str(column_id)}]
 
-    def add_to_xml(self, root: Element) -> None:
+    def add_to_xml(self, root: XmlNode) -> None:
         """Append the column predicate element.
 
         Parameters
         ----------
-        root : xml.etree.ElementTree.Element
+        root : lxml.XmlNode
             The query element.
         """
         name, column_id = cast("tuple[str, int]", self.values)
@@ -5771,12 +5764,12 @@ class _ColumnMember(_Member[tuple[str, int] | None]):
         )
 
 
-def _qname_nodes(root: Element, tag: str, qnames: list[tuple[str, str]]) -> None:
+def _qname_nodes(root: XmlNode, tag: str, qnames: list[tuple[str, str]]) -> None:
     """Append one QName text child per name, declaring a prefix for a namespace.
 
     Parameters
     ----------
-    root : xml.etree.ElementTree.Element
+    root : lxml.XmlNode
         The query element.
     tag : str
         Local name of the children in the cts namespace.
@@ -5784,20 +5777,23 @@ def _qname_nodes(root: Element, tag: str, qnames: list[tuple[str, str]]) -> None
         Namespace URI ('' for none) and local name of each QName.
     """
     for uri, local in qnames:
-        child = SubElement(root, f"{{{CTS_NS_URI}}}{tag}")
+        child = SubElement(
+            root,
+            f"{{{CTS_NS_URI}}}{tag}",
+            nsmap={_QNAME_PREFIX: uri} if uri else None,
+        )
         if uri:
-            child.set(f"xmlns:{_QNAME_PREFIX}", uri)
             child.text = f"{_QNAME_PREFIX}:{local}"
         else:
             child.text = local
 
 
-def _typed_node(root: Element, tag: str, atomic_type: str, lexical: str) -> None:
+def _typed_node(root: XmlNode, tag: str, atomic_type: str, lexical: str) -> None:
     """Append a range value child typed with xsi:type.
 
     Parameters
     ----------
-    root : xml.etree.ElementTree.Element
+    root : lxml.XmlNode
         The query element.
     tag : str
         Local name of the child in the cts namespace.
@@ -5806,14 +5802,17 @@ def _typed_node(root: Element, tag: str, atomic_type: str, lexical: str) -> None
     lexical : str
         The value's lexical form.
     """
-    child = SubElement(root, f"{{{CTS_NS_URI}}}{tag}")
-    child.set("xmlns:xs", _XS_NS_URI)
+    child = SubElement(
+        root,
+        f"{{{CTS_NS_URI}}}{tag}",
+        nsmap={"xs": _XS_NS_URI, "xsi": _XSI_NS_URI},
+    )
     child.set(f"{{{_XSI_NS_URI}}}type", atomic_type)
     child.text = lexical
 
 
 def _json_value_node(
-    root: Element,
+    root: XmlNode,
     tag: str,
     atomic_type: str,
     lexical: str,
@@ -5822,7 +5821,7 @@ def _json_value_node(
 
     Parameters
     ----------
-    root : xml.etree.ElementTree.Element
+    root : lxml.XmlNode
         The query element.
     tag : str
         Local name of the child in the cts namespace.
@@ -6323,12 +6322,6 @@ def _query_member(
         The described field.
     """
     return _QueryMember(json_key, xml_tag, expression)
-
-
-class _CompletedParse(Protocol):
-    """The root exposed by a completed ElementTree iterparse iterator."""
-
-    root: Element
 
 
 _Item = TypeVar("_Item")
@@ -6885,17 +6878,16 @@ def _literal_node(expression: XqyExpression) -> tuple[object, bool]:
         message = "CTS literal XML with a DTD requires server evaluation."
         raise TypeError(message)
     try:
-        document = minidom.parseString(source)
-    except ExpatError as error:
+        document = parse_xml(source, keep_comments=True)
+    except XMLSyntaxError as error:
         message = f"CTS literal XML is not well-formed: {error}"
         raise ValueError(message) from error
-    with document:
-        if projected:
-            source = cast("minidom.Element", document.documentElement).toxml()
+    if projected:
+        source = tostring(document, encoding="unicode", with_tail=False)
     return source, True
 
 
-def _xml_model_nodes(source: str) -> list[Element]:
+def _xml_model_nodes(source: str) -> list[XmlNode]:
     """Parse XML model data without dropping prolog nodes or namespace bindings.
 
     Parameters
@@ -6905,36 +6897,16 @@ def _xml_model_nodes(source: str) -> list[Element]:
 
     Returns
     -------
-    list[xml.etree.ElementTree.Element]
+    list[lxml.XmlNode]
         The parsed top-level nodes, comments and processing instructions.
 
     Raises
     ------
-    TypeError
-        For an nsN prefix, which ElementTree would rename.
+    XMLSyntaxError
+        If the XML fragment is not well-formed.
     """
     content = re.sub(r"^\s*<\?xml\s.*?\?>", "", source, count=1)
-    pending = []
-    parsed = iterparse(
-        StringIO("<nodes>" + content + "</nodes>"),
-        events=("start", "start-ns"),
-        parser=XMLParser(target=TreeBuilder(insert_comments=True, insert_pis=True)),
-    )
-    for event, value in parsed:
-        if event == "start-ns":
-            prefix, uri = value
-            if re.fullmatch(r"ns[0-9]+", prefix):
-                message = (
-                    "CTS XML namespace prefixes nsN conflict with ElementTree; "
-                    "use named prefixes or server evaluation."
-                )
-                raise TypeError(message)
-            pending.append(("xmlns:" + prefix if prefix else "xmlns", uri))
-        else:
-            for attribute, uri in pending:
-                value.set(attribute, uri)
-            pending.clear()
-    return list(cast("_CompletedParse", parsed).root)
+    return list(parse_xml("<nodes>" + content + "</nodes>", keep_comments=True))
 
 
 def _invalid_json_constant(value: str) -> NoReturn:

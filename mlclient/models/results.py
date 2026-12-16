@@ -2,11 +2,13 @@
 
 from __future__ import annotations
 
-import xml.etree.ElementTree as ElemTree
 from dataclasses import dataclass, field
 from datetime import date, datetime
 from decimal import Decimal
-from typing import TypeAlias
+from typing import TypeAlias, cast
+
+from lxml.etree import _Element as XmlNode
+from lxml.etree import _ElementTree as XmlTree
 
 ParsedValue: TypeAlias = (
     bytes
@@ -19,10 +21,16 @@ ParsedValue: TypeAlias = (
     | datetime
     | dict
     | list
-    | ElemTree.ElementTree
-    | ElemTree.Element
+    | XmlTree
+    | XmlNode
     | None
 )
+
+
+XPathResult: TypeAlias = (
+    list[XmlNode | str | tuple[str | None, str]] | str | float | bool
+)
+"""Local XPath 1.0 result: nodes, text, namespace bindings or an atomic value."""
 
 
 @dataclass
@@ -46,32 +54,36 @@ class SearchHit:
     source_uri: str | None = field(default=None, kw_only=True)
     source_path: str | None = field(kw_only=True)
 
-    def xpath(self, expr: str, **namespaces: str) -> list:
-        """Call findall on the already parsed XML tree or element.
+    def xpath(self, expr: str, **namespaces: str) -> XPathResult:
+        """Evaluate local XPath 1.0 on the already parsed XML tree or element.
 
         Parameters
         ----------
         expr : str
-            ElementTree-supported XPath relative to returned XML content.
+            XPath 1.0 expression evaluated on the returned XML content.
         **namespaces : str
             Prefix-to-URI bindings, as in XMLDocument.xpath.
 
         Returns
         -------
-        list
-            Matching elements; no parsing or server request occurs here.
+        XPathResult
+            Matching nodes, ordinary strings or namespace bindings, or a scalar
+            str, float or bool. No parsing or server request occurs here.
 
         Raises
         ------
         TypeError
             If content is not an XML tree or element.
-        SyntaxError
-            If ElementTree rejects the local path.
+        etree.XPathError
+            If the expression is invalid or a namespace prefix is undefined.
         """
-        if not isinstance(self.content, (ElemTree.ElementTree, ElemTree.Element)):
+        if not isinstance(self.content, (XmlTree, XmlNode)):
             message = "xpath requires XML document or element content"
             raise TypeError(message)
-        return self.content.findall(expr, namespaces or None)
+        return cast(
+            "XPathResult",
+            self.content.xpath(expr, namespaces=namespaces, smart_strings=False),
+        )
 
 
 @dataclass

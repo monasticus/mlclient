@@ -2,10 +2,10 @@ from __future__ import annotations
 
 import time
 from typing import ClassVar
-from xml.etree import ElementTree
 
 import httpx
 import pytest
+from lxml import etree
 from testcontainers.core.container import DockerContainer
 
 from mlclient import MLClient
@@ -183,7 +183,7 @@ class TestAdminClusterLifecycle:
         cls,
         server_config: str,
     ) -> str:
-        return ElementTree.fromstring(server_config).findtext(
+        return etree.fromstring(server_config).findtext(
             f"{{{cls.MANAGE_NS}}}host-name",
         )
 

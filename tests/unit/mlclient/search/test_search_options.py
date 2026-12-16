@@ -6,10 +6,10 @@ in test_opt.py; component behavior is checked directly when composition is irrel
 """
 
 from dataclasses import FrozenInstanceError
-from xml.etree.ElementTree import Element as XmlElement
-from xml.etree.ElementTree import fromstring, register_namespace, tostring
 
 import pytest
+from lxml.etree import Element as XmlElement
+from lxml.etree import fromstring, register_namespace, tostring
 
 from mlclient.search import options
 from mlclient.search.options import (
@@ -214,7 +214,7 @@ def test_search_options_native_options_are_copied():
     assert tostring(options.to_xml(), encoding="unicode") == (
         '<search:options xmlns:search="http://marklogic.com/apps'
         'ervices/search"><search:transform-results apply="empty-'
-        'snippet" /></search:options>'
+        'snippet"/></search:options>'
     )
 
 
@@ -360,7 +360,7 @@ def test_search_options_serialization_is_defensive():
         '<search:options xmlns:search="http://marklogic.com/apps'
         'ervices/search"><search:values name="price"><search:ran'
         'ge type="xs:decimal"><search:element name="price" ns=""'
-        " /></search:range></search:values></search:options>"
+        "/></search:range></search:values></search:options>"
     )
 
 
@@ -429,7 +429,7 @@ def test_options_components_can_be_reused_without_mutating_original_groups():
     assert tostring(paged.to_xml(), encoding="unicode") == (
         '<search:options xmlns:search="http://marklogic.com/appservices/search">'
         '<search:constraint name="title"><search:word><search:element name="title" '
-        'ns="" /></search:word></search:constraint><search:page-length>20'
+        'ns=""/></search:word></search:constraint><search:page-length>20'
         "</search:page-length><search:return-facets>false</search:return-facets>"
         "</search:options>"
     )
@@ -709,10 +709,10 @@ def test_custom_anchors_preserve_xml_and_reject_lossy_json_conversion():
     assert tostring(index.to_xml(), encoding="unicode") == (
         '<search:range xmlns:search="http://marklogic.com/appservices/search" '
         'type="xs:date">'
-        '<search:element name="created" ns="" />'
+        '<search:element name="created" ns=""/>'
         '<search:anchor name="today" apply="today" '
-        'ns="https://example.com/search" at="/search.xqy" />'
-        '<search:anchor name="fixed" value="2026-01-01" /></search:range>'
+        'ns="https://example.com/search" at="/search.xqy"/>'
+        '<search:anchor name="fixed" value="2026-01-01"/></search:range>'
     )
     with pytest.raises(TypeError) as error:
         index.to_json()
@@ -933,7 +933,7 @@ def test_constraint_facet_options_override_shared_range_options_in_both_formats(
         "<search:constraint "
         'xmlns:search="http://marklogic.com/appservices/search" name="price">'
         '<search:range type="xs:decimal" facet="true"><search:element '
-        'name="price" ns="" />'
+        'name="price" ns=""/>'
         "<search:facet-option>limit=10</search:facet-option></search:range></search:constraint>"
     )
     assert index.to_json()["range"]["facet-option"] == ["limit=5"]
@@ -962,7 +962,7 @@ def test_sort_reuses_only_the_index_selector_from_a_range_with_facet_settings():
     assert tostring(sort.to_xml(), encoding="unicode") == (
         '<search:sort-order xmlns:search="http://marklogic.com/appservices/search" '
         'type="xs:decimal" direction="descending"><search:element name="price" '
-        'ns="" /></search:sort-order>'
+        'ns=""/></search:sort-order>'
     )
     assert index.nullable is True
     assert len(index.to_xml().findall(f"{{{SEARCH_NAMESPACE}}}bucket")) == 1
@@ -984,7 +984,7 @@ def test_word_collation_and_annotated_defaults_have_native_forms():
         '<search:default xmlns:search="http://marklogic.com/appservices/search">'
         "<search:word "
         'collation="http://marklogic.com/collation/">'
-        '<search:element name="title" ns="" /></search:word>'
+        '<search:element name="title" ns=""/></search:word>'
         "<search:annotation>Titles</search:annotation></search:default>"
     )
     constraint = options.WordConstraint(
@@ -1011,7 +1011,7 @@ def test_custom_empty_term_callback_has_native_forms():
     assert tostring(term.to_xml(), encoding="unicode") == (
         '<search:term xmlns:search="http://marklogic.com/appservices/search">'
         '<search:empty apply="empty" ns="https://example.com/search" '
-        'at="/search.xqy" /></search:term>'
+        'at="/search.xqy"/></search:term>'
     )
 
 
@@ -1031,7 +1031,7 @@ def test_sort_and_suggestion_annotations_have_native_forms():
     assert tostring(sort.to_xml(), encoding="unicode") == (
         "<search:sort-order "
         'xmlns:search="http://marklogic.com/appservices/search" direction="ascending">'
-        "<search:score /><search:annotation>Relevance</search:annotation>"
+        "<search:score/><search:annotation>Relevance</search:annotation>"
         "</search:sort-order>"
     )
     assert tostring(suggestion.to_xml(), encoding="unicode") == (

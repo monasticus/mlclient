@@ -1,6 +1,6 @@
 """Independent native JSON/XML representations of Search API options."""
 
-from xml.etree.ElementTree import Element as XmlElement
+from lxml.etree import Element as XmlElement
 
 from mlclient.search.options import Control, NativeOptions, SearchOptions
 

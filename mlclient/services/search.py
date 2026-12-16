@@ -9,10 +9,12 @@ from __future__ import annotations
 import json
 from copy import deepcopy
 from typing import TYPE_CHECKING, Literal, cast
-from xml.etree import ElementTree
+
+from lxml import etree
 
 from mlclient import _constants as constants
 from mlclient._options import UNSET, UnsetType
+from mlclient._xml import parse_xml
 from mlclient.models.document_parts import Category, DocumentsDisposition
 from mlclient.models.results import ParsedValue, SearchReport, TupleHit, ValueHit
 from mlclient.responses import MLResponseParser
@@ -1764,7 +1766,7 @@ def _with_additional_query(options: dict, query: SearchQuery) -> dict:
     if not isinstance(additional, list):
         message = "additional-query must be an XML string or a list of XML strings"
         raise TypeError(message)
-    serialized = ElementTree.tostring(query.to_xml(), encoding="unicode")
+    serialized = etree.tostring(query.to_xml(), encoding="unicode")
     return {**options, "additional-query": [*additional, serialized]}
 
 
@@ -1961,7 +1963,7 @@ def _parse_tuples(resp: Response) -> list[TupleHit]:
         If the response contains individual values rather than tuples.
     """
     MLResponseParser.raise_for_status(resp)
-    payload = ElementTree.fromstring(resp.content)
+    payload = parse_xml(resp.content)
     namespaces = {"search": SEARCH_NS_URI}
     if payload.find("search:distinct-value", namespaces) is not None:
         message = "tuples() reads tuples definitions; use values() for single values"

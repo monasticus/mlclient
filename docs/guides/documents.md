@@ -23,7 +23,7 @@ A document is one of five typed subclasses, chosen by content:
 
 | Subclass          | Content type                    | `content_string` | `content_bytes` |
 |-------------------|---------------------------------|:----------------:|:---------------:|
-| [`XMLDocument`][mlclient.models.XMLDocument]     | `ElementTree` / `str` / `bytes` | yes              | yes             |
+| [`XMLDocument`][mlclient.models.XMLDocument]     | `lxml.etree._ElementTree` / `_Element` / `str` / `bytes` | yes              | yes             |
 | [`JSONDocument`][mlclient.models.JSONDocument]    | `dict` / `str` / `bytes`        | yes              | yes             |
 | [`TextDocument`][mlclient.models.TextDocument]    | `str` / `bytes`                 | yes              | yes             |
 | [`BinaryDocument`][mlclient.models.BinaryDocument]  | `bytes`                         | `None`           | yes             |
@@ -58,7 +58,7 @@ change - see [Update only the metadata](#update-only-the-metadata).
 ### Inspecting a document
 
 Whatever the subclass, the same accessors read it back. `content` is typed per
-subclass (`dict` for JSON, `ElementTree` for XML); `content_string` and
+subclass (`dict` for JSON, `lxml.etree._ElementTree` for XML); `content_string` and
 `content_bytes` give the serialized forms:
 
 ```python
@@ -93,6 +93,45 @@ Build it field by field:
 >>> metadata.to_json()
 {'collections': ['some-collection'], 'permissions': [], 'properties': {}, 'quality': 2, 'metadataValues': {}}
 ```
+
+### XML trees and local XPath
+
+XML documents use [lxml](https://lxml.de/) trees and elements. Pass `str`, `bytes`,
+`lxml.etree._Element` or `_ElementTree` when constructing an XML document;
+`.content` returns `_ElementTree`. Standard-library XML trees must be serialized
+to bytes before being passed to these APIs. For static checking of these XML
+types, install `types-lxml` in the application's development environment.
+
+`doc.xpath()` evaluates XPath **1.0** locally. Prefix bindings are keyword
+arguments, including for documents with a default namespace:
+
+```python
+from mlclient.models import Document
+
+product = Document.xml(
+    "/product.xml",
+    '<product xmlns="urn:catalog"><name>Tea</name><stock>3</stock></product>',
+)
+assert product.xpath("p:name/text()", p="urn:catalog") == ["Tea"]
+assert product.xpath("count(p:stock)", p="urn:catalog") == 1.0
+assert product.xpath("boolean(p:stock > 0)", p="urn:catalog") is True
+```
+
+Node-set expressions return lists of lxml elements, ordinary strings or namespace
+bindings. Scalar expressions return `str`, `float` or `bool`; the public
+[`XPathResult`][mlclient.models.XPathResult] type describes both forms. Invalid
+expressions or undefined prefixes raise `lxml.etree.XPathError` subclasses.
+This local XPath is separate from MarkLogic's server-side XPath/XQuery.
+
+Serialization uses lxml's namespace and empty-element conventions. Prefix
+spellings and empty-tag spacing do not define XML value equality. Raw XML bytes
+retain their original encoding declaration. Decoded strings are
+parsed as Unicode text. Invalid XML raises `lxml.etree.XMLSyntaxError`.
+Parsers do not load external DTDs or resolve external entities. Malformed input
+is rejected rather than recovered. lxml's default depth and text-node size limits
+apply to parsing; the library does not enable `huge_tree`. Mutating a parsed
+document still requires
+`invalidate()` before writing or reading its cached serialized form.
 
 ### Raw metadata
 

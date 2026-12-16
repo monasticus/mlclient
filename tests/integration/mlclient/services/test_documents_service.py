@@ -2,9 +2,9 @@ from __future__ import annotations
 
 import zlib
 from uuid import uuid4
-from xml.etree.ElementTree import ElementTree, fromstring
 
 import pytest
+from lxml.etree import ElementTree, fromstring
 
 from mlclient import MLClient
 from mlclient.calls import ApiCall

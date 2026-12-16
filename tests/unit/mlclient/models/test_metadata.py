@@ -780,37 +780,42 @@ def test_to_json_string_with_indent(metadata):
 def test_to_xml(metadata):
     metadata_xml = metadata.to_xml()
     root = metadata_xml.getroot()
-    assert root.tag == "rapi:metadata"
-    assert root.attrib == {"xmlns:rapi": "http://marklogic.com/rest-api"}
+    assert root.tag == "{http://marklogic.com/rest-api}metadata"
+    assert root.attrib == {}
+    assert root.nsmap == {"rapi": "http://marklogic.com/rest-api"}
 
-    collections_element = root.find("rapi:collections")
+    collections_element = root.find("{http://marklogic.com/rest-api}collections")
     collection_elements = list(collections_element)
     assert collections_element is not None
     assert collections_element.attrib == {}
     assert len(collection_elements) == 2
     for collection_element in collection_elements:
-        assert collection_element.tag == "rapi:collection"
+        assert collection_element.tag == "{http://marklogic.com/rest-api}collection"
         assert collection_element.attrib == {}
         assert len(list(collection_element)) == 0
         assert collection_element.text in ["collection-1", "collection-2"]
 
-    permissions_element = root.find("rapi:permissions")
+    permissions_element = root.find("{http://marklogic.com/rest-api}permissions")
     permission_elements = list(permissions_element)
     assert permissions_element is not None
     assert permissions_element.attrib == {}
     assert len(permission_elements) == 3
     for permission_element in permission_elements:
-        assert permission_element.tag == "rapi:permission"
+        assert permission_element.tag == "{http://marklogic.com/rest-api}permission"
         assert permission_element.attrib == {}
         assert len(list(permission_element)) == 2
 
-        permission_role_name = permission_element.find("rapi:role-name")
+        permission_role_name = permission_element.find(
+            "{http://marklogic.com/rest-api}role-name",
+        )
         assert permission_role_name is not None
         assert permission_role_name.attrib == {}
         assert len(list(permission_role_name)) == 0
         assert permission_role_name.text in ["role-1", "role-2"]
 
-        permission_capability = permission_element.find("rapi:capability")
+        permission_capability = permission_element.find(
+            "{http://marklogic.com/rest-api}capability",
+        )
         assert permission_capability is not None
         assert permission_capability.attrib == {}
         assert len(list(permission_capability)) == 0
@@ -819,11 +824,13 @@ def test_to_xml(metadata):
         else:
             assert permission_capability.text in ["read", "update"]
 
-    properties_element = root.find("prop:properties")
+    properties_element = root.find("{http://marklogic.com/xdmp/property}properties")
     property_elements = list(properties_element)
     assert properties_element is not None
-    assert properties_element.attrib == {
-        "xmlns:prop": "http://marklogic.com/xdmp/property",
+    assert properties_element.attrib == {}
+    assert properties_element.nsmap == {
+        "rapi": "http://marklogic.com/rest-api",
+        "prop": "http://marklogic.com/xdmp/property",
     }
     assert len(property_elements) == 2
     for property_element in property_elements:
@@ -832,19 +839,24 @@ def test_to_xml(metadata):
         assert len(list(property_element)) == 0
         assert property_element.text in ["prop-value-1", "prop-value-2"]
 
-    quality_element = root.find("rapi:quality")
+    quality_element = root.find("{http://marklogic.com/rest-api}quality")
     assert quality_element is not None
     assert quality_element.attrib == {}
     assert len(list(quality_element)) == 0
     assert quality_element.text == "1"
 
-    metadata_values_element = root.find("rapi:metadata-values")
+    metadata_values_element = root.find(
+        "{http://marklogic.com/rest-api}metadata-values",
+    )
     metadata_values_elements = list(metadata_values_element)
     assert metadata_values_element is not None
     assert metadata_values_element.attrib == {}
     assert len(metadata_values_elements) == 2
     for metadata_value_element in metadata_values_elements:
-        assert metadata_value_element.tag == "rapi:metadata-value"
+        assert (
+            metadata_value_element.tag
+            == "{http://marklogic.com/rest-api}metadata-value"
+        )
         assert metadata_value_element.attrib in [
             {"key": "meta-name-1"},
             {"key": "meta-name-2"},
@@ -864,13 +876,22 @@ def test_to_xml_string(metadata):
         "</rapi:collections>",
         "<rapi:permissions>",
         "<rapi:permission>",
-        "<rapi:role-name>role-1</rapi:role-name><rapi:capability>read</rapi:capability>",
+        (
+            "<rapi:role-name>role-1</rapi:role-name><rapi:capability>read"
+            "</rapi:capability>"
+        ),
         "</rapi:permission>",
         "<rapi:permission>",
-        "<rapi:role-name>role-2</rapi:role-name><rapi:capability>read</rapi:capability>",
+        (
+            "<rapi:role-name>role-2</rapi:role-name><rapi:capability>read"
+            "</rapi:capability>"
+        ),
         "</rapi:permission>",
         "<rapi:permission>",
-        "<rapi:role-name>role-2</rapi:role-name><rapi:capability>update</rapi:capability>",
+        (
+            "<rapi:role-name>role-2</rapi:role-name><rapi:capability>upda"
+            "te</rapi:capability>"
+        ),
         "</rapi:permission>",
         "</rapi:permissions>",
         '<prop:properties xmlns:prop="http://marklogic.com/xdmp/property">',
@@ -921,7 +942,7 @@ def test_to_xml_string_with_indent(metadata):
         '        <rapi:metadata-value key="meta-name-1">meta-1</rapi:metadata-value>\n',
         '        <rapi:metadata-value key="meta-name-2">meta-2</rapi:metadata-value>\n',
         "    </rapi:metadata-values>\n",
-        "</rapi:metadata>\n",
+        "</rapi:metadata>",
     ]
     assert isinstance(metadata_xml_string, str)
     for line in expected_lines:

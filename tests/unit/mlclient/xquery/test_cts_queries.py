@@ -3,16 +3,17 @@
 import datetime
 import json
 from decimal import Decimal
-from xml.etree.ElementTree import (
+
+import pytest
+from lxml.etree import (
     Comment,
+    Element,
     ElementTree,
     ProcessingInstruction,
     SubElement,
     fromstring,
     tostring,
 )
-
-import pytest
 
 from mlclient.xquery import (
     AfterQuery,
@@ -845,17 +846,13 @@ def test_cts_reverse_query_computed_nodes_require_evaluation():
     )
 
 
-def test_cts_reverse_query_reserved_xml_namespace_prefix_requires_evaluation():
-    source = '<report xmlns:ns0="https://example.com/reports" kind="ns0:blue" />'
+def test_cts_reverse_query_preserves_namespace_prefixes():
+    source = '<report xmlns:ns0="https://example.com/reports" kind="ns0:blue"/>'
     query = cts.reverse_query(FunctionCall("xdmp:unquote", (source,)))
     assert query.to_json() == {"reverseQuery": {"nodes": [source]}}
-    with pytest.raises(TypeError) as error:
-        query.to_xml()
-    assert str(error.value) == (
-        "cts:reverse-query: nodes: CTS XML namespace prefixes ns"
-        "N conflict with ElementTree; use named prefixes or serv"
-        "er evaluation."
-    )
+    model = query.to_xml().find("{http://marklogic.com/cts}node")[0]
+    assert model.nsmap["ns0"] == "https://example.com/reports"
+    assert model.get("kind") == "ns0:blue"
 
 
 def test_cts_reverse_query_serialization():
@@ -1051,7 +1048,12 @@ def test_python_nodes_python_xml_namespaces_attributes_comments_and_tail():
             "report>"
         ),
     )
-    root.set("xmlns:node0", "https://example.com/existing-prefix")
+    root = Element(
+        root.tag,
+        dict(root.attrib),
+        nsmap={**root.nsmap, "node0": "https://example.com/existing-prefix"},
+    )
+    root.text = "blue"
     root.append(Comment("retained"))
     root.append(ProcessingInstruction("status", "ready"))
     SubElement(root, "{https://example.com/reports}label").text = "ns0:literal text"
@@ -1135,27 +1137,25 @@ def test_cts_range_query_reference_names_and_nullable_options_in_xml():
         "blue",
     )
     assert tostring(query.to_xml(), encoding="unicode") == (
-        '<cts:range-query xmlns:cts="http://marklogic.com/cts" x'
-        'mlns:xsi="http://www.w3.org/2001/XMLSchema-instance" op'
-        'erator="="><cts:element-attribute-reference><cts:parent'
-        "-namespace-uri>https://example.com/reports</cts:parent-"
-        "namespace-uri><cts:parent-localname>report</cts:parent-"
-        "localname><cts:namespace-uri /><cts:localname>label</ct"
-        "s:localname><cts:scalar-type>string</cts:scalar-type><c"
-        "ts:collation>http://marklogic.com/collation/</cts:colla"
-        "tion><cts:nullable>true</cts:nullable></cts:element-att"
-        "ribute-reference><cts:field-reference><cts:field-name>p"
-        "rice</cts:field-name><cts:scalar-type>int</cts:scalar-t"
-        "ype><cts:nullable>false</cts:nullable></cts:field-refer"
-        "ence><cts:json-property-reference><cts:property>price</"
-        "cts:property><cts:scalar-type>int</cts:scalar-type></ct"
-        "s:json-property-reference><cts:path-reference><cts:path"
-        "-expression>/report/price</cts:path-expression><cts:sca"
-        "lar-type>int</cts:scalar-type></cts:path-reference><cts"
-        ":uri-reference /><cts:collection-reference /><cts:iri-r"
-        'eference /><cts:value xmlns:xs="http://www.w3.org/2001/'
-        'XMLSchema" xsi:type="xs:string">blue</cts:value></cts:r'
-        "ange-query>"
+        '<cts:range-query xmlns:cts="http://marklogic.com/cts" operat'
+        'or="="><cts:element-attribute-reference><cts:parent-namespac'
+        "e-uri>https://example.com/reports</cts:parent-namespace-uri>"
+        "<cts:parent-localname>report</cts:parent-localname><cts:name"
+        "space-uri></cts:namespace-uri><cts:localname>label</cts:loca"
+        "lname><cts:scalar-type>string</cts:scalar-type><cts:collatio"
+        "n>http://marklogic.com/collation/</cts:collation><cts:nullab"
+        "le>true</cts:nullable></cts:element-attribute-reference><cts"
+        ":field-reference><cts:field-name>price</cts:field-name><cts:"
+        "scalar-type>int</cts:scalar-type><cts:nullable>false</cts:nu"
+        "llable></cts:field-reference><cts:json-property-reference><c"
+        "ts:property>price</cts:property><cts:scalar-type>int</cts:sc"
+        "alar-type></cts:json-property-reference><cts:path-reference>"
+        "<cts:path-expression>/report/price</cts:path-expression><cts"
+        ":scalar-type>int</cts:scalar-type></cts:path-reference><cts:"
+        "uri-reference/><cts:collection-reference/><cts:iri-reference"
+        '/><cts:value xmlns:xs="http://www.w3.org/2001/XMLSchema" xml'
+        'ns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:type='
+        '"xs:string">blue</cts:value></cts:range-query>'
     )
 
 

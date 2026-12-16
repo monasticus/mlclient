@@ -1,12 +1,12 @@
 from __future__ import annotations
 
-import xml.etree.ElementTree as ElemTree
 import zlib
 from pathlib import Path
 
 import httpx
 import pytest
 import respx
+from lxml import etree
 
 from mlclient import MLClient
 from mlclient.exceptions import MarkLogicError
@@ -86,7 +86,7 @@ def test_read_xml_doc(ml):
     assert isinstance(document, XMLDocument)
     assert document.uri == uri
     assert document.doc_type == DocumentType.XML
-    assert isinstance(document.content, ElemTree.ElementTree)
+    assert isinstance(document.content, etree.ElementTree)
     assert document.content.getroot().tag == "root"
     assert document.content.getroot().text is None
     assert document.content.getroot().attrib == {}
@@ -106,7 +106,7 @@ def test_read_xml_doc_using_uri_list(ml):
     assert isinstance(document, XMLDocument)
     assert document.uri == uri
     assert document.doc_type == DocumentType.XML
-    assert isinstance(document.content, ElemTree.ElementTree)
+    assert isinstance(document.content, etree.ElementTree)
     assert document.content.getroot().tag == "root"
     assert document.content.getroot().text is None
     assert document.content.getroot().attrib == {}
@@ -230,7 +230,7 @@ def test_read_existing_and_non_existing_doc(ml):
     assert isinstance(document, XMLDocument)
     assert document.uri == "/some/dir/doc1.xml"
     assert document.doc_type == DocumentType.XML
-    assert isinstance(document.content, ElemTree.ElementTree)
+    assert isinstance(document.content, etree.ElementTree)
     assert document.content.getroot().tag == "root"
     assert document.content.getroot().text is None
     assert document.content.getroot().attrib == {}
@@ -256,7 +256,7 @@ def test_read_multiple_docs(ml):
     assert isinstance(xml_doc, XMLDocument)
     assert xml_doc.uri == "/some/dir/doc1.xml"
     assert xml_doc.doc_type == DocumentType.XML
-    assert isinstance(xml_doc.content, ElemTree.ElementTree)
+    assert isinstance(xml_doc.content, etree.ElementTree)
     assert xml_doc.content.getroot().tag == "root"
     assert xml_doc.content.getroot().text is None
     assert xml_doc.content.getroot().attrib == {}
@@ -322,7 +322,7 @@ def test_read_multiple_existing_and_non_existing_docs(ml):
     assert isinstance(xml_doc, XMLDocument)
     assert xml_doc.uri == "/some/dir/doc1.xml"
     assert xml_doc.doc_type == DocumentType.XML
-    assert isinstance(xml_doc.content, ElemTree.ElementTree)
+    assert isinstance(xml_doc.content, etree.ElementTree)
     assert xml_doc.content.getroot().tag == "root"
     assert xml_doc.content.getroot().text is None
     assert xml_doc.content.getroot().attrib == {}
@@ -356,7 +356,7 @@ def test_read_doc_with_full_metadata(ml):
     assert isinstance(document, XMLDocument)
     assert document.uri == uri
     assert document.doc_type == DocumentType.XML
-    assert isinstance(document.content, ElemTree.ElementTree)
+    assert isinstance(document.content, etree.ElementTree)
     assert document.content.getroot().tag == "root"
     assert document.content.getroot().text is None
     assert document.content.getroot().attrib == {}
@@ -385,7 +385,7 @@ def test_read_doc_with_single_metadata_category(ml):
     assert isinstance(document, XMLDocument)
     assert document.uri == uri
     assert document.doc_type == DocumentType.XML
-    assert isinstance(document.content, ElemTree.ElementTree)
+    assert isinstance(document.content, etree.ElementTree)
     assert document.content.getroot().tag == "root"
     assert document.content.getroot().text is None
     assert document.content.getroot().attrib == {}
@@ -417,7 +417,7 @@ def test_read_doc_with_two_metadata_categories(ml):
     assert isinstance(document, XMLDocument)
     assert document.uri == uri
     assert document.doc_type == DocumentType.XML
-    assert isinstance(document.content, ElemTree.ElementTree)
+    assert isinstance(document.content, etree.ElementTree)
     assert document.content.getroot().tag == "root"
     assert document.content.getroot().text is None
     assert document.content.getroot().attrib == {}
@@ -456,7 +456,7 @@ def test_read_doc_with_all_metadata_categories(ml):
     assert isinstance(document, XMLDocument)
     assert document.uri == uri
     assert document.doc_type == DocumentType.XML
-    assert isinstance(document.content, ElemTree.ElementTree)
+    assert isinstance(document.content, etree.ElementTree)
     assert document.content.getroot().tag == "root"
     assert document.content.getroot().text is None
     assert document.content.getroot().attrib == {}
@@ -489,7 +489,7 @@ def test_read_doc_with_full_metadata_when_content_follows_metadata_in_response(
     assert isinstance(document, XMLDocument)
     assert document.uri == uri
     assert document.doc_type == DocumentType.XML
-    assert isinstance(document.content, ElemTree.ElementTree)
+    assert isinstance(document.content, etree.ElementTree)
     assert document.content.getroot().tag == "root"
     assert document.content.getroot().text is None
     assert document.content.getroot().attrib == {}
@@ -689,7 +689,7 @@ def test_read_multiple_docs_with_full_metadata(ml):
     assert isinstance(xml_doc, XMLDocument)
     assert xml_doc.uri == "/some/dir/doc1.xml"
     assert xml_doc.doc_type == DocumentType.XML
-    assert isinstance(xml_doc.content, ElemTree.ElementTree)
+    assert isinstance(xml_doc.content, etree.ElementTree)
     assert xml_doc.content.getroot().tag == "root"
     assert xml_doc.content.getroot().text is None
     assert xml_doc.content.getroot().attrib == {}
@@ -743,7 +743,7 @@ def test_read_multiple_docs_with_single_metadata_category(ml):
     assert isinstance(xml_doc, XMLDocument)
     assert xml_doc.uri == "/some/dir/doc1.xml"
     assert xml_doc.doc_type == DocumentType.XML
-    assert isinstance(xml_doc.content, ElemTree.ElementTree)
+    assert isinstance(xml_doc.content, etree.ElementTree)
     assert xml_doc.content.getroot().tag == "root"
     assert xml_doc.content.getroot().text is None
     assert xml_doc.content.getroot().attrib == {}
@@ -800,7 +800,7 @@ def test_read_multiple_docs_with_two_metadata_categories(ml):
     assert isinstance(xml_doc, XMLDocument)
     assert xml_doc.uri == "/some/dir/doc1.xml"
     assert xml_doc.doc_type == DocumentType.XML
-    assert isinstance(xml_doc.content, ElemTree.ElementTree)
+    assert isinstance(xml_doc.content, etree.ElementTree)
     assert xml_doc.content.getroot().tag == "root"
     assert xml_doc.content.getroot().text is None
     assert xml_doc.content.getroot().attrib == {}
@@ -864,7 +864,7 @@ def test_read_multiple_docs_with_all_metadata_categories(ml):
     assert isinstance(xml_doc, XMLDocument)
     assert xml_doc.uri == "/some/dir/doc1.xml"
     assert xml_doc.doc_type == DocumentType.XML
-    assert isinstance(xml_doc.content, ElemTree.ElementTree)
+    assert isinstance(xml_doc.content, etree.ElementTree)
     assert xml_doc.content.getroot().tag == "root"
     assert xml_doc.content.getroot().text is None
     assert xml_doc.content.getroot().attrib == {}
@@ -1111,7 +1111,7 @@ def test_read_single_doc_using_custom_database(ml):
     assert isinstance(document, XMLDocument)
     assert document.uri == uri
     assert document.doc_type == DocumentType.XML
-    assert isinstance(document.content, ElemTree.ElementTree)
+    assert isinstance(document.content, etree.ElementTree)
     assert document.content.getroot().tag == "root"
     assert document.content.getroot().text is None
     assert document.content.getroot().attrib == {}
@@ -1137,7 +1137,7 @@ def test_read_multiple_docs_using_custom_database(ml):
     assert isinstance(xml_doc, XMLDocument)
     assert xml_doc.uri == "/some/dir/doc1.xml"
     assert xml_doc.doc_type == DocumentType.XML
-    assert isinstance(xml_doc.content, ElemTree.ElementTree)
+    assert isinstance(xml_doc.content, etree.ElementTree)
     assert xml_doc.content.getroot().tag == "root"
     assert xml_doc.content.getroot().text is None
     assert xml_doc.content.getroot().attrib == {}
@@ -1261,7 +1261,7 @@ def test_create_json_document_from_string(ml):
 def test_create_xml_document(ml):
     uri = "/some/dir/doc1.xml"
     content_str = "<root><child>data</child></root>"
-    content = ElemTree.ElementTree(ElemTree.fromstring(content_str))
+    content = etree.ElementTree(etree.fromstring(content_str))
     doc = XMLDocument(content, uri)
 
     resp = ml.documents.write(doc)
@@ -1355,7 +1355,7 @@ def test_create_metadata_document_when_doc_does_not_exists(ml):
 def test_create_multiple_documents(ml):
     doc_1_uri = "/some/dir/doc1.xml"
     doc_1_content_str = "<root><child>data</child></root>"
-    doc_1_content = ElemTree.ElementTree(ElemTree.fromstring(doc_1_content_str))
+    doc_1_content = etree.ElementTree(etree.fromstring(doc_1_content_str))
     doc_1 = XMLDocument(doc_1_content, doc_1_uri)
 
     doc_2_uri = "/some/dir/doc2.json"
@@ -1440,7 +1440,7 @@ def test_create_xml_document_with_raw_string_metadata(ml):
 def test_create_xml_document_with_metadata(ml):
     uri = "/some/dir/doc1.xml"
     content_str = "<root><child>data</child></root>"
-    content = ElemTree.ElementTree(ElemTree.fromstring(content_str))
+    content = etree.ElementTree(etree.fromstring(content_str))
     metadata = Metadata(collections=["test-collection"])
     doc = XMLDocument(content, uri, metadata)
 
@@ -1507,7 +1507,7 @@ def test_create_multiple_documents_with_metadata(ml):
 
     doc_1_uri = "/some/dir/doc1.xml"
     doc_1_content_str = "<root><child>data</child></root>"
-    doc_1_content = ElemTree.ElementTree(ElemTree.fromstring(doc_1_content_str))
+    doc_1_content = etree.ElementTree(etree.fromstring(doc_1_content_str))
     doc_1 = XMLDocument(doc_1_content, doc_1_uri, metadata)
 
     doc_2_uri = "/some/dir/doc2.json"
@@ -1579,7 +1579,7 @@ def test_create_multiple_documents_with_default_metadata(ml):
 
     doc_1_uri = "/some/dir/doc1.xml"
     doc_1_content_str = "<root><child>data</child></root>"
-    doc_1_content = ElemTree.ElementTree(ElemTree.fromstring(doc_1_content_str))
+    doc_1_content = etree.ElementTree(etree.fromstring(doc_1_content_str))
     doc_1 = XMLDocument(doc_1_content, doc_1_uri)
 
     doc_2_uri = "/some/dir/doc2.json"
@@ -1657,7 +1657,7 @@ def test_create_single_document_using_custom_database(ml):
 def test_create_multiple_documents_using_custom_database(ml):
     doc_1_uri = "/some/dir/doc1.xml"
     doc_1_content_str = "<root><child>data</child></root>"
-    doc_1_content = ElemTree.ElementTree(ElemTree.fromstring(doc_1_content_str))
+    doc_1_content = etree.ElementTree(etree.fromstring(doc_1_content_str))
     doc_1 = XMLDocument(doc_1_content, doc_1_uri)
 
     doc_2_uri = "/some/dir/doc2.json"
@@ -2033,7 +2033,7 @@ def test_read_stream_single_uri(ml):
     assert isinstance(document, XMLDocument)
     assert document.uri == uri
     assert document.doc_type == DocumentType.XML
-    assert isinstance(document.content, ElemTree.ElementTree)
+    assert isinstance(document.content, etree.ElementTree)
     assert document.content.getroot().tag == "root"
     assert document.metadata is None
     assert document.temporal_collection is None

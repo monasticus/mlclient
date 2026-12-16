@@ -1,9 +1,9 @@
 import json
 import sys
 from collections import UserList
-from xml.etree.ElementTree import ElementTree, fromstring
 
 import pytest
+from lxml.etree import ElementTree, fromstring
 
 from mlclient.xquery import Cts, FunctionCall, XqyExpression, fn
 
@@ -101,3 +101,17 @@ def test_sequence_input_is_snapshotted_before_later_mutation():
         "fn:count(($v0, $v1))"
     )
     assert variables == {"v0": "one", "v1": "two"}
+
+
+def test_python_xml_document_node_retains_prolog_and_epilog():
+    tree = ElementTree(
+        fromstring("<?before ready?><!--before--><root/><!--after--><?after done?>"),
+    )
+
+    code, variables = fn.count(tree).compile()
+
+    assert (
+        variables["v0"]
+        == "<?before ready?><!--before--><root/><!--after--><?after done?>"
+    )
+    assert "fn:count(xdmp:unquote($v0))" in code

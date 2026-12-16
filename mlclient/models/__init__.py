@@ -20,7 +20,14 @@ from .documents import (
 )
 from .health import ClusterHealth
 from .mimetypes import Mimetypes
-from .results import ParsedValue, SearchHit, SearchReport, TupleHit, ValueHit
+from .results import (
+    ParsedValue,
+    SearchHit,
+    SearchReport,
+    TupleHit,
+    ValueHit,
+    XPathResult,
+)
 from .types import DocumentType, LogType, Mimetype
 from .version import MarkLogicVersion
 
@@ -50,4 +57,5 @@ __all__ = [
     "TupleHit",
     "ValueHit",
     "XMLDocument",
+    "XPathResult",
 ]

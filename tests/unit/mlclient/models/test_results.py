@@ -1,6 +1,5 @@
-import xml.etree.ElementTree as ET
-
 import pytest
+from lxml import etree
 
 from mlclient.models import SearchHit, ValueHit
 
@@ -22,14 +21,14 @@ def test_search_hit():
 
 
 def test_xpath_on_document():
-    root = ET.fromstring('<root xmlns:p="urn:test"><p:child /></root>')
-    hit = SearchHit(ET.ElementTree(root), score=7, source_path="/")
+    root = etree.fromstring('<root xmlns:p="urn:test"><p:child /></root>')
+    hit = SearchHit(etree.ElementTree(root), score=7, source_path="/")
 
     assert hit.xpath("p:child", p="urn:test") == [root[0]]
 
 
 def test_xpath_on_element():
-    root = ET.fromstring("<root><child /></root>")
+    root = etree.fromstring("<root><child /></root>")
     hit = SearchHit(root, score=7, source_path="/")
 
     assert hit.xpath("child") == [root[0]]
@@ -40,3 +39,29 @@ def test_xpath_rejects_json():
 
     with pytest.raises(TypeError, match="XML"):
         hit.xpath("child")
+
+
+@pytest.mark.parametrize("document", [False, True])
+@pytest.mark.parametrize(
+    ("expression", "expected"),
+    [
+        ("p:child/text()", ["blue"]),
+        ("count(p:child)", 1.0),
+        ("boolean(p:child)", True),
+        ("string(p:child)", "blue"),
+    ],
+)
+def test_xpath_supports_text_and_atomic_results(document, expression, expected):
+    root = etree.fromstring('<root xmlns:p="urn:test"><p:child>blue</p:child></root>')
+    hit = SearchHit(
+        etree.ElementTree(root) if document else root,
+        score=1,
+        source_path="/",
+    )
+
+    result = hit.xpath(expression, p="urn:test")
+
+    assert result == expected
+    assert type(result) is type(expected)
+    if isinstance(result, list):
+        assert type(result[0]) is str

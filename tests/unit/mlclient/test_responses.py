@@ -1,10 +1,10 @@
-import xml.etree.ElementTree as ElemTree
 import zlib
 from datetime import date, datetime, timedelta, timezone
 from decimal import Decimal
 
 import httpx
 import pytest
+from lxml import etree
 
 from mlclient import MLClient
 from mlclient.exceptions import MarkLogicError
@@ -946,7 +946,7 @@ ml_mocker.mock_get()
 @pytest.mark.parametrize(
     ("output_type", "expected_type", "expected"),
     [
-        (None, ElemTree.ElementTree, ("root", None, {})),
+        (None, etree.ElementTree, ("root", None, {})),
         (str, str, '<?xml version="1.0" encoding="UTF-8"?>\n<root/>\n'),
         (bytes, bytes, b'<?xml version="1.0" encoding="UTF-8"?>\n<root/>\n'),
     ],
@@ -974,11 +974,9 @@ def test_parse_non_multipart_mixed_response_xml(
         parsed_resp = MLResponseParser.parse(resp, output_type=output_type)
 
     assert isinstance(parsed_resp, expected_type)
-    if expected_type in (ElemTree.ElementTree, ElemTree.Element):
+    if expected_type in (etree.ElementTree, etree.Element):
         root = (
-            parsed_resp.getroot()
-            if expected_type is ElemTree.ElementTree
-            else parsed_resp
+            parsed_resp.getroot() if expected_type is etree.ElementTree else parsed_resp
         )
         assert root.tag == expected[0]
         assert root.text == expected[1]
@@ -1212,7 +1210,7 @@ ml_mocker.mock_get()
             None,
             [
                 (dict, {"root": {"child": "data"}}),
-                (ElemTree.ElementTree, ("root", None, {})),
+                (etree.ElementTree, ("root", None, {})),
                 (str, 'xquery version "1.0-ml";\n\nfn:current-date()'),
                 (
                     bytes,
@@ -1314,7 +1312,7 @@ def test_parse_multipart_mixed_response(ml, output_type, expected_items, with_he
     assert len(parsed_resp) == len(expected_items)
     for value, (expected_type, expected) in zip(parsed_resp, expected_items):
         assert isinstance(value, expected_type)
-        if expected_type is ElemTree.ElementTree:
+        if expected_type is etree.ElementTree:
             assert value.getroot().tag == expected[0]
             assert value.getroot().text == expected[1]
             assert value.getroot().attrib == expected[2]
@@ -1981,7 +1979,7 @@ ml_mocker.mock_post()
 @pytest.mark.parametrize(
     ("output_type", "expected_type", "expected"),
     [
-        (None, ElemTree.ElementTree, ("root", None, {})),
+        (None, etree.ElementTree, ("root", None, {})),
         (str, str, '<?xml version="1.0" encoding="UTF-8"?>\n<root/>'),
         (bytes, bytes, b'<?xml version="1.0" encoding="UTF-8"?>\n<root/>'),
     ],
@@ -2007,11 +2005,9 @@ def test_parse_single_xml_document_node_response(
         parsed_resp = MLResponseParser.parse(resp, output_type=output_type)
 
     assert isinstance(parsed_resp, expected_type)
-    if expected_type in (ElemTree.ElementTree, ElemTree.Element):
+    if expected_type in (etree.ElementTree, etree.Element):
         root = (
-            parsed_resp.getroot()
-            if expected_type is ElemTree.ElementTree
-            else parsed_resp
+            parsed_resp.getroot() if expected_type is etree.ElementTree else parsed_resp
         )
         assert root.tag == expected[0]
         assert root.text == expected[1]
@@ -2035,7 +2031,7 @@ ml_mocker.mock_post()
 @pytest.mark.parametrize(
     ("output_type", "expected_type", "expected"),
     [
-        (None, ElemTree.Element, ("root", None, {})),
+        (None, etree.Element, ("root", None, {})),
         (str, str, "<root/>"),
         (bytes, bytes, b"<root/>"),
     ],
@@ -2061,11 +2057,9 @@ def test_parse_single_xml_element_response(
         parsed_resp = MLResponseParser.parse(resp, output_type=output_type)
 
     assert isinstance(parsed_resp, expected_type)
-    if expected_type in (ElemTree.ElementTree, ElemTree.Element):
+    if expected_type in (etree.ElementTree, etree.Element):
         root = (
-            parsed_resp.getroot()
-            if expected_type is ElemTree.ElementTree
-            else parsed_resp
+            parsed_resp.getroot() if expected_type is etree.ElementTree else parsed_resp
         )
         assert root.tag == expected[0]
         assert root.text == expected[1]

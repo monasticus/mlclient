@@ -1,9 +1,9 @@
 from __future__ import annotations
 
 from pathlib import Path
-from xml.etree import ElementTree as ElemTree
 
 import pytest
+from lxml import etree
 
 from mlclient import MLClient
 from mlclient.exceptions import MarkLogicError
@@ -139,7 +139,7 @@ def _assert_content_equal(
     if actual.doc_type == DocumentType.JSON:
         assert actual.content == expected.content
     elif actual.doc_type == DocumentType.XML:
-        assert ElemTree.tostring(actual.content.getroot()) == ElemTree.tostring(
+        assert etree.tostring(actual.content.getroot()) == etree.tostring(
             expected.content.getroot(),
         )
     else:

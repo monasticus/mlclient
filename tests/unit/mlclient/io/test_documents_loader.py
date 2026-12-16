@@ -1,7 +1,8 @@
 import io
-import xml.etree.ElementTree as ElemTree
 import zipfile
 from types import GeneratorType
+
+from lxml import etree
 
 from mlclient.io import DocumentsLoader
 from mlclient.models import (
@@ -294,7 +295,7 @@ def _assert_xml_content_with_value(
     doc: Document,
     value: str,
 ):
-    assert isinstance(doc.content, ElemTree.ElementTree)
+    assert isinstance(doc.content, etree.ElementTree)
     root = doc.content.getroot()
     assert root.tag == "root"
 

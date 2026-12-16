@@ -6,13 +6,15 @@ Calls resource service extensions (REST extensions) and parses their results.
 from __future__ import annotations
 
 import json
-import xml.etree.ElementTree as ElemTree
 from typing import TYPE_CHECKING, cast
+
+from lxml import etree
 
 from mlclient import _constants as constants
 from mlclient import _utils as utils
 from mlclient import exceptions
 from mlclient._options import UNSET, UnsetType
+from mlclient._xml import parse_xml
 from mlclient.api.rest import AsyncRestApi, RestApi
 from mlclient.models.documents import Document, MetadataDocument
 from mlclient.models.mimetypes import Mimetypes
@@ -905,8 +907,8 @@ def _body_content_type(body: str | bytes) -> str:
     else:
         return constants.HEADER_JSON
     try:
-        ElemTree.fromstring(body)
-    except (ElemTree.ParseError, ValueError):
+        parse_xml(body)
+    except (etree.XMLSyntaxError, ValueError):
         return (
             constants.HEADER_PLAIN_TEXT
             if isinstance(body, str)

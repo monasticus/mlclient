@@ -1,9 +1,8 @@
 """Options constructor aliases compose immutable model components."""
 
-from xml.etree.ElementTree import Element as XmlElement
-from xml.etree.ElementTree import tostring
-
 import pytest
+from lxml.etree import Element as XmlElement
+from lxml.etree import tostring
 
 from mlclient.search import opt, options
 from mlclient.search.options import Range

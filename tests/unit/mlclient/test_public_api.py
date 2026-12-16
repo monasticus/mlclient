@@ -288,6 +288,7 @@ EXPECTED_EXPORTS = {
         "Mimetype",
         "Permission",
         "ParsedValue",
+        "XPathResult",
         "TextDocument",
         "XMLDocument",
         "Category",
@@ -685,7 +686,11 @@ def test_compiler_and_cts_queries_do_not_depend_on_function_builders():
     root = ROOT / "xquery"
     for name in ("expressions.py", "_cts_query.py"):
         imports = _mlclient_imports(root / name)
-        allowed = {"mlclient.xquery.expressions", "mlclient.search.base"}
+        allowed = {
+            "mlclient.xquery.expressions",
+            "mlclient.search.base",
+            "mlclient._xml",
+        }
         if name == "_cts_query.py":
             # The combined-query options parameter names this public input type.
             allowed.add("mlclient.search.options")

@@ -3,12 +3,13 @@
 from __future__ import annotations
 
 from collections.abc import Hashable
-from xml.etree.ElementTree import Element
 
+from lxml.etree import _Element, _ElementTree
 from typing_extensions import assert_type
 
 from mlclient import AsyncMLClient, MLClient, MLClientManager
-from mlclient.models.results import ParsedValue
+from mlclient.models import SearchHit, XMLDocument
+from mlclient.models.results import ParsedValue, XPathResult
 from mlclient.search.options import NativeOption, NativeOptions, SearchOptions
 from mlclient.services import (
     AsyncCtsService,
@@ -59,7 +60,7 @@ async def consume_async(client: AsyncMLClient) -> None:
         cts.word_query("coffee")
 
 
-def collections(strings: list[str], nodes: list[Element]) -> None:
+def collections(strings: list[str], nodes: list[_Element]) -> None:
     assert_type(fn.count(strings), FunctionCall)
     assert_type(fn.base_uri(nodes), FunctionCall)
     ModuleFunctionCall(
@@ -76,3 +77,11 @@ def hashable_options(
     group: NativeOptions,
 ) -> tuple[Hashable, Hashable, Hashable]:
     return options, native, group
+
+
+def xml_results(document: XMLDocument, hit: SearchHit, element: _Element) -> None:
+    assert_type(document.content, _ElementTree)
+    assert_type(document.xpath("count(*)"), XPathResult)
+    assert_type(hit.xpath("name()"), XPathResult)
+    assert_type(XMLDocument(element).content, _ElementTree)
+    assert_type(SearchOptions().to_xml(), _Element)

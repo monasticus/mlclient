@@ -6,11 +6,11 @@ from concurrent.futures import Future, ThreadPoolExecutor
 from time import monotonic, sleep
 from typing import ClassVar
 from uuid import uuid4
-from xml.etree import ElementTree
 
 import httpx
 import pytest
 from httpx import Response
+from lxml import etree
 
 from mlclient import MLClient
 from mlclient.connection import MARKLOGIC_MANAGE_PORT
@@ -166,7 +166,7 @@ class TestAdministration:
 
     @pytest.mark.ml_access
     def test_server_config_describes_the_host(self, ml_client: MLClient):
-        server_config = ElementTree.fromstring(self._get_server_config(ml_client))
+        server_config = etree.fromstring(self._get_server_config(ml_client))
 
         host_name = ml_client.eval.xquery("xdmp:host-name()")
         assert server_config.findtext(f"{{{self.MANAGE_NS}}}host-name") == host_name
@@ -302,7 +302,7 @@ class TestAdministration:
         if "json" in resp.headers["content-type"]:
             actual_code = resp.json()["errorResponse"]["messageCode"]
         else:
-            error = ElementTree.fromstring(resp.content)
+            error = etree.fromstring(resp.content)
             actual_code = error.findtext(
                 "{http://marklogic.com/xdmp/error}message-code",
             )
@@ -486,7 +486,7 @@ class TestHostsManagement:
     ):
         resp = ml.manage.hosts.post(host, {"state": "restart", "failover": "yes"})
         assert resp.status_code == httpx.codes.BAD_REQUEST
-        err = ElementTree.fromstring(resp.content)
+        err = etree.fromstring(resp.content)
         namespace = {"err": "http://marklogic.com/xdmp/error"}
         assert (
             err.findtext("err:message-code", namespaces=namespace) == "REST-INVALIDTYPE"

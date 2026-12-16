@@ -18,7 +18,7 @@ Both families implement [`QueryComponent`][mlclient.search.QueryComponent] and
 remain distinct. Build equivalent queries with either vocabulary:
 
 ```python
-from xml.etree.ElementTree import tostring
+from lxml.etree import tostring
 
 from mlclient.search import sq
 from mlclient.xquery import cts
@@ -33,13 +33,13 @@ cts_query = cts.and_query(
 
 for query in (structured_query, cts_query):
     json_query = query.serialize()  # Same as serialize("json") or to_json().
-    xml_query = query.serialize("xml")  # Same as to_xml(); an ElementTree element.
+    xml_query = query.serialize("xml")  # Same as to_xml(); an lxml element.
     xml_text = tostring(xml_query, encoding="unicode")
     combined = query.to_combined_query()
 ```
 
 Use `to_json()` when you need a Python dictionary, or `to_xml()` when you need
-an ElementTree element. MLClient builds either representation locally from the
+an lxml element. MLClient builds either representation locally from the
 query object, without making a server request. Each call returns a new result,
 so you can modify it without changing the query. Optional settings set to `None`
 are omitted; explicit `False` and `0` values are retained.
@@ -181,7 +181,7 @@ lexical text with their declared index type.
 The model classes can also be constructed directly:
 
 ```python
-from xml.etree.ElementTree import tostring
+from lxml.etree import tostring
 
 from mlclient.search.structured import (
     AndQuery,
@@ -466,7 +466,7 @@ when converting JSON options to XML. These settings are available through
 `to_json()` raises `TypeError`. Send their XML form through the raw REST API:
 
 ```python
-from xml.etree.ElementTree import Element, tostring
+from lxml.etree import Element, tostring
 
 from mlclient.search.structured import SEARCH_NS_URI
 
@@ -711,7 +711,7 @@ Similarity options are a separate concern. Pass a Python XML `Element` in the
 `cts:distinctive-terms` namespace:
 
 ```python
-from xml.etree.ElementTree import fromstring
+from lxml.etree import fromstring
 
 options = fromstring(
     '<options xmlns="cts:distinctive-terms"><max-terms>20</max-terms></options>'
@@ -728,7 +728,7 @@ must be fetched or computed on the server require explicit evaluation.
 For an XML model, pass an `Element` or an `ElementTree` directly:
 
 ```python
-from xml.etree.ElementTree import ElementTree, fromstring
+from lxml.etree import ElementTree, fromstring
 from mlclient.xquery import cts
 
 root = fromstring("<article><title>Coffee brewing</title></article>")

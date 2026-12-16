@@ -4,10 +4,10 @@ import json
 from datetime import date
 from decimal import Decimal
 from uuid import uuid4
-from xml.etree.ElementTree import Element as XmlElement
-from xml.etree.ElementTree import tostring
 
 import pytest
+from lxml.etree import Element as XmlElement
+from lxml.etree import tostring
 
 from mlclient import AsyncMLClient
 from mlclient import _constants as constants

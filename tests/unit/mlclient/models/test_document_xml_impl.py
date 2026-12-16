@@ -1,6 +1,5 @@
-from xml.etree.ElementTree import Element, ElementTree, fromstring
-
 import pytest
+from lxml.etree import Element, ElementTree, XMLSyntaxError, XPathEvalError, fromstring
 
 from mlclient.models import Document, DocumentType, XMLDocument
 
@@ -95,7 +94,7 @@ def test_content_string_from_element_tree_via_bytes():
 
     document = XMLDocument(tree)
     assert document.content_string == (
-        '<?xml version="1.0" encoding="UTF-8"?>\n<root />'
+        '<?xml version="1.0" encoding="UTF-8"?>\n<root/>'
     )
 
 
@@ -142,3 +141,104 @@ def test_invalidate_without_parsed_keeps_raw():
 
 def test_doc_type():
     assert XMLDocument(ElementTree(Element("root"))).doc_type == DocumentType.XML
+
+
+@pytest.mark.parametrize(
+    ("expression", "expected"),
+    [
+        ("p:item/text()", ["Tea", "Coffee"]),
+        ("count(p:item)", 2.0),
+        ("boolean(p:item[@stock > 0])", True),
+        ("string(p:item[1])", "Tea"),
+        ("p:item[@stock > 0]/@stock", ["3"]),
+    ],
+)
+def test_xpath_supports_xpath_functions_and_plain_scalar_values(expression, expected):
+    document = XMLDocument(
+        '<catalog xmlns="urn:catalog"><item stock="3">Tea</item>'
+        '<item stock="0">Coffee</item></catalog>',
+    )
+
+    result = document.xpath(expression, p="urn:catalog")
+
+    assert result == expected
+    assert type(result) is type(expected)
+    if isinstance(result, list):
+        assert all(type(item) is str for item in result)
+
+
+def test_xpath_preserves_namespace_bindings_in_namespace_axis():
+    document = XMLDocument('<catalog xmlns:p="urn:catalog"/>')
+
+    result = document.xpath("/*/namespace::*")
+
+    assert ("p", "urn:catalog") in result
+    assert ("xml", "http://www.w3.org/XML/1998/namespace") in result
+
+
+def test_xml_document_preserves_comments_processing_instructions_and_cdata():
+    document = XMLDocument(
+        "<root><!--note--><?status ready?><text><![CDATA[a < b]]></text></root>",
+    )
+
+    assert document.content.xpath("count(/root/comment())") == 1.0
+    assert document.content.xpath("count(/root/processing-instruction())") == 1.0
+    document.invalidate()
+    assert b"<!--note-->" in document.content_bytes
+    assert b"<?status ready?>" in document.content_bytes
+    assert b"<![CDATA[a < b]]>" in document.content_bytes
+
+
+def test_xml_document_does_not_resolve_external_entities(tmp_path):
+    secret = tmp_path / "private.txt"
+    secret.write_text("private payload")
+    payload = (
+        f'<!DOCTYPE root [<!ENTITY external SYSTEM "{secret.as_uri()}">]>'
+        "<root>&external;</root>"
+    )
+    document = XMLDocument(payload)
+
+    with pytest.raises(XMLSyntaxError) as error:
+        _ = document.content
+
+    column = payload.index("&external;") + len("&external;") + 1
+    assert str(error.value) == (
+        f"Entity 'external' not defined, line 1, column {column} (<string>, line 1)"
+    )
+
+
+def test_xml_document_preserves_prolog_and_epilog_on_invalidation():
+    document = XMLDocument(
+        "<?before ready?><!--before--><root/><!--after--><?after done?>",
+    )
+    _ = document.content
+
+    assert document.invalidate().content_bytes == (
+        b'<?xml version="1.0" encoding="UTF-8"?>\n'
+        b"<?before ready?><!--before--><root/><!--after--><?after done?>"
+    )
+
+
+@pytest.mark.parametrize(
+    ("expression", "message"),
+    [("missing:node", "Undefined namespace prefix"), ("//*[", "Invalid expression")],
+)
+def test_xpath_reports_invalid_expressions(expression, message):
+    document = XMLDocument("<root/>")
+
+    with pytest.raises(XPathEvalError) as error:
+        document.xpath(expression)
+
+    assert str(error.value) == message
+
+
+def test_xml_document_respects_encoded_byte_payloads():
+    payload = b'<?xml version="1.0" encoding="ISO-8859-1"?><root>caf\xe9</root>'
+    document = XMLDocument(payload)
+
+    assert document.content.getroot().text == "café"
+    assert document.content_string.endswith("<root>café</root>")
+    assert document.content_bytes == payload
+    assert document.invalidate().content_bytes == (
+        b'<?xml version="1.0" encoding="UTF-8"?>\n<root>caf\xc3\xa9</root>'
+    )

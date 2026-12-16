@@ -1,8 +1,7 @@
 """Test Query through the public structured-query API."""
 
-from xml.etree import ElementTree
-
 import pytest
+from lxml import etree
 
 from mlclient.search.structured import CollectionQuery, Query, TermQuery
 
@@ -25,13 +24,13 @@ def test_query_xml_is_independent_of_json(mocker):
     for query_type in (Query, TermQuery, CollectionQuery):
         mocker.patch.object(query_type, "to_json", side_effect=AssertionError)
     query = Query([TermQuery("blue"), CollectionQuery("reports")])
-    expected = ElementTree.fromstring(
-        '<query xmlns="http://marklogic.com/appservices/search">'
-        "<term-query><text>blue</text></term-query>"
-        "<collection-query><uri>reports</uri></collection-query>"
-        "</query>",
+    expected = etree.fromstring(
+        '<search:query xmlns:search="http://marklogic.com/appservices/search">'
+        "<search:term-query><search:text>blue</search:text></search:term-query>"
+        "<search:collection-query><search:uri>reports</search:uri></search:collection-query>"
+        "</search:query>",
     )
-    assert ElementTree.tostring(query.to_xml()) == ElementTree.tostring(expected)
+    assert etree.tostring(query.to_xml()) == etree.tostring(expected)
 
 
 def test_query_serialization_returns_independent_trees():
@@ -39,12 +38,12 @@ def test_query_serialization_returns_independent_trees():
     first = query.serialize("xml")
     first.clear()
 
-    expected = ElementTree.fromstring(
-        '<query xmlns="http://marklogic.com/appservices/search">'
-        "<term-query><text>blue</text></term-query>"
-        "</query>",
+    expected = etree.fromstring(
+        '<search:query xmlns:search="http://marklogic.com/appservices/search">'
+        "<search:term-query><search:text>blue</search:text></search:term-query>"
+        "</search:query>",
     )
-    assert ElementTree.tostring(query.to_xml()) == ElementTree.tostring(expected)
+    assert etree.tostring(query.to_xml()) == etree.tostring(expected)
 
 
 def test_query_serialization_returns_independent_json():

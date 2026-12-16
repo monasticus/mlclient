@@ -152,3 +152,16 @@ def test_prettify_preserves_xml_leaf_whitespace():
 )
 def test_prettify_leaves_unsuitable_text_unchanged(text, content_type):
     assert prettify(text, content_type) == text
+
+
+def test_prettify_preserves_doctype_and_entity_declarations():
+    text = '<!DOCTYPE root [<!ENTITY value "blue">]><root><item>&value;</item></root>'
+
+    assert prettify(text) == text
+
+
+@pytest.mark.parametrize(
+    "text", ["<root><!--note--></root>", "<root><?status ready?></root>"],
+)
+def test_prettify_preserves_comment_and_pi_only_content(text):
+    assert prettify(text) == text

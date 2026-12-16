@@ -9,9 +9,13 @@ from copy import deepcopy
 from dataclasses import dataclass, field, replace
 from types import MappingProxyType
 from typing import ClassVar, Literal, cast, get_args
-from xml.etree.ElementTree import Element as XmlElement
-from xml.etree.ElementTree import SubElement, tostring
 
+from lxml.etree import Element as XmlElement
+from lxml.etree import QName, SubElement
+from lxml.etree import _Element as XmlNode
+from lxml.etree import tostring
+
+from mlclient._xml import with_namespaces
 from mlclient.search.base import QueryComponent, SearchQuery
 from mlclient.search.structured import (
     SEARCH_NS_URI,
@@ -204,7 +208,7 @@ class Range(QueryComponent):
             message = "range attribute requires an Element target and an Attribute"
             raise TypeError(message)
 
-    def _serialize(self, output_format: Literal["json", "xml"]) -> dict | XmlElement:
+    def _serialize(self, output_format: Literal["json", "xml"]) -> dict | XmlNode:
         """Build a range specification directly in the requested vocabulary.
 
         Parameters
@@ -214,7 +218,7 @@ class Range(QueryComponent):
 
         Returns
         -------
-        dict or xml.etree.ElementTree.Element
+        dict or lxml.XmlNode
             A range component, without conversion between XML and JSON.
         """
         return self._json() if output_format == "json" else self._xml()
@@ -242,7 +246,7 @@ class Range(QueryComponent):
         members.update(self._settings().to_json()["range"])
         return {"range": members}
 
-    def _xml(self) -> XmlElement:
+    def _xml(self) -> XmlNode:
         """Build the range index as native XML.
 
         Returns
@@ -253,7 +257,11 @@ class Range(QueryComponent):
         attributes = {"type": self.index_type}
         if self.collation is not None:
             attributes["collation"] = self.collation
-        node = XmlElement(f"{{{SEARCH_NS_URI}}}range", attributes)
+        node = XmlElement(
+            f"{{{SEARCH_NS_URI}}}range",
+            attributes,
+            nsmap={"search": SEARCH_NS_URI},
+        )
         node.append(self.target.to_xml())
         if self.attribute is not None:
             node.append(self.attribute.to_xml())
@@ -294,7 +302,7 @@ class _OptionComponent(QueryComponent):
 
     _definition: _Definition
 
-    def _serialize(self, output_format: Literal["json", "xml"]) -> dict | XmlElement:
+    def _serialize(self, output_format: Literal["json", "xml"]) -> dict | XmlNode:
         """Serialize this option without converting through the other format.
 
         Parameters
@@ -304,7 +312,7 @@ class _OptionComponent(QueryComponent):
 
         Returns
         -------
-        dict or xml.etree.ElementTree.Element
+        dict or lxml.XmlNode
             Independent native representation of this option.
         """
         return self._definition.serialize(output_format)
@@ -448,7 +456,7 @@ class SearchOptions(QueryComponent):
         names = ", ".join(component.option_name for component in self.components)
         return f"SearchOptions({names})"
 
-    def _serialize(self, output_format: Literal["json", "xml"]) -> dict | XmlElement:
+    def _serialize(self, output_format: Literal["json", "xml"]) -> dict | XmlNode:
         """Build the selected native options representation from the definitions.
 
         Parameters
@@ -458,13 +466,13 @@ class SearchOptions(QueryComponent):
 
         Returns
         -------
-        dict or xml.etree.ElementTree.Element
+        dict or lxml.XmlNode
             A defensive copy with the options wrapper: repeatable members as
             JSON lists, the others as single values.
         """
         return self._json() if output_format == "json" else self._xml()
 
-    def _xml(self) -> XmlElement:
+    def _xml(self) -> XmlNode:
         """Build the options wrapper and ordered native XML definitions.
 
         Returns
@@ -472,19 +480,16 @@ class SearchOptions(QueryComponent):
         XmlElement
             Fresh options tree.
         """
-        node = XmlElement(f"{{{SEARCH_NS_URI}}}options")
+        node = XmlElement(
+            f"{{{SEARCH_NS_URI}}}options",
+            nsmap={"search": SEARCH_NS_URI, **self.namespaces},
+        )
         node.extend([component.to_xml() for component in self.components])
-        for prefix, uri in self.namespaces.items():
-            if (
-                prefix == "cts"
-                and uri == "http://marklogic.com/cts"
-                and any(
-                    child.tag.startswith("{http://marklogic.com/cts}")
-                    for child in node.iter()
-                )
-            ):
-                continue
-            node.set(f"xmlns:{prefix}", uri)
+        if any(
+            child.nsmap.get("cts") == "http://marklogic.com/cts"
+            for child in node.iter()
+        ):
+            node = with_namespaces(node, {"cts": "http://marklogic.com/cts"})
         return node
 
     def _json(self) -> dict:
@@ -1247,7 +1252,7 @@ class NativeOption(SearchOption):
     ----------
     definition : dict
         One JSON option definition, keyed by its native member name.
-    element : xml.etree.ElementTree.Element
+    element : lxml.XmlNode
         Matching XML element in the Search API namespace.
 
     Raises
@@ -1256,14 +1261,14 @@ class NativeOption(SearchOption):
         If the native names, namespace or definition counts do not match.
     """
 
-    def __init__(self, definition: dict, element: XmlElement) -> None:
+    def __init__(self, definition: dict, element: XmlNode) -> None:
         """Snapshot the JSON value and corresponding XML element.
 
         Parameters
         ----------
         definition : dict
             One named native JSON option.
-        element : xml.etree.ElementTree.Element
+        element : lxml.XmlNode
             The same option in native XML.
 
         Raises
@@ -1313,7 +1318,7 @@ class NativeOptions(SearchOptions):
     ----------
     definition : dict
         Native options members, without an options wrapper.
-    *elements : xml.etree.ElementTree.Element
+    *elements : lxml.XmlNode
         Matching search-namespace XML elements, one per JSON definition.
 
     Raises
@@ -1322,14 +1327,14 @@ class NativeOptions(SearchOptions):
         If the native definitions do not have matching names and counts.
     """
 
-    def __init__(self, definition: dict, *elements: XmlElement) -> None:
+    def __init__(self, definition: dict, *elements: XmlNode) -> None:
         """Snapshot independent native forms for reuse in option compositions.
 
         Parameters
         ----------
         definition : dict
             JSON options members.
-        *elements : xml.etree.ElementTree.Element
+        *elements : lxml.XmlNode
             Corresponding XML children in the Search API namespace.
 
         Raises
@@ -1442,7 +1447,7 @@ class _Definition(QueryComponent):
     children: tuple[QueryComponent, ...] = ()
     index: Range | None = None
     value: object = ...
-    native: tuple[object, XmlElement] | None = None
+    native: tuple[object, XmlNode] | None = None
     repeatable: frozenset[str] = frozenset()
     text_member: str | None = None
     namespaces: dict[str, str] = field(default_factory=dict)
@@ -1453,7 +1458,7 @@ class _Definition(QueryComponent):
         for name in ("attributes", "value", "native", "namespaces"):
             object.__setattr__(self, name, deepcopy(getattr(self, name)))
 
-    def _serialize(self, output_format: Literal["json", "xml"]) -> dict | XmlElement:
+    def _serialize(self, output_format: Literal["json", "xml"]) -> dict | XmlNode:
         """Build only the requested representation of this member.
 
         Parameters
@@ -1474,7 +1479,7 @@ class _Definition(QueryComponent):
             )
         return self._json() if output_format == "json" else self._xml()
 
-    def _xml(self) -> XmlElement:
+    def _xml(self) -> XmlNode:
         """Build this definition and its children as native XML.
 
         Returns
@@ -1487,11 +1492,15 @@ class _Definition(QueryComponent):
             if self.index is not None
             else XmlElement(
                 f"{{{SEARCH_NS_URI}}}{self.name}",
+                nsmap={"search": SEARCH_NS_URI},
             )
         )
         node.tag = f"{{{SEARCH_NS_URI}}}{self.name}"
-        for prefix, uri in self.namespaces.items():
-            node.set(f"xmlns:{prefix}", uri)
+        namespaces = dict(self.namespaces)
+        if str(self.attributes.get("cts-element", "")).startswith("cts:"):
+            namespaces["cts"] = "http://marklogic.com/cts"
+        if namespaces:
+            node = with_namespaces(node, namespaces)
         for name, value in self.attributes.items():
             if name == self.text_member:
                 node.text = str(value)
@@ -1575,7 +1584,7 @@ def _hash_json(value: object) -> int:
 
 def _pair_native_definitions(
     definition: dict,
-    elements: tuple[XmlElement, ...],
+    elements: tuple[XmlNode, ...],
 ) -> list[_Definition]:
     """Match caller-supplied JSON members to their XML elements.
 
@@ -1583,7 +1592,7 @@ def _pair_native_definitions(
     ----------
     definition : dict
         Native JSON options members.
-    elements : tuple[xml.etree.ElementTree.Element, ...]
+    elements : tuple[lxml.XmlNode, ...]
         Native XML options children.
 
     Returns
@@ -1598,14 +1607,14 @@ def _pair_native_definitions(
         If an element is outside the search namespace, or a member's JSON and
         XML definition counts differ.
     """
-    xml_by_name: dict[str, list[XmlElement]] = {}
+    xml_by_name: dict[str, list[XmlNode]] = {}
     for element in elements:
-        namespace, local_name = _split_clark_name(element.tag)
+        namespace, local_name = _split_clark_name(QName(element).text)
         if namespace != SEARCH_NS_URI:
             message = (
                 "native options require XML elements in the "
                 f"{SEARCH_NS_URI} namespace; "
-                f"got {element.tag}"
+                f"got {QName(element).text}"
             )
             raise ValueError(message)
         xml_by_name.setdefault(local_name, []).append(element)
@@ -2082,7 +2091,7 @@ class _Renamed(QueryComponent):
     name: str
     component: QueryComponent
 
-    def _serialize(self, output_format: Literal["json", "xml"]) -> dict | XmlElement:
+    def _serialize(self, output_format: Literal["json", "xml"]) -> dict | XmlNode:
         """Rename one component in the requested vocabulary.
 
         Parameters
@@ -2897,7 +2906,7 @@ class AdditionalQuery(SearchOption):
             message = "additional query must be a serializable CTS SearchQuery"
             raise TypeError(message)
 
-    def _serialize(self, output_format: Literal["json", "xml"]) -> dict | XmlElement:
+    def _serialize(self, output_format: Literal["json", "xml"]) -> dict | XmlNode:
         """Serialize the CTS child using the options wire contract.
 
         Parameters
@@ -2916,12 +2925,15 @@ class AdditionalQuery(SearchOption):
             If the query is structured rather than CTS.
         """
         child = self.query.to_xml()
-        if not child.tag.startswith("{http://marklogic.com/cts}"):
+        if QName(child).namespace != "http://marklogic.com/cts":
             message = "additional query requires a CTS query, not a structured query"
             raise TypeError(message)
         if output_format == "json":
             return {"additional-query": tostring(child, encoding="unicode")}
-        node = XmlElement(f"{{{SEARCH_NS_URI}}}additional-query")
+        node = XmlElement(
+            f"{{{SEARCH_NS_URI}}}additional-query",
+            nsmap={"search": SEARCH_NS_URI},
+        )
         node.append(child)
         return node
 
@@ -2941,7 +2953,7 @@ class Implicit(_OptionComponent):
     query: SearchQuery
     options: str | None = None
 
-    def _serialize(self, output_format: Literal["json", "xml"]) -> dict | XmlElement:
+    def _serialize(self, output_format: Literal["json", "xml"]) -> dict | XmlNode:
         """Serialize the implicit CTS constructor and optional attributes.
 
         Parameters
@@ -3917,7 +3929,7 @@ class Anchor(_OptionComponent):
             )
         object.__setattr__(self, "_definition", _Definition("anchor", attributes))
 
-    def _serialize(self, output_format: Literal["json", "xml"]) -> dict | XmlElement:
+    def _serialize(self, output_format: Literal["json", "xml"]) -> dict | XmlNode:
         """Serialize a custom anchor in XML only.
 
         Parameters
@@ -4164,7 +4176,7 @@ def _style(style: str | None) -> None:
         raise ValueError(message)
 
 
-def _replace_list_children(node: XmlElement, name: str, values: list[str]) -> None:
+def _replace_list_children(node: XmlNode, name: str, values: list[str]) -> None:
     """Replace an inherited XML option list with the explicit list.
 
     Parameters

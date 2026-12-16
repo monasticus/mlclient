@@ -1,6 +1,5 @@
-from xml.etree.ElementTree import Element, ElementTree
-
 import pytest
+from lxml.etree import Element, ElementTree
 
 from mlclient.models import (
     BinaryDocument,
@@ -280,3 +279,13 @@ def test_metadata_update_raw_str_metadata():
     assert isinstance(doc, MetadataDocument)
     assert isinstance(doc.metadata, Metadata)
     assert doc.metadata.collections() == ["c1"]
+
+
+
+def test_build_xml_document_from_lxml_tree():
+    tree = ElementTree(Element("root"))
+
+    document = Document.create("/root.xml", tree)
+
+    assert document.doc_type == DocumentType.XML
+    assert document.content is tree

@@ -3,9 +3,11 @@
 from __future__ import annotations
 
 import json
-from typing import cast
-from xml.dom import minidom
-from xml.parsers.expat import ExpatError
+
+from lxml import etree
+from lxml.etree import _Element as XmlNode
+
+from mlclient._xml import parse_xml
 
 
 def prettify(text: str, content_type: str | None = None) -> str:
@@ -39,7 +41,7 @@ def prettify(text: str, content_type: str | None = None) -> str:
             return json.dumps(json.loads(text), indent=2, ensure_ascii=False)
         if "xml" in content_type.lower():
             return _prettify_xml(text)
-    except (ValueError, ExpatError):
+    except (ValueError, etree.XMLSyntaxError):
         return text
     return text
 
@@ -48,7 +50,8 @@ def _prettify_xml(text: str) -> str:
     """Re-indent XML while preserving its declaration and significant whitespace.
 
     Re-indent element-only content while leaving mixed content and subtrees with
-    explicit whitespace preservation unindented.
+    explicit whitespace preservation unindented. Documents declaring a DTD
+    retain their input formatting.
 
     Parameters
     ----------
@@ -62,50 +65,46 @@ def _prettify_xml(text: str) -> str:
 
     Raises
     ------
-    ExpatError
+    etree.XMLSyntaxError
         If the input is not well-formed XML
     """
-    dom = minidom.parseString(text)
-    body = "\n".join(_format_xml_node(child) for child in dom.childNodes)
+    if "<!DOCTYPE" in text:
+        return text
+    root = parse_xml(text, keep_comments=True)
+    _indent_xml(root)
+    prolog = list(root.itersiblings(preceding=True))
+    epilog = list(root.itersiblings())
+    body = "\n".join(
+        etree.tostring(node, encoding="unicode", with_tail=False)
+        for node in [*reversed(prolog), root, *epilog]
+    )
     if text.startswith("<?xml") and text[5:6].isspace():
         declaration = text.partition("?>")[0] + "?>"
         return declaration + "\n" + body
     return body
 
 
-def _format_xml_node(node: minidom.Node, indent: str = "") -> str:
-    """Indent a node without inserting whitespace inside sensitive subtrees.
+def _indent_xml(node: XmlNode, level: int = 0) -> None:
+    """Indent element-only content, retaining mixed and space-preserved subtrees.
 
     Parameters
     ----------
-    node : minidom.Node
-        DOM subtree to serialize
-    indent : str, default ""
-        Indentation before the node
-
-    Returns
-    -------
-    str
-        Serialized node, with two-space indentation for element-only content
+    node : XmlNode
+        Owned tree to indent in place.
+    level : int, default 0
+        Depth below the root.
     """
-    if node.nodeType != node.ELEMENT_NODE:
-        return indent + node.toxml()
-    node = cast("minidom.Element", node)
-    has_elements = any(item.nodeType == item.ELEMENT_NODE for item in node.childNodes)
+    if not isinstance(node.tag, str):
+        return
+    children = list(node)
+    text_parts = [node.text, *(child.tail for child in children)]
     if (
-        not has_elements
-        or node.getAttribute("xml:space") == "preserve"
-        or any(
-            child.nodeType in (child.TEXT_NODE, child.CDATA_SECTION_NODE)
-            and (child.data.strip() or (child.data and "\n" not in child.data))
-            for child in node.childNodes
-        )
+        not any(isinstance(child.tag, str) for child in children)
+        or node.get("{http://www.w3.org/XML/1998/namespace}space") == "preserve"
+        or any(text and (text.strip() or "\n" not in text) for text in text_parts)
     ):
-        return indent + node.toxml()
-    opening = cast("minidom.Element", node.cloneNode(deep=False)).toxml()[:-2] + ">"
-    children = "\n".join(
-        _format_xml_node(child, indent + "  ")
-        for child in node.childNodes
-        if child.nodeType != child.TEXT_NODE or child.data.strip()
-    )
-    return f"{indent}{opening}\n{children}\n{indent}</{node.tagName}>"
+        return
+    node.text = "\n" + "  " * (level + 1)
+    for index, child in enumerate(children):
+        _indent_xml(child, level + 1)
+        child.tail = "\n" + "  " * (level if index == len(children) - 1 else level + 1)

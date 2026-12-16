@@ -2,8 +2,8 @@
   "options": {
     "grammar": {
       "implicit": {
-        "cts-options": "unordered",
-        "text": "<cts:or-query xmlns:cts=\"http://marklogic.com/cts\" />"
+        "text": "<cts:or-query xmlns:cts=\"http://marklogic.com/cts\"/>",
+        "cts-options": "unordered"
       }
     }
   }

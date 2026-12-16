@@ -5,9 +5,9 @@ from __future__ import annotations
 import json
 import os
 from uuid import uuid4
-from xml.etree import ElementTree
 
 import pytest
+from lxml import etree
 
 from mlclient import MLClient
 from mlclient.http import HTTPConfig
@@ -650,7 +650,7 @@ class TestStructuredQueries:
         result = ml.eval.xquery(
             render_test_resource(__file__, "test-operator-state.xqy"),
             variables={
-                "query": ElementTree.tostring(
+                "query": etree.tostring(
                     query.serialize("xml"),
                     encoding="unicode",
                 ),
@@ -671,7 +671,7 @@ class TestStructuredQueries:
     ):
         (ml, database) = ml_database
         wrapper = query if isinstance(query, Query) else Query(query)
-        xml = ElementTree.tostring(wrapper.serialize("xml"), encoding="unicode")
+        xml = etree.tostring(wrapper.serialize("xml"), encoding="unicode")
         code = render_test_resource(__file__, "assert-native-query.xqy", native=native)
         variables = {
             "query": xml,
@@ -683,7 +683,7 @@ class TestStructuredQueries:
             code = render_test_resource(__file__, "assert-native-query-2.xqy")
         result = ml.eval.xquery(code, variables=variables, database=database)
         assert result is True, [
-            ElementTree.tostring(item, encoding="unicode") for item in result
+            etree.tostring(item, encoding="unicode") for item in result
         ]
 
 
@@ -1008,7 +1008,7 @@ class TestStructuredComponentSerialization:
 
     @staticmethod
     def _assert_native_serialization(ml: MLClient, query: QueryComponent):
-        xml = ElementTree.tostring(query.serialize("xml"), encoding="unicode")
+        xml = etree.tostring(query.serialize("xml"), encoding="unicode")
         result = ml.eval.xquery(
             render_test_resource(__file__, "assert-native-serialization.xqy"),
             variables={"xml": xml, "json": json.dumps(query.serialize())},

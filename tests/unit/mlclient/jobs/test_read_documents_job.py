@@ -3,11 +3,11 @@ from __future__ import annotations
 import base64
 import json
 import re
-import xml.etree.ElementTree as ElemTree
 from collections.abc import Iterable
 from pathlib import Path
 
 import respx
+from lxml import etree
 
 from mlclient.exceptions import MarkLogicError
 from mlclient.jobs import ReadDocumentsJob
@@ -513,7 +513,7 @@ def _confirm_documents_data(
         else:
             assert doc.metadata is None
         assert doc.temporal_collection is None
-        assert isinstance(doc.content, ElemTree.ElementTree)
+        assert isinstance(doc.content, etree.ElementTree)
         match = re.search(r"doc(\d+)\.xml$", uri)
         num = int(match.group(1))
         assert doc.content.getroot().tag == "root"

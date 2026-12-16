@@ -172,11 +172,11 @@ and add execution options such as database, timeout and `pos`.
 
 ### Pass Python XML and JSON nodes
 
-Functions accepting nodes also accept Python `dict`, `xml.etree.ElementTree.Element`
+Functions accepting nodes also accept Python `dict`, `lxml.etree._Element`
 and `ElementTree` objects. This works across `cts`, `fn`, `xs` and `xdmp` builders:
 
 ```python
-from xml.etree.ElementTree import ElementTree, fromstring
+from lxml.etree import ElementTree, fromstring
 from mlclient import MLClient
 from mlclient.xquery import cts, fn, xs, xdmp
 
@@ -322,7 +322,7 @@ The service holds search content in `SearchHit.content` and lexicon values in
 
 | Returned value | Parsed Python representation |
 | --- | --- |
-| XML document / element | `ElementTree` / `Element` |
+| XML document / element | `lxml.etree._ElementTree` / `lxml.etree._Element` |
 | JSON object / array | `dict` / `list` |
 | JSON number, boolean or null | Number, `bool` or `None` |
 | Text, JSON string property or XML attribute | `str` |

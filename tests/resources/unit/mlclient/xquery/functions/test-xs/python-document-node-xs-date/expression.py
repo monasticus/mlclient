@@ -1,4 +1,4 @@
-from xml.etree.ElementTree import ElementTree, fromstring
+from lxml.etree import ElementTree, fromstring
 
 from mlclient.xquery import xs
 

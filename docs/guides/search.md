@@ -425,7 +425,7 @@ Each hit contains:
 - `source_path`: the location of the returned node; `/` when the server omits it.
 
 JSON objects become dictionaries and arrays become lists. XML documents become
-`ElementTree` objects, XML elements become `Element` objects, text becomes `str`,
+`lxml.etree._ElementTree` objects, XML elements become `lxml.etree._Element` objects, text becomes `str`,
 and binary content stays `bytes`. A search can return mixed types. A JSON array
 is held inside a hit's `content`, so it is not confused with the list of hits.
 
@@ -552,9 +552,11 @@ with MLClient() as ml:
         print(hit.content)  # The complete returned product is still available.
 ```
 
-`hit.xpath()` mirrors `ElementTree.findall()`, with namespace prefixes passed as
-keyword arguments. It makes no request and does not remove anything from
-`hit.content`. It preserves the tree you retrieved, not parts excluded earlier
+`hit.xpath()` evaluates local XPath 1.0 through lxml, with namespace prefixes
+passed as keyword arguments. Node-set results are lists of elements, ordinary
+strings or namespace bindings; scalar expressions return `str`, `float` or `bool`.
+For example, `hit.xpath("count(p:title)", p="urn:products")` returns a number.
+It makes no request and does not remove anything from `hit.content`. It preserves the tree you retrieved, not parts excluded earlier
 by `expression` or server-side `xpath`. JSON, text and binary hits do not support
 this local XML operation.
 

@@ -5,7 +5,8 @@ from __future__ import annotations
 from abc import ABC, abstractmethod
 from copy import deepcopy
 from typing import TYPE_CHECKING, Literal, overload
-from xml.etree.ElementTree import Element
+
+from lxml.etree import _Element as XmlNode
 
 if TYPE_CHECKING:
     from mlclient.search.options import SearchOptions
@@ -71,15 +72,15 @@ class QueryComponent(ABC):
     def serialize(self, output_format: Literal["json"] = "json") -> dict: ...
 
     @overload
-    def serialize(self, output_format: Literal["xml"]) -> Element: ...
+    def serialize(self, output_format: Literal["xml"]) -> XmlNode: ...
 
     @overload
-    def serialize(self, output_format: Literal["json", "xml"]) -> dict | Element: ...
+    def serialize(self, output_format: Literal["json", "xml"]) -> dict | XmlNode: ...
 
     def serialize(
         self,
         output_format: Literal["json", "xml"] = "json",
-    ) -> dict | Element:
+    ) -> dict | XmlNode:
         """Build a fresh native representation in the selected format.
 
         Parameters
@@ -89,7 +90,7 @@ class QueryComponent(ABC):
 
         Returns
         -------
-        dict or xml.etree.ElementTree.Element
+        dict or lxml.XmlNode
             Fresh representation using the component's native vocabulary.
 
         Raises
@@ -121,12 +122,12 @@ class QueryComponent(ABC):
         """
         return self.serialize("json")
 
-    def to_xml(self) -> Element:
+    def to_xml(self) -> XmlNode:
         """Build native XML directly from the component's values.
 
         Returns
         -------
-        xml.etree.ElementTree.Element
+        lxml.XmlNode
             Fresh native component, without an intermediate JSON representation.
 
         Raises
@@ -139,7 +140,7 @@ class QueryComponent(ABC):
         return self.serialize("xml")
 
     @abstractmethod
-    def _serialize(self, output_format: Literal["json", "xml"]) -> dict | Element:
+    def _serialize(self, output_format: Literal["json", "xml"]) -> dict | XmlNode:
         """Describe this component using the selected independent serializer.
 
         Parameters
@@ -149,7 +150,7 @@ class QueryComponent(ABC):
 
         Returns
         -------
-        dict or xml.etree.ElementTree.Element
+        dict or lxml.XmlNode
             Fresh native representation.
         """
 

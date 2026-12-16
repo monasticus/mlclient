@@ -1,6 +1,6 @@
 """Exercise the common serialization contract with both native vocabularies."""
 
-from xml.etree.ElementTree import tostring
+from lxml.etree import tostring
 
 from mlclient.search import QueryComponent, SearchQuery, sq
 from mlclient.xquery import cts

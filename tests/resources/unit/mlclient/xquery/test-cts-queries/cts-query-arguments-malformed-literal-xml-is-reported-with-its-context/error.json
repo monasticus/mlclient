@@ -1,4 +1,4 @@
 {
   "type": "ValueError",
-  "message": "cts:reverse-query: nodes: CTS literal XML is not well-formed: mismatched tag: line 1, column 8"
+  "message": "cts:reverse-query: nodes: CTS literal XML is not well-formed: Opening and ending tag mismatch: b line 1 and a, line 1, column 11 (<string>, line 1)"
 }

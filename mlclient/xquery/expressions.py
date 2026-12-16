@@ -14,13 +14,14 @@ import math
 import re
 from abc import ABC, abstractmethod
 from collections.abc import Mapping, Sequence
-from copy import copy
 from dataclasses import dataclass
 from typing import TypeAlias
 from typing import cast as type_cast
 from typing import overload
-from xml.dom import minidom
-from xml.etree.ElementTree import Element, ElementTree, tostring
+
+from lxml.etree import _Element as XmlNode
+from lxml.etree import _ElementTree as XmlTree
+from lxml.etree import tostring
 
 # XML 1.0 NCName character ranges, excluding the QName separator ':'.
 _NAME_START = (
@@ -297,7 +298,7 @@ class XqyExpression(ABC):
 AtomicScalar = (
     str | bool | int | float | decimal.Decimal | datetime.date | datetime.datetime
 )
-PythonNode: TypeAlias = dict[str, object] | Element | ElementTree
+PythonNode: TypeAlias = dict[str, object] | XmlNode | XmlTree
 """Python representations of JSON object, XML element and XML document nodes."""
 NodeInput: TypeAlias = PythonNode | XqyExpression | Sequence["NodeInput"] | None
 """Python XML/JSON nodes, expressions yielding nodes, or sequences of them."""
@@ -674,16 +675,14 @@ def as_expr(value: AtomicInput, *, cast: str | None = None) -> XqyExpression:
         source = json.dumps(value, ensure_ascii=False, allow_nan=False)
         _validate_json_keys(value)
         expr = FunctionCall("xdmp:unquote", (source,)).xpath("node()")
-    elif isinstance(value, (Element, ElementTree)):
-        root = value.getroot() if isinstance(value, ElementTree) else value
+    elif isinstance(value, (XmlNode, XmlTree)):
+        root = value.getroot() if isinstance(value, XmlTree) else value
         if root is None:
             message = "an XML document must have a root element"
             raise ValueError(message)
-        root = copy(root)
-        root.tail = None
-        source = _xml_node_source(root)
+        source = tostring(value, encoding="unicode", with_tail=False)
         expr = FunctionCall("xdmp:unquote", (source,))
-        if isinstance(value, Element):
+        if isinstance(value, XmlNode):
             expr = expr.xpath("*")
     elif value is None:
         expr = XqySequence(())
@@ -696,63 +695,6 @@ def as_expr(value: AtomicInput, *, cast: str | None = None) -> XqyExpression:
     if isinstance(expr, FunctionCall) and expr.fn == cast:
         return expr
     return FunctionCall(cast, (expr,)) if cast else expr
-
-
-def _xml_node_source(root: Element) -> str:
-    """Serialize XML with prefixes accepted by the native CTS serializer.
-
-    Parameters
-    ----------
-    root : Element
-        Root of the Python XML node, without its external tail.
-
-    Returns
-    -------
-    str
-        XML preserving namespace URIs. ElementTree-generated nsN prefixes are
-        renamed to nodeN because ElementTree reserves nsN during registration.
-    """
-    source = tostring(root, encoding="unicode")
-    with minidom.parseString(source) as document:
-        elements = list(document.getElementsByTagName("*"))
-        prefixes = {
-            attribute.localName
-            for element in elements
-            for attribute in element.attributes.values()
-            if attribute.prefix == "xmlns"
-        }
-        renamed = {}
-        for prefix in sorted(prefixes):
-            if re.fullmatch(r"ns[0-9]+", prefix):
-                replacement = "node" + prefix[2:]
-                while replacement in prefixes:
-                    replacement += "_"
-                prefixes.add(replacement)
-                renamed[prefix] = replacement
-        for element in elements:
-            if element.prefix and re.fullmatch(r"ns[0-9]+", element.prefix):
-                document.renameNode(
-                    element,
-                    element.namespaceURI or "",
-                    renamed[element.prefix] + ":" + element.localName,
-                )
-            for attribute in list(element.attributes.values()):
-                if attribute.prefix == "xmlns" and re.fullmatch(
-                    r"ns[0-9]+",
-                    attribute.localName,
-                ):
-                    element.setAttribute(
-                        "xmlns:" + renamed[attribute.localName],
-                        attribute.value,
-                    )
-                    element.removeAttributeNode(attribute)
-                elif attribute.prefix and re.fullmatch(r"ns[0-9]+", attribute.prefix):
-                    document.renameNode(
-                        attribute,
-                        attribute.namespaceURI or "",
-                        renamed[attribute.prefix] + ":" + attribute.localName,
-                    )
-        return type_cast("minidom.Element", document.documentElement).toxml()
 
 
 def _validate_json_keys(value: object) -> None:

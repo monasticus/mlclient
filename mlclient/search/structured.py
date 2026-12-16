@@ -11,9 +11,11 @@ from datetime import date, datetime
 from decimal import Decimal
 from types import MappingProxyType
 from typing import TYPE_CHECKING, ClassVar, Literal, TypeVar, cast, get_args, overload
-from xml.etree.ElementTree import Element as XmlElement
-from xml.etree.ElementTree import register_namespace
 
+from lxml.etree import Element as XmlElement
+from lxml.etree import _Element as XmlNode
+
+from mlclient._xml import with_namespaces
 from mlclient.search.base import QueryComponent, SearchQuery, build_combined_query
 
 if TYPE_CHECKING:
@@ -21,9 +23,6 @@ if TYPE_CHECKING:
 
 SEARCH_NS_URI = "http://marklogic.com/appservices/search"
 """Namespace URI for structured queries and Search API options."""
-# ElementTree has no per-call prefix map; registering the prefix makes every
-# serialized query and options element read search: instead of ns0:.
-register_namespace("search", SEARCH_NS_URI)
 
 __all__ = [
     "SEARCH_NS_URI",
@@ -291,7 +290,7 @@ class Element(QueryTarget):
         _check_type(self, "name", str)
         _check_type(self, "ns", str, optional=True)
 
-    def _serialize(self, output_format: Literal["json", "xml"]) -> dict | XmlElement:
+    def _serialize(self, output_format: Literal["json", "xml"]) -> dict | XmlNode:
         """Serialize the native element in the requested format.
 
         Parameters
@@ -301,7 +300,7 @@ class Element(QueryTarget):
 
         Returns
         -------
-        dict or xml.etree.ElementTree.Element
+        dict or lxml.XmlNode
             Fresh native element.
         """
         return _node(
@@ -337,7 +336,7 @@ class Attribute(QueryComponent, _Validated):
         _check_type(self, "name", str)
         _check_type(self, "ns", str, optional=True)
 
-    def _serialize(self, output_format: Literal["json", "xml"]) -> dict | XmlElement:
+    def _serialize(self, output_format: Literal["json", "xml"]) -> dict | XmlNode:
         """Serialize the native attribute in the requested format.
 
         Parameters
@@ -347,7 +346,7 @@ class Attribute(QueryComponent, _Validated):
 
         Returns
         -------
-        dict or xml.etree.ElementTree.Element
+        dict or lxml.XmlNode
             Fresh native attribute.
         """
         return _node(
@@ -383,7 +382,7 @@ class Field(QueryTarget):
         _check_type(self, "name", str)
         _check_type(self, "collation", str, optional=True)
 
-    def _serialize(self, output_format: Literal["json", "xml"]) -> dict | XmlElement:
+    def _serialize(self, output_format: Literal["json", "xml"]) -> dict | XmlNode:
         """Serialize the native field in the requested format.
 
         Parameters
@@ -393,7 +392,7 @@ class Field(QueryTarget):
 
         Returns
         -------
-        dict or xml.etree.ElementTree.Element
+        dict or lxml.XmlNode
             Fresh native field.
         """
         attributes = {"name": self.name}
@@ -424,7 +423,7 @@ class JsonProperty(QueryTarget):
         """
         _check_type(self, "name", str)
 
-    def _serialize(self, output_format: Literal["json", "xml"]) -> dict | XmlElement:
+    def _serialize(self, output_format: Literal["json", "xml"]) -> dict | XmlNode:
         """Serialize the native json-property in the requested format.
 
         Parameters
@@ -434,7 +433,7 @@ class JsonProperty(QueryTarget):
 
         Returns
         -------
-        dict or xml.etree.ElementTree.Element
+        dict or lxml.XmlNode
             Fresh native json-property.
         """
         return _node("json-property", text=self.name, output_format=output_format)
@@ -481,7 +480,7 @@ class PathIndex(QueryTarget):
             )
             raise ValueError(message)
 
-    def _serialize(self, output_format: Literal["json", "xml"]) -> dict | XmlElement:
+    def _serialize(self, output_format: Literal["json", "xml"]) -> dict | XmlNode:
         """Serialize the native path-index in the requested format.
 
         Parameters
@@ -491,7 +490,7 @@ class PathIndex(QueryTarget):
 
         Returns
         -------
-        dict or xml.etree.ElementTree.Element
+        dict or lxml.XmlNode
             Fresh native path-index.
         """
         if output_format == "json":
@@ -499,15 +498,7 @@ class PathIndex(QueryTarget):
             if self.namespaces:
                 value["namespaces"] = dict(self.namespaces)
             return {"path-index": value}
-        attributes = {
-            f"xmlns:{prefix}": uri for (prefix, uri) in self.namespaces.items()
-        }
-        return _node(
-            "path-index",
-            attributes=attributes,
-            text=self.path,
-            output_format=output_format,
-        )
+        return with_namespaces(_xml_node("path-index", text=self.path), self.namespaces)
 
 
 @dataclass(frozen=True)
@@ -532,7 +523,7 @@ class Query(StructuredQuery):
         """
         _check_subqueries(self.queries)
 
-    def _serialize(self, output_format: Literal["json", "xml"]) -> dict | XmlElement:
+    def _serialize(self, output_format: Literal["json", "xml"]) -> dict | XmlNode:
         """Serialize the native query in the requested format.
 
         Parameters
@@ -542,7 +533,7 @@ class Query(StructuredQuery):
 
         Returns
         -------
-        dict or xml.etree.ElementTree.Element
+        dict or lxml.XmlNode
             Fresh native query.
         """
         return _queries_node(
@@ -579,7 +570,7 @@ class AndQuery(StructuredQuery):
         _check_type(self, "ordered", bool, optional=True)
         _check_subqueries(self.queries)
 
-    def _serialize(self, output_format: Literal["json", "xml"]) -> dict | XmlElement:
+    def _serialize(self, output_format: Literal["json", "xml"]) -> dict | XmlNode:
         """Serialize the native and-query in the requested format.
 
         Parameters
@@ -589,7 +580,7 @@ class AndQuery(StructuredQuery):
 
         Returns
         -------
-        dict or xml.etree.ElementTree.Element
+        dict or lxml.XmlNode
             Fresh native and-query.
         """
         return _queries_node(
@@ -622,7 +613,7 @@ class OrQuery(StructuredQuery):
         """
         _check_subqueries(self.queries)
 
-    def _serialize(self, output_format: Literal["json", "xml"]) -> dict | XmlElement:
+    def _serialize(self, output_format: Literal["json", "xml"]) -> dict | XmlNode:
         """Serialize the native or-query in the requested format.
 
         Parameters
@@ -632,7 +623,7 @@ class OrQuery(StructuredQuery):
 
         Returns
         -------
-        dict or xml.etree.ElementTree.Element
+        dict or lxml.XmlNode
             Fresh native or-query.
         """
         return _queries_node(
@@ -668,7 +659,7 @@ class AndNotQuery(StructuredQuery):
         _check_subqueries(self.positive)
         _check_subqueries(self.negative)
 
-    def _serialize(self, output_format: Literal["json", "xml"]) -> dict | XmlElement:
+    def _serialize(self, output_format: Literal["json", "xml"]) -> dict | XmlNode:
         """Serialize the native and-not-query in the requested format.
 
         Parameters
@@ -678,7 +669,7 @@ class AndNotQuery(StructuredQuery):
 
         Returns
         -------
-        dict or xml.etree.ElementTree.Element
+        dict or lxml.XmlNode
             Fresh native and-not-query.
         """
         return _query_pair(
@@ -715,7 +706,7 @@ class NotInQuery(StructuredQuery):
         _check_subqueries(self.positive)
         _check_subqueries(self.negative)
 
-    def _serialize(self, output_format: Literal["json", "xml"]) -> dict | XmlElement:
+    def _serialize(self, output_format: Literal["json", "xml"]) -> dict | XmlNode:
         """Serialize the native not-in-query in the requested format.
 
         Parameters
@@ -725,7 +716,7 @@ class NotInQuery(StructuredQuery):
 
         Returns
         -------
-        dict or xml.etree.ElementTree.Element
+        dict or lxml.XmlNode
             Fresh native not-in-query.
         """
         return _query_pair(
@@ -762,7 +753,7 @@ class BoostQuery(StructuredQuery):
         _check_subqueries(self.matching)
         _check_subqueries(self.boosting)
 
-    def _serialize(self, output_format: Literal["json", "xml"]) -> dict | XmlElement:
+    def _serialize(self, output_format: Literal["json", "xml"]) -> dict | XmlNode:
         """Serialize the native boost-query in the requested format.
 
         Parameters
@@ -772,7 +763,7 @@ class BoostQuery(StructuredQuery):
 
         Returns
         -------
-        dict or xml.etree.ElementTree.Element
+        dict or lxml.XmlNode
             Fresh native boost-query.
         """
         return _query_pair(
@@ -807,7 +798,7 @@ class _SubqueryWrapper(StructuredQuery):
         """
         _check_subqueries(self.query)
 
-    def _serialize(self, output_format: Literal["json", "xml"]) -> dict | XmlElement:
+    def _serialize(self, output_format: Literal["json", "xml"]) -> dict | XmlNode:
         """Serialize the native wrapper node in the requested format.
 
         Parameters
@@ -817,7 +808,7 @@ class _SubqueryWrapper(StructuredQuery):
 
         Returns
         -------
-        dict or xml.etree.ElementTree.Element
+        dict or lxml.XmlNode
             Fresh native wrapper node holding the serialized subquery.
         """
         return _node(
@@ -883,7 +874,7 @@ class PropertiesFragmentQuery(_SubqueryWrapper):
 class TrueQuery(StructuredQuery):
     """Match all fragments."""
 
-    def _serialize(self, output_format: Literal["json", "xml"]) -> dict | XmlElement:
+    def _serialize(self, output_format: Literal["json", "xml"]) -> dict | XmlNode:
         """Serialize the native true-query in the requested format.
 
         Parameters
@@ -893,7 +884,7 @@ class TrueQuery(StructuredQuery):
 
         Returns
         -------
-        dict or xml.etree.ElementTree.Element
+        dict or lxml.XmlNode
             Fresh native true-query.
         """
         return _node("true-query", output_format=output_format)
@@ -903,7 +894,7 @@ class TrueQuery(StructuredQuery):
 class FalseQuery(StructuredQuery):
     """Match no fragments."""
 
-    def _serialize(self, output_format: Literal["json", "xml"]) -> dict | XmlElement:
+    def _serialize(self, output_format: Literal["json", "xml"]) -> dict | XmlNode:
         """Serialize the native false-query in the requested format.
 
         Parameters
@@ -913,7 +904,7 @@ class FalseQuery(StructuredQuery):
 
         Returns
         -------
-        dict or xml.etree.ElementTree.Element
+        dict or lxml.XmlNode
             Fresh native false-query.
         """
         return _node("false-query", output_format=output_format)
@@ -941,7 +932,7 @@ class CollectionQuery(StructuredQuery):
         """
         _check_types(self, "uris", str)
 
-    def _serialize(self, output_format: Literal["json", "xml"]) -> dict | XmlElement:
+    def _serialize(self, output_format: Literal["json", "xml"]) -> dict | XmlNode:
         """Serialize the native collection-query in the requested format.
 
         Parameters
@@ -951,7 +942,7 @@ class CollectionQuery(StructuredQuery):
 
         Returns
         -------
-        dict or xml.etree.ElementTree.Element
+        dict or lxml.XmlNode
             Fresh native collection-query.
         """
         return _node(
@@ -997,7 +988,7 @@ class DirectoryQuery(StructuredQuery):
             message = "Directory URIs must end with a forward slash."
             raise ValueError(message)
 
-    def _serialize(self, output_format: Literal["json", "xml"]) -> dict | XmlElement:
+    def _serialize(self, output_format: Literal["json", "xml"]) -> dict | XmlNode:
         """Serialize the native directory-query in the requested format.
 
         Parameters
@@ -1007,7 +998,7 @@ class DirectoryQuery(StructuredQuery):
 
         Returns
         -------
-        dict or xml.etree.ElementTree.Element
+        dict or lxml.XmlNode
             Fresh native directory-query.
         """
         return _node(
@@ -1040,7 +1031,7 @@ class DocumentQuery(StructuredQuery):
         """
         _check_types(self, "uris", str)
 
-    def _serialize(self, output_format: Literal["json", "xml"]) -> dict | XmlElement:
+    def _serialize(self, output_format: Literal["json", "xml"]) -> dict | XmlNode:
         """Serialize the native document-query in the requested format.
 
         Parameters
@@ -1050,7 +1041,7 @@ class DocumentQuery(StructuredQuery):
 
         Returns
         -------
-        dict or xml.etree.ElementTree.Element
+        dict or lxml.XmlNode
             Fresh native document-query.
         """
         return _node(
@@ -1099,7 +1090,7 @@ class NearQuery(StructuredQuery):
         _check_type(self, "ordered", bool, optional=True)
         _check_subqueries(self.queries)
 
-    def _serialize(self, output_format: Literal["json", "xml"]) -> dict | XmlElement:
+    def _serialize(self, output_format: Literal["json", "xml"]) -> dict | XmlNode:
         """Serialize the native near-query in the requested format.
 
         Parameters
@@ -1109,7 +1100,7 @@ class NearQuery(StructuredQuery):
 
         Returns
         -------
-        dict or xml.etree.ElementTree.Element
+        dict or lxml.XmlNode
             Fresh native near-query.
         """
         return _queries_node(
@@ -1156,7 +1147,7 @@ class TermQuery(StructuredQuery):
         _check_number(self, "weight", optional=True)
         _check_types(self, "options", str)
 
-    def _serialize(self, output_format: Literal["json", "xml"]) -> dict | XmlElement:
+    def _serialize(self, output_format: Literal["json", "xml"]) -> dict | XmlNode:
         """Serialize the native term-query in the requested format.
 
         Parameters
@@ -1166,7 +1157,7 @@ class TermQuery(StructuredQuery):
 
         Returns
         -------
-        dict or xml.etree.ElementTree.Element
+        dict or lxml.XmlNode
             Fresh native term-query.
         """
         return _node(
@@ -1224,7 +1215,7 @@ class ContainerQuery(StructuredQuery):
             message = "Container queries require element or JSON property targets."
             raise TypeError(message)
 
-    def _serialize(self, output_format: Literal["json", "xml"]) -> dict | XmlElement:
+    def _serialize(self, output_format: Literal["json", "xml"]) -> dict | XmlNode:
         """Serialize the native container-query in the requested format.
 
         Parameters
@@ -1234,7 +1225,7 @@ class ContainerQuery(StructuredQuery):
 
         Returns
         -------
-        dict or xml.etree.ElementTree.Element
+        dict or lxml.XmlNode
             Fresh native container-query.
         """
         targets = _targets(self.target, output_format=output_format)
@@ -1293,7 +1284,7 @@ class WordQuery(StructuredQuery):
         _check_targets(self.target, self.attribute)
         _check_scope(self.fragment_scope)
 
-    def _serialize(self, output_format: Literal["json", "xml"]) -> dict | XmlElement:
+    def _serialize(self, output_format: Literal["json", "xml"]) -> dict | XmlNode:
         """Serialize the native word-query in the requested format.
 
         Parameters
@@ -1303,7 +1294,7 @@ class WordQuery(StructuredQuery):
 
         Returns
         -------
-        dict or xml.etree.ElementTree.Element
+        dict or lxml.XmlNode
             Fresh native word-query.
         """
         return _node(
@@ -1377,7 +1368,7 @@ class ValueQuery(StructuredQuery):
             message = "JSON node type must be string, boolean, null, or number."
             raise ValueError(message)
 
-    def _serialize(self, output_format: Literal["json", "xml"]) -> dict | XmlElement:
+    def _serialize(self, output_format: Literal["json", "xml"]) -> dict | XmlNode:
         """Serialize the native value-query in the requested format.
 
         Parameters
@@ -1387,7 +1378,7 @@ class ValueQuery(StructuredQuery):
 
         Returns
         -------
-        dict or xml.etree.ElementTree.Element
+        dict or lxml.XmlNode
             Fresh native value-query.
         """
         return _node(
@@ -1469,7 +1460,7 @@ class RangeQuery(StructuredQuery):
         _check_targets(self.target, self.attribute, allow_path=True)
         _check_scope(self.fragment_scope)
 
-    def _serialize(self, output_format: Literal["json", "xml"]) -> dict | XmlElement:
+    def _serialize(self, output_format: Literal["json", "xml"]) -> dict | XmlNode:
         """Serialize the native range-query in the requested format.
 
         Parameters
@@ -1479,7 +1470,7 @@ class RangeQuery(StructuredQuery):
 
         Returns
         -------
-        dict or xml.etree.ElementTree.Element
+        dict or lxml.XmlNode
             Fresh native range-query.
         """
         values = cast("Sequence[_Scalar]", _sequence(self.value))
@@ -1536,7 +1527,7 @@ class CollectionConstraintQuery(StructuredQuery):
         _check_types(self, "uris", str)
         _check_constraint_name(self.constraint_name)
 
-    def _serialize(self, output_format: Literal["json", "xml"]) -> dict | XmlElement:
+    def _serialize(self, output_format: Literal["json", "xml"]) -> dict | XmlNode:
         """Serialize the native collection-constraint-query in the requested format.
 
         Parameters
@@ -1546,7 +1537,7 @@ class CollectionConstraintQuery(StructuredQuery):
 
         Returns
         -------
-        dict or xml.etree.ElementTree.Element
+        dict or lxml.XmlNode
             Fresh native collection-constraint-query.
         """
         return _node(
@@ -1585,7 +1576,7 @@ class ContainerConstraintQuery(StructuredQuery):
         _check_constraint_name(self.constraint_name)
         _check_subqueries(self.query)
 
-    def _serialize(self, output_format: Literal["json", "xml"]) -> dict | XmlElement:
+    def _serialize(self, output_format: Literal["json", "xml"]) -> dict | XmlNode:
         """Serialize the native container-constraint-query in the requested format.
 
         Parameters
@@ -1595,7 +1586,7 @@ class ContainerConstraintQuery(StructuredQuery):
 
         Returns
         -------
-        dict or xml.etree.ElementTree.Element
+        dict or lxml.XmlNode
             Fresh native container-constraint-query.
         """
         return _node(
@@ -1634,7 +1625,7 @@ class ElementConstraintQuery(StructuredQuery):
         _check_constraint_name(self.constraint_name)
         _check_subqueries(self.query)
 
-    def _serialize(self, output_format: Literal["json", "xml"]) -> dict | XmlElement:
+    def _serialize(self, output_format: Literal["json", "xml"]) -> dict | XmlNode:
         """Serialize the native element-constraint-query in the requested format.
 
         Parameters
@@ -1644,7 +1635,7 @@ class ElementConstraintQuery(StructuredQuery):
 
         Returns
         -------
-        dict or xml.etree.ElementTree.Element
+        dict or lxml.XmlNode
             Fresh native element-constraint-query.
         """
         return _node(
@@ -1683,7 +1674,7 @@ class PropertiesConstraintQuery(StructuredQuery):
         _check_constraint_name(self.constraint_name)
         _check_subqueries(self.query)
 
-    def _serialize(self, output_format: Literal["json", "xml"]) -> dict | XmlElement:
+    def _serialize(self, output_format: Literal["json", "xml"]) -> dict | XmlNode:
         """Serialize the native properties-constraint-query in the requested format.
 
         Parameters
@@ -1693,7 +1684,7 @@ class PropertiesConstraintQuery(StructuredQuery):
 
         Returns
         -------
-        dict or xml.etree.ElementTree.Element
+        dict or lxml.XmlNode
             Fresh native properties-constraint-query.
         """
         return _node(
@@ -1732,7 +1723,7 @@ class CustomConstraintQuery(StructuredQuery):
         _check_types(self, "text", str)
         _check_constraint_name(self.constraint_name)
 
-    def _serialize(self, output_format: Literal["json", "xml"]) -> dict | XmlElement:
+    def _serialize(self, output_format: Literal["json", "xml"]) -> dict | XmlNode:
         """Serialize the native custom-constraint-query in the requested format.
 
         Parameters
@@ -1742,7 +1733,7 @@ class CustomConstraintQuery(StructuredQuery):
 
         Returns
         -------
-        dict or xml.etree.ElementTree.Element
+        dict or lxml.XmlNode
             Fresh native custom-constraint-query.
         """
         return _node(
@@ -1790,7 +1781,7 @@ class WordConstraintQuery(StructuredQuery):
         _check_number(self, "weight", optional=True)
         _check_constraint_name(self.constraint_name)
 
-    def _serialize(self, output_format: Literal["json", "xml"]) -> dict | XmlElement:
+    def _serialize(self, output_format: Literal["json", "xml"]) -> dict | XmlNode:
         """Serialize the native word-constraint-query in the requested format.
 
         Parameters
@@ -1800,7 +1791,7 @@ class WordConstraintQuery(StructuredQuery):
 
         Returns
         -------
-        dict or xml.etree.ElementTree.Element
+        dict or lxml.XmlNode
             Fresh native word-constraint-query.
         """
         return _node(
@@ -1838,7 +1829,7 @@ class OperatorState(StructuredQuery):
         _check_type(self, "operator_name", str)
         _check_type(self, "state_name", str)
 
-    def _serialize(self, output_format: Literal["json", "xml"]) -> dict | XmlElement:
+    def _serialize(self, output_format: Literal["json", "xml"]) -> dict | XmlNode:
         """Serialize the native operator-state in the requested format.
 
         Parameters
@@ -1848,7 +1839,7 @@ class OperatorState(StructuredQuery):
 
         Returns
         -------
-        dict or xml.etree.ElementTree.Element
+        dict or lxml.XmlNode
             Fresh native operator-state.
         """
         return _as_json_array(
@@ -1903,7 +1894,7 @@ class RangeConstraintQuery(StructuredQuery):
         _check_constraint_name(self.constraint_name)
         _check_range_values(self.value, self.operator)
 
-    def _serialize(self, output_format: Literal["json", "xml"]) -> dict | XmlElement:
+    def _serialize(self, output_format: Literal["json", "xml"]) -> dict | XmlNode:
         """Serialize the native range-constraint-query in the requested format.
 
         Parameters
@@ -1913,7 +1904,7 @@ class RangeConstraintQuery(StructuredQuery):
 
         Returns
         -------
-        dict or xml.etree.ElementTree.Element
+        dict or lxml.XmlNode
             Fresh native range-constraint-query.
         """
         return _node(
@@ -1967,7 +1958,7 @@ class ValueConstraintQuery(StructuredQuery):
         _check_number(self, "weight", optional=True)
         _check_constraint_name(self.constraint_name)
 
-    def _serialize(self, output_format: Literal["json", "xml"]) -> dict | XmlElement:
+    def _serialize(self, output_format: Literal["json", "xml"]) -> dict | XmlNode:
         """Serialize the native value-constraint-query in the requested format.
 
         Parameters
@@ -1977,7 +1968,7 @@ class ValueConstraintQuery(StructuredQuery):
 
         Returns
         -------
-        dict or xml.etree.ElementTree.Element
+        dict or lxml.XmlNode
             Fresh native value-constraint-query.
         """
         return _node(
@@ -2019,7 +2010,7 @@ class Point(Region):
         _check_number(self, "latitude")
         _check_number(self, "longitude")
 
-    def _serialize(self, output_format: Literal["json", "xml"]) -> dict | XmlElement:
+    def _serialize(self, output_format: Literal["json", "xml"]) -> dict | XmlNode:
         """Serialize the native point in the requested format.
 
         Parameters
@@ -2029,7 +2020,7 @@ class Point(Region):
 
         Returns
         -------
-        dict or xml.etree.ElementTree.Element
+        dict or lxml.XmlNode
             Fresh native point.
         """
         return _as_json_array(
@@ -2079,7 +2070,7 @@ class Box(Region):
         _check_number(self, "north")
         _check_number(self, "east")
 
-    def _serialize(self, output_format: Literal["json", "xml"]) -> dict | XmlElement:
+    def _serialize(self, output_format: Literal["json", "xml"]) -> dict | XmlNode:
         """Serialize the native box in the requested format.
 
         Parameters
@@ -2089,7 +2080,7 @@ class Box(Region):
 
         Returns
         -------
-        dict or xml.etree.ElementTree.Element
+        dict or lxml.XmlNode
             Fresh native box.
         """
         return _as_json_array(
@@ -2133,7 +2124,7 @@ class Circle(Region):
         _check_number(self, "radius")
         _check_type(self, "center", Point)
 
-    def _serialize(self, output_format: Literal["json", "xml"]) -> dict | XmlElement:
+    def _serialize(self, output_format: Literal["json", "xml"]) -> dict | XmlNode:
         """Serialize the native circle in the requested format.
 
         Parameters
@@ -2143,7 +2134,7 @@ class Circle(Region):
 
         Returns
         -------
-        dict or xml.etree.ElementTree.Element
+        dict or lxml.XmlNode
             Fresh native circle.
         """
         return _as_json_array(
@@ -2183,7 +2174,7 @@ class Polygon(Region):
         """
         _check_types(self, "points", Point)
 
-    def _serialize(self, output_format: Literal["json", "xml"]) -> dict | XmlElement:
+    def _serialize(self, output_format: Literal["json", "xml"]) -> dict | XmlNode:
         """Serialize the native polygon in the requested format.
 
         Parameters
@@ -2193,7 +2184,7 @@ class Polygon(Region):
 
         Returns
         -------
-        dict or xml.etree.ElementTree.Element
+        dict or lxml.XmlNode
             Fresh native polygon.
         """
         return _as_json_array(
@@ -2231,7 +2222,7 @@ class Period(QueryComponent, _Validated):
         _check_type(self, "start", (datetime, str))
         _check_type(self, "end", (datetime, str))
 
-    def _serialize(self, output_format: Literal["json", "xml"]) -> dict | XmlElement:
+    def _serialize(self, output_format: Literal["json", "xml"]) -> dict | XmlNode:
         """Serialize the native period in the requested format.
 
         Parameters
@@ -2241,7 +2232,7 @@ class Period(QueryComponent, _Validated):
 
         Returns
         -------
-        dict or xml.etree.ElementTree.Element
+        dict or lxml.XmlNode
             Fresh native period.
         """
         return _as_json_array(
@@ -2302,7 +2293,7 @@ class GeoElementQuery(StructuredQuery):
         _check_regions(self.regions)
         _check_scope(self.fragment_scope)
 
-    def _serialize(self, output_format: Literal["json", "xml"]) -> dict | XmlElement:
+    def _serialize(self, output_format: Literal["json", "xml"]) -> dict | XmlNode:
         """Serialize the native geo-elem-query in the requested format.
 
         Parameters
@@ -2312,7 +2303,7 @@ class GeoElementQuery(StructuredQuery):
 
         Returns
         -------
-        dict or xml.etree.ElementTree.Element
+        dict or lxml.XmlNode
             Fresh native geo-elem-query.
         """
         return _node(
@@ -2379,7 +2370,7 @@ class GeoElementPairQuery(StructuredQuery):
         _check_regions(self.regions)
         _check_scope(self.fragment_scope)
 
-    def _serialize(self, output_format: Literal["json", "xml"]) -> dict | XmlElement:
+    def _serialize(self, output_format: Literal["json", "xml"]) -> dict | XmlNode:
         """Serialize the native geo-elem-pair-query in the requested format.
 
         Parameters
@@ -2389,7 +2380,7 @@ class GeoElementPairQuery(StructuredQuery):
 
         Returns
         -------
-        dict or xml.etree.ElementTree.Element
+        dict or lxml.XmlNode
             Fresh native geo-elem-pair-query.
         """
         return _node(
@@ -2457,7 +2448,7 @@ class GeoAttributePairQuery(StructuredQuery):
         _check_regions(self.regions)
         _check_scope(self.fragment_scope)
 
-    def _serialize(self, output_format: Literal["json", "xml"]) -> dict | XmlElement:
+    def _serialize(self, output_format: Literal["json", "xml"]) -> dict | XmlNode:
         """Serialize the native geo-attr-pair-query in the requested format.
 
         Parameters
@@ -2467,7 +2458,7 @@ class GeoAttributePairQuery(StructuredQuery):
 
         Returns
         -------
-        dict or xml.etree.ElementTree.Element
+        dict or lxml.XmlNode
             Fresh native geo-attr-pair-query.
         """
         return _node(
@@ -2527,7 +2518,7 @@ class GeoPathQuery(StructuredQuery):
         _check_regions(self.regions)
         _check_scope(self.fragment_scope)
 
-    def _serialize(self, output_format: Literal["json", "xml"]) -> dict | XmlElement:
+    def _serialize(self, output_format: Literal["json", "xml"]) -> dict | XmlNode:
         """Serialize the native geo-path-query in the requested format.
 
         Parameters
@@ -2537,7 +2528,7 @@ class GeoPathQuery(StructuredQuery):
 
         Returns
         -------
-        dict or xml.etree.ElementTree.Element
+        dict or lxml.XmlNode
             Fresh native geo-path-query.
         """
         return _node(
@@ -2601,7 +2592,7 @@ class GeoJsonPropertyQuery(StructuredQuery):
         _check_regions(self.regions)
         _check_scope(self.fragment_scope)
 
-    def _serialize(self, output_format: Literal["json", "xml"]) -> dict | XmlElement:
+    def _serialize(self, output_format: Literal["json", "xml"]) -> dict | XmlNode:
         """Serialize the native geo-json-property-query in the requested format.
 
         Parameters
@@ -2611,7 +2602,7 @@ class GeoJsonPropertyQuery(StructuredQuery):
 
         Returns
         -------
-        dict or xml.etree.ElementTree.Element
+        dict or lxml.XmlNode
             Fresh native geo-json-property-query.
         """
         return _node(
@@ -2684,7 +2675,7 @@ class GeoJsonPropertyPairQuery(StructuredQuery):
         _check_regions(self.regions)
         _check_scope(self.fragment_scope)
 
-    def _serialize(self, output_format: Literal["json", "xml"]) -> dict | XmlElement:
+    def _serialize(self, output_format: Literal["json", "xml"]) -> dict | XmlNode:
         """Serialize the native geo-json-property-pair-query in the requested format.
 
         Parameters
@@ -2694,7 +2685,7 @@ class GeoJsonPropertyPairQuery(StructuredQuery):
 
         Returns
         -------
-        dict or xml.etree.ElementTree.Element
+        dict or lxml.XmlNode
             Fresh native geo-json-property-pair-query.
         """
         return _node(
@@ -2782,7 +2773,7 @@ class GeoRegionPathQuery(StructuredQuery):
         _check_regions(self.regions)
         _check_scope(self.fragment_scope)
 
-    def _serialize(self, output_format: Literal["json", "xml"]) -> dict | XmlElement:
+    def _serialize(self, output_format: Literal["json", "xml"]) -> dict | XmlNode:
         """Serialize the native geo-region-path-query in the requested format.
 
         Parameters
@@ -2792,7 +2783,7 @@ class GeoRegionPathQuery(StructuredQuery):
 
         Returns
         -------
-        dict or xml.etree.ElementTree.Element
+        dict or lxml.XmlNode
             Fresh native geo-region-path-query.
         """
         return _node(
@@ -2849,7 +2840,7 @@ class GeospatialConstraintQuery(StructuredQuery):
         _check_constraint_name(self.constraint_name)
         _check_regions(self.regions)
 
-    def _serialize(self, output_format: Literal["json", "xml"]) -> dict | XmlElement:
+    def _serialize(self, output_format: Literal["json", "xml"]) -> dict | XmlNode:
         """Serialize the native geospatial-constraint-query in the requested format.
 
         Parameters
@@ -2859,7 +2850,7 @@ class GeospatialConstraintQuery(StructuredQuery):
 
         Returns
         -------
-        dict or xml.etree.ElementTree.Element
+        dict or lxml.XmlNode
             Fresh native geospatial-constraint-query.
         """
         return _node(
@@ -2921,7 +2912,7 @@ class GeoRegionConstraintQuery(StructuredQuery):
         _check_constraint_name(self.constraint_name)
         _check_regions(self.regions)
 
-    def _serialize(self, output_format: Literal["json", "xml"]) -> dict | XmlElement:
+    def _serialize(self, output_format: Literal["json", "xml"]) -> dict | XmlNode:
         """Serialize the native geo-region-constraint-query in the requested format.
 
         Parameters
@@ -2931,7 +2922,7 @@ class GeoRegionConstraintQuery(StructuredQuery):
 
         Returns
         -------
-        dict or xml.etree.ElementTree.Element
+        dict or lxml.XmlNode
             Fresh native geo-region-constraint-query.
         """
         return _node(
@@ -2981,7 +2972,7 @@ class LsqtQuery(StructuredQuery):
         _check_types(self, "options", str)
         _check_number(self, "weight", optional=True)
 
-    def _serialize(self, output_format: Literal["json", "xml"]) -> dict | XmlElement:
+    def _serialize(self, output_format: Literal["json", "xml"]) -> dict | XmlNode:
         """Serialize the native lsqt-query in the requested format.
 
         Parameters
@@ -2991,7 +2982,7 @@ class LsqtQuery(StructuredQuery):
 
         Returns
         -------
-        dict or xml.etree.ElementTree.Element
+        dict or lxml.XmlNode
             Fresh native lsqt-query.
         """
         return _node(
@@ -3052,7 +3043,7 @@ class PeriodCompareQuery(StructuredQuery):
         _check_type(self, "axis2", str)
         _check_types(self, "options", str)
 
-    def _serialize(self, output_format: Literal["json", "xml"]) -> dict | XmlElement:
+    def _serialize(self, output_format: Literal["json", "xml"]) -> dict | XmlNode:
         """Serialize the native period-compare-query in the requested format.
 
         Parameters
@@ -3062,7 +3053,7 @@ class PeriodCompareQuery(StructuredQuery):
 
         Returns
         -------
-        dict or xml.etree.ElementTree.Element
+        dict or lxml.XmlNode
             Fresh native period-compare-query.
         """
         return _node(
@@ -3120,7 +3111,7 @@ class PeriodRangeQuery(StructuredQuery):
         _check_types(self, "options", str)
         _check_number(self, "weight", optional=True)
 
-    def _serialize(self, output_format: Literal["json", "xml"]) -> dict | XmlElement:
+    def _serialize(self, output_format: Literal["json", "xml"]) -> dict | XmlNode:
         """Serialize the native period-range-query in the requested format.
 
         Parameters
@@ -3130,7 +3121,7 @@ class PeriodRangeQuery(StructuredQuery):
 
         Returns
         -------
-        dict or xml.etree.ElementTree.Element
+        dict or lxml.XmlNode
             Fresh native period-range-query.
         """
         return _node(
@@ -3171,7 +3162,7 @@ class QtextQuery(StructuredQuery):
         """
         _check_type(self, "text", str)
 
-    def _serialize(self, output_format: Literal["json", "xml"]) -> dict | XmlElement:
+    def _serialize(self, output_format: Literal["json", "xml"]) -> dict | XmlNode:
         """Serialize the native qtext in the requested format.
 
         Parameters
@@ -3181,7 +3172,7 @@ class QtextQuery(StructuredQuery):
 
         Returns
         -------
-        dict or xml.etree.ElementTree.Element
+        dict or lxml.XmlNode
             Fresh native qtext.
         """
         return _as_json_array(
@@ -3191,10 +3182,10 @@ class QtextQuery(StructuredQuery):
 
 def _queries_node(
     name: str,
-    children: Sequence[XmlElement | dict],
+    children: Sequence[XmlNode | dict],
     *,
     output_format: Literal["json", "xml"] = "xml",
-) -> XmlElement | dict:
+) -> XmlNode | dict:
     """Build a composing query whose JSON holds its children in ``queries``.
 
     The native JSON grammar of query, and-query, or-query and near-query
@@ -3204,14 +3195,14 @@ def _queries_node(
     ----------
     name : str
         Native member name.
-    children : Sequence[xml.etree.ElementTree.Element or dict]
+    children : Sequence[lxml.XmlNode or dict]
         Subqueries and options in the selected representation.
     output_format : {'json', 'xml'}, default 'xml'
         Requested representation.
 
     Returns
     -------
-    xml.etree.ElementTree.Element or dict
+    lxml.XmlNode or dict
         Fresh native component.
     """
     if output_format == "json":
@@ -3225,17 +3216,17 @@ def _queries_node(
     return _node(name, children, output_format=output_format)
 
 
-def _as_json_array(component: XmlElement | dict) -> XmlElement | dict:
+def _as_json_array(component: XmlNode | dict) -> XmlNode | dict:
     """Hold a JSON member's value in an array, as native JSON always does for it.
 
     Parameters
     ----------
-    component : xml.etree.ElementTree.Element or dict
+    component : lxml.XmlNode or dict
         One serialized component; XML is returned unchanged.
 
     Returns
     -------
-    xml.etree.ElementTree.Element or dict
+    lxml.XmlNode or dict
         The component, its JSON value wrapped in a one-item array.
     """
     if not isinstance(component, dict):
@@ -3305,7 +3296,7 @@ def _geo_target(
     target: Element | Attribute | None,
     *,
     output_format: Literal["json", "xml"] = "xml",
-) -> list[XmlElement | dict]:
+) -> list[XmlNode | dict]:
     """Serialize an optional geospatial element or attribute selector.
 
     Parameters
@@ -3319,7 +3310,7 @@ def _geo_target(
 
     Returns
     -------
-    list[xml.etree.ElementTree.Element or dict]
+    list[lxml.XmlNode or dict]
         Optional renamed selector.
     """
     if target is None:
@@ -3340,7 +3331,7 @@ def _geo_children(
     fragment_scope: str | None,
     *,
     output_format: Literal["json", "xml"] = "xml",
-) -> list[XmlElement | dict]:
+) -> list[XmlNode | dict]:
     """Serialize shared geospatial criteria and options.
 
     Parameters
@@ -3358,7 +3349,7 @@ def _geo_children(
 
     Returns
     -------
-    list[xml.etree.ElementTree.Element or dict]
+    list[lxml.XmlNode or dict]
         Geographic criteria and options.
     """
     return (
@@ -3373,7 +3364,7 @@ def _regions(
     regions: Region | Sequence[Region],
     *,
     output_format: Literal["json", "xml"] = "xml",
-) -> list[XmlElement | dict]:
+) -> list[XmlNode | dict]:
     """Serialize geographic criteria, checked by _check_regions.
 
     Parameters
@@ -3385,7 +3376,7 @@ def _regions(
 
     Returns
     -------
-    list[xml.etree.ElementTree.Element or dict]
+    list[lxml.XmlNode or dict]
         Search API region elements.
     """
     return [region.serialize(output_format) for region in _sequence(regions)]
@@ -3413,7 +3404,7 @@ def _constraint_name(
     name: str,
     *,
     output_format: Literal["json", "xml"] = "xml",
-) -> list[XmlElement | dict]:
+) -> list[XmlNode | dict]:
     """Serialize one constraint name, checked by _check_constraint_name.
 
     Parameters
@@ -3425,7 +3416,7 @@ def _constraint_name(
 
     Returns
     -------
-    list[xml.etree.ElementTree.Element or dict]
+    list[lxml.XmlNode or dict]
         One constraint-name child.
     """
     return _children("constraint-name", name, output_format=output_format)
@@ -3481,19 +3472,19 @@ def _check_range_values(
 
 def _node(
     name: str,
-    children: Sequence[XmlElement | dict] = (),
+    children: Sequence[XmlNode | dict] = (),
     *,
     attributes: Mapping[str, str] | None = None,
     text: str | None = None,
     output_format: Literal["json", "xml"] = "xml",
-) -> XmlElement | dict:
+) -> XmlNode | dict:
     """Build a Search API component with the selected independent serializer.
 
     Parameters
     ----------
     name : str
         Local element name.
-    children : Sequence[xml.etree.ElementTree.Element or dict], optional
+    children : Sequence[lxml.XmlNode or dict], optional
         Ordered children in the selected representation.
     attributes : Mapping[str, str] or None, default None
         XML attributes and optional namespace declarations.
@@ -3504,7 +3495,7 @@ def _node(
 
     Returns
     -------
-    xml.etree.ElementTree.Element or dict
+    lxml.XmlNode or dict
         Fresh native component containing the supplied children.
     """
     if output_format == "json":
@@ -3524,11 +3515,11 @@ def _node(
 
 def _xml_node(
     name: str,
-    children: Sequence[XmlElement] = (),
+    children: Sequence[XmlNode] = (),
     *,
     attributes: Mapping[str, str] | None = None,
     text: str | None = None,
-) -> XmlElement:
+) -> XmlNode:
     """Build a named Search API XML component without creating JSON.
 
     Parameters
@@ -3547,7 +3538,11 @@ def _xml_node(
     XmlElement
         Fresh native component.
     """
-    node = XmlElement(f"{{{SEARCH_NS_URI}}}{name}", dict(attributes or {}))
+    node = XmlElement(
+        f"{{{SEARCH_NS_URI}}}{name}",
+        dict(attributes or {}),
+        nsmap={"search": SEARCH_NS_URI},
+    )
     node.extend(children)
     node.text = text
     return node
@@ -3589,7 +3584,7 @@ def _query_pair(
     second: tuple[str, StructuredQuery],
     *,
     output_format: Literal["json", "xml"] = "xml",
-) -> XmlElement | dict:
+) -> XmlNode | dict:
     """Build a query combining two subqueries, each in its named wrapper.
 
     Parameters
@@ -3603,7 +3598,7 @@ def _query_pair(
 
     Returns
     -------
-    xml.etree.ElementTree.Element or dict
+    lxml.XmlNode or dict
         Fresh native component.
     """
     return _node(
@@ -3624,7 +3619,7 @@ def _subqueries(
     queries: StructuredQuery | Sequence[StructuredQuery],
     *,
     output_format: Literal["json", "xml"] = "xml",
-) -> list[XmlElement | dict]:
+) -> list[XmlNode | dict]:
     """Serialize nested queries, already validated by _check_subqueries.
 
     Parameters
@@ -3636,7 +3631,7 @@ def _subqueries(
 
     Returns
     -------
-    list[xml.etree.ElementTree.Element or dict]
+    list[lxml.XmlNode or dict]
         Serialized children.
     """
     return [query.serialize(output_format) for query in _sequence(queries)]
@@ -3668,7 +3663,7 @@ def _targets(
     attribute: Attribute | Sequence[Attribute] | None = None,
     *,
     output_format: Literal["json", "xml"] = "xml",
-) -> list[XmlElement | dict]:
+) -> list[XmlNode | dict]:
     """Serialize targets and optional element attributes, checked by _check_targets.
 
     Parameters
@@ -3682,7 +3677,7 @@ def _targets(
 
     Returns
     -------
-    list[xml.etree.ElementTree.Element or dict]
+    list[lxml.XmlNode or dict]
         Location descriptors in XML order.
     """
     result = [item.serialize(output_format) for item in _sequence(target)]
@@ -3745,7 +3740,7 @@ def _scope(
     scope: str | None,
     *,
     output_format: Literal["json", "xml"] = "xml",
-) -> list[XmlElement | dict]:
+) -> list[XmlNode | dict]:
     """Serialize the optional fragment scope, checked by _check_scope.
 
     Parameters
@@ -3757,7 +3752,7 @@ def _scope(
 
     Returns
     -------
-    list[xml.etree.ElementTree.Element or dict]
+    list[lxml.XmlNode or dict]
         Optional fragment-scope child.
     """
     return _optional_children(fragment_scope=scope, output_format=output_format)
@@ -3785,7 +3780,7 @@ def _optional_children(
     *,
     output_format: Literal["json", "xml"] = "xml",
     **values: _Scalar | None,
-) -> list[XmlElement | dict]:
+) -> list[XmlNode | dict]:
     """Serialize supplied scalar options, omitting None but preserving false and zero.
 
     Parameters
@@ -3798,7 +3793,7 @@ def _optional_children(
 
     Returns
     -------
-    list[xml.etree.ElementTree.Element or dict]
+    list[lxml.XmlNode or dict]
         Optional scalar children in supplied order.
     """
     return [
@@ -3816,7 +3811,7 @@ def _children(
     *,
     json_array: bool = False,
     output_format: Literal["json", "xml"] = "xml",
-) -> list[XmlElement | dict]:
+) -> list[XmlNode | dict]:
     """Serialize scalar or repeated text children using XML lexical forms.
 
     Parameters
@@ -3833,7 +3828,7 @@ def _children(
 
     Returns
     -------
-    list[xml.etree.ElementTree.Element or dict]
+    list[lxml.XmlNode or dict]
         Text children, escaped by ElementTree during serialization.
     """
     nodes = [

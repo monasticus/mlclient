@@ -7,13 +7,14 @@ import json
 import logging
 import time
 from typing import TYPE_CHECKING, NoReturn, Union, cast
-from xml.etree import ElementTree
 
 import httpx
 from httpx import AsyncClient, AsyncHTTPTransport, Response
 from httpx_retries import Retry, RetryTransport
+from lxml import etree
 
 from mlclient import _constants as const
+from mlclient._xml import parse_xml
 from mlclient.exceptions import MarkLogicError, MLClientError
 from mlclient.http import HTTPConfig
 from mlclient.responses import MLResponseParser
@@ -220,11 +221,11 @@ class _RestartWaiter:
     ) -> dict[str, str]:
         """Parse restart timestamps from a MarkLogic XML payload."""
         try:
-            root = ElementTree.fromstring(content)
-        except ElementTree.ParseError:
+            root = parse_xml(content)
+        except etree.XMLSyntaxError:
             return {}
 
-        if not root.tag.endswith("restart"):
+        if not etree.QName(root).localname.endswith("restart"):
             return {}
 
         link = root.find(".//{*}uriref")

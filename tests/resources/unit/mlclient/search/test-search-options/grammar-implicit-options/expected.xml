@@ -1,1 +1,1 @@
-<search:options xmlns:cts="http://marklogic.com/cts" xmlns:search="http://marklogic.com/appservices/search"><search:grammar><search:implicit options="unordered"><cts:or-query /></search:implicit></search:grammar></search:options>
+<search:options xmlns:search="http://marklogic.com/appservices/search" xmlns:cts="http://marklogic.com/cts"><search:grammar><search:implicit options="unordered"><cts:or-query/></search:implicit></search:grammar></search:options>

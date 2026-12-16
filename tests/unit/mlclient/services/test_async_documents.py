@@ -1,12 +1,12 @@
 from __future__ import annotations
 
-import xml.etree.ElementTree as ElemTree
 import zlib
 
 import httpx
 import pytest
 import pytest_asyncio
 import respx
+from lxml import etree
 
 from mlclient import AsyncMLClient
 from mlclient.exceptions import MarkLogicError
@@ -82,7 +82,7 @@ async def test_read_xml_doc(svc):
     assert isinstance(document, XMLDocument)
     assert document.uri == uri
     assert document.doc_type == DocumentType.XML
-    assert isinstance(document.content, ElemTree.ElementTree)
+    assert isinstance(document.content, etree.ElementTree)
     assert document.content.getroot().tag == "root"
     assert document.metadata is None
 
@@ -375,7 +375,7 @@ async def test_create_xml_document_from_bytes(svc):
 async def test_create_xml_document(svc):
     uri = "/some/dir/doc1.xml"
     content_str = "<root><child>data</child></root>"
-    content = ElemTree.ElementTree(ElemTree.fromstring(content_str))
+    content = etree.ElementTree(etree.fromstring(content_str))
     doc = XMLDocument(content, uri)
 
     resp = await svc.write(doc)
@@ -403,7 +403,7 @@ async def test_create_json_document(svc):
 @ml_mocker.router
 async def test_create_multiple_documents(svc):
     doc_1 = XMLDocument(
-        ElemTree.ElementTree(ElemTree.fromstring("<root/>")),
+        etree.ElementTree(etree.fromstring("<root/>")),
         "/some/dir/doc1.xml",
     )
     doc_2 = JSONDocument({"root": {"child": "data"}}, "/some/dir/doc2.json")
@@ -419,7 +419,7 @@ async def test_create_multiple_documents(svc):
 async def test_create_document_with_metadata(svc):
     uri = "/some/dir/doc1.xml"
     content_str = "<root><child>data</child></root>"
-    content = ElemTree.ElementTree(ElemTree.fromstring(content_str))
+    content = etree.ElementTree(etree.fromstring(content_str))
     metadata = Metadata(collections=["test-collection"])
     doc = XMLDocument(content, uri, metadata)
 

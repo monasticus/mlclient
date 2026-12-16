@@ -9,16 +9,17 @@ from __future__ import annotations
 
 import json
 import re
-import xml.etree.ElementTree as ElemTree
 from collections.abc import Mapping
 from datetime import date, datetime
 from decimal import Decimal
 from typing import ClassVar, cast, overload
 
 from httpx import Headers, Response
+from lxml import etree
 
 from mlclient import _constants as const
 from mlclient._logging import get_logger
+from mlclient._xml import parse_xml
 from mlclient.exceptions import MarkLogicError
 from mlclient.models.mimetypes import Mimetypes
 from mlclient.models.results import ParsedValue
@@ -306,7 +307,7 @@ class MLResponseParser:
         Returns
         -------
         bytes | str | int | float | Decimal | bool | dict |
-        ElemTree.ElementTree | ElemTree.Element |
+        etree._ElementTree | etree._Element |
         list | tuple
             A parsed response body. Singletons return their item, and multiple
             items return a list.
@@ -394,8 +395,8 @@ class MLResponseParser:
             The error object, or None when the body is not a MarkLogic error
         """
         try:
-            xml = ElemTree.fromstring(response.text)
-        except ElemTree.ParseError:
+            xml = parse_xml(response.content)
+        except etree.XMLSyntaxError:
             return None
         status_code = xml.findtext("{http://marklogic.com/xdmp/error}status-code")
         return cls._described_error(
@@ -430,8 +431,8 @@ class MLResponseParser:
             a MarkLogic error page
         """
         try:
-            html = ElemTree.fromstring(response.text)
-        except ElemTree.ParseError:
+            html = parse_xml(response.content)
+        except etree.XMLSyntaxError:
             return None
         terms = html.findall(
             "{http://www.w3.org/1999/xhtml}body/"
@@ -489,7 +490,7 @@ class MLResponseParser:
         Returns
         -------
         bytes | str | int | float | Decimal | bool | dict |
-        ElemTree.ElementTree | ElemTree.Element |
+        etree._ElementTree | etree._Element |
         list | tuple
             Parsed content. The input's original content bytes are not changed.
 
@@ -497,7 +498,7 @@ class MLResponseParser:
         ------
         ValueError
             If a recognized scalar or JSON payload cannot be parsed.
-        ParseError
+        etree.XMLSyntaxError
             If XML content is malformed.
         """
         headers = body_part.headers
@@ -542,7 +543,7 @@ class MLResponseParser:
         Returns
         -------
         bytes | str | int | float | Decimal | bool | dict |
-        ElemTree.ElementTree | ElemTree.Element |
+        etree._ElementTree | etree._Element |
         list | tuple
             A parsed response body or body part
         """
@@ -554,9 +555,9 @@ class MLResponseParser:
         if doc_type == DocumentType.JSON:
             return json.loads(body_part.text)
         if doc_type == DocumentType.XML:
-            element = ElemTree.fromstring(body_part.text)
+            element = parse_xml(body_part.content, keep_comments=True)
             if primitive_type in [None, const.HEADER_PRIMITIVE_DOCUMENT_NODE]:
-                return ElemTree.ElementTree(element)
+                return etree.ElementTree(element)
             return element
         return body_part.content
 

@@ -22,13 +22,14 @@ from contextlib import suppress
 from functools import cached_property
 from types import TracebackType
 from typing import TYPE_CHECKING, cast
-from xml.etree import ElementTree
 
 from httpx import Limits, RequestError, Response
 from httpx_retries import Retry
+from lxml import etree
 
 from mlclient._options import UNSET, UnsetType
 from mlclient._utils import get_resource
+from mlclient._xml import parse_xml
 from mlclient.api.admin import AdminApi, AsyncAdminApi
 from mlclient.api.manage import AsyncManageApi, ManageApi
 from mlclient.api.rest import AsyncRestApi, RestApi
@@ -590,7 +591,7 @@ class MLClient:
             )
             if manage.is_success:
                 return MarkLogicVersion(manage.json()["version"])
-        with suppress(RequestError, ValueError, ElementTree.ParseError):
+        with suppress(RequestError, ValueError, etree.XMLSyntaxError):
             admin = self.admin.get_server_config()
             if admin.is_success:
                 return MarkLogicVersion(cast("str", _admin_config_version(admin.text)))
@@ -1262,7 +1263,7 @@ class AsyncMLClient:
             )
             if manage.is_success:
                 return MarkLogicVersion(manage.json()["version"])
-        with suppress(RequestError, ValueError, ElementTree.ParseError):
+        with suppress(RequestError, ValueError, etree.XMLSyntaxError):
             admin = await self.admin.get_server_config()
             if admin.is_success:
                 return MarkLogicVersion(cast("str", _admin_config_version(admin.text)))
@@ -1474,10 +1475,10 @@ def _admin_config_version(server_config: str) -> str | None:
 
     Raises
     ------
-    ElementTree.ParseError
+    etree.XMLSyntaxError
         If the response is not well-formed XML
     """
-    return ElementTree.fromstring(server_config).findtext("{*}version")
+    return parse_xml(server_config).findtext("{*}version")
 
 
 def _cluster_health_from_status(response: Response) -> ClusterHealth:

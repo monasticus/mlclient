@@ -9,9 +9,9 @@ import datetime
 import json
 import os
 from decimal import Decimal
-from xml.etree.ElementTree import ElementTree, fromstring, tostring
 
 import pytest
+from lxml.etree import ElementTree, fromstring, tostring
 
 from mlclient import MLClient
 from mlclient.exceptions import MarkLogicError
